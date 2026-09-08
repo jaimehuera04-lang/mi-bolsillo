@@ -93,6 +93,17 @@ personales hasta que me pago a mí mismo.
 
 ---
 
+## Fase 9 — Avisos al celular
+
+Notificaciones push que llegan con la app cerrada, mandadas desde el propio Supabase de
+Jaime. Solo avisan de un mes apretado que viene, con meses de anticipación y con cuánto
+guardar. Ver [AVISOS.md](AVISOS.md).
+
+**Terminada cuando:** con la app instalada en el iPhone y la nube encendida, me llega un aviso
+que dice cuánto me va a faltar en marzo y cuánto guardar desde ahora, sin abrir la app.
+
+---
+
 ## Definición de "terminado"
 
 Ninguna funcionalidad está lista hasta que:

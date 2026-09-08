@@ -33,7 +33,26 @@ const Datos = (() => {
   function guardar() {
     const ok = Almacenamiento.guardar();
     if (typeof Nube !== 'undefined') Nube.anotarCambio();
+    anotarCambioDeAvisos();
     return ok;
+  }
+
+  /* Los avisos programados dependen de los datos, así que cada vez que
+     algo cambia hay que rehacerlos. Pero NO en cada guardado: mientras
+     alguien llena un formulario esto se llama varias veces por segundo,
+     y serían decenas de consultas a la nube por un solo movimiento.
+
+     Se espera a que deje de escribir. Es el mismo truco que usa la
+     sincronización de la nube, y por la misma razón. */
+  let relojDeAvisos = null;
+  function anotarCambioDeAvisos() {
+    if (typeof AvisosNube === 'undefined' || !AvisosNube.encendidas()) return;
+    clearTimeout(relojDeAvisos);
+    relojDeAvisos = setTimeout(() => {
+      // Que falle no puede romper nada: los avisos son un extra, y la
+      // próxima vez que guarde se vuelve a intentar.
+      AvisosNube.sincronizar().catch(() => {});
+    }, 4000);
   }
   const obtener = () => estado();
   const arranque = () => Almacenamiento.estadoDelArranque();

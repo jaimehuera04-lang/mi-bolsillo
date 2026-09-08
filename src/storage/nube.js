@@ -678,6 +678,10 @@ const Nube = (() => {
     crearCuenta, entrar, salir, recuperarClave,
     haySesion, correoDeLaSesion,
     bajar, subir, anotarCambio, subirAhora,
+    // Se abre para que storage/avisos.js hable con el mismo Supabase
+    // sin volver a escribir las cabeceras, el manejo de errores y la
+    // detección de "te quedaste sin internet".
+    pedir,
     revisarAlAbrir,
     estado, errorActual, alCambiar,
   };

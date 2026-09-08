@@ -23,4 +23,15 @@ const CONFIG_NUBE = {
 
   // La llave "anon public", la larga que empieza con "eyJ..."
   llavePublica: '',
+
+  /* La llave PÚBLICA de las notificaciones. Se saca corriendo una
+     sola vez:  node herramientas/generar-llaves-aviso.js
+
+     Mientras esté vacía no hay notificaciones y la app funciona
+     igual que siempre, sin pedir permisos ni prometer nada.
+
+     Igual que la llave anon: esta puede verse, sola no sirve. La
+     que NUNCA entra acá es la privada, que vive en los secretos de
+     Supabase. Ver AVISOS.md. */
+  llaveAvisos: '',
 };

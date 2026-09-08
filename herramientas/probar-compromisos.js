@@ -117,9 +117,12 @@ revisar('Y no se borró: sigue en la lista con su historia',
 console.log('\nUna compra en cuotas (Regla 2)');
 
 const movsAntes = Datos.obtener().movimientos.length;
+// La primera cuota parte HOY y no el día 5 del mes: la fecha de
+// liberación descarta las cuotas ya vencidas, así que con el día fijo
+// esta prueba pasaba o fallaba según el día en que se corriera.
 const compra = Datos.comprarEnCuotas({
   nombre: 'Refrigerador', monto: 479880, cuotas: 12,
-  primeraFecha: `${claveMes(ANIO, MES)}-05`, categoria: 'deuda',
+  primeraFecha: Datos.hoyISO(), categoria: 'deuda',
   cuenta: Datos.cuentasActivas()[0].id, anotarElGasto: true,
 });
 
@@ -178,7 +181,7 @@ revisar('Marzo explica por qué aprieta',
 console.log('\nBorrar una compra se lleva TODAS sus cuotas');
 
 const otra = Datos.comprarEnCuotas({ nombre: 'Notebook', monto: 600000, cuotas: 6,
-  primeraFecha: `${claveMes(ANIO, MES)}-05` });
+  primeraFecha: Datos.hoyISO() });
 revisar('Ahora hay dos compras', Datos.comprasEnCuotas().length, 2);
 Datos.borrarCompromiso(otra.cuotas[3].id);   // borro UNA cuota del medio
 revisar('Borrar una se lleva las seis', Datos.comprasEnCuotas().length, 1);

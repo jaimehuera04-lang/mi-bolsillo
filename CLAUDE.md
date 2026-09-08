@@ -51,6 +51,13 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
     una vez. No se guarda audio. Lo que llega es texto, y quien lo entiende es `core/voz.js`,
     que son reglas del idioma —"cinco lucas" son 5.000— y no un modelo. Regla 1 intacta.
 
+16. **El aviso lo calcula el teléfono, no el servidor.** Las notificaciones existen porque una
+    web no puede despertar un teléfono cerrado sin alguien que las mande. Pero el servidor es
+    **tonto a propósito**: recibe el texto ya escrito por `core/avisos.js` y solo reparte. Si
+    calculara, el motor del sueldo libre existiría dos veces y las dos copias terminarían
+    dando números distintos. Y no se avisa de cualquier cosa: dos por mes apretado, cada uno
+    con el número de qué hacer. Ver [AVISOS.md](AVISOS.md).
+
 ## Los demás documentos
 - [PRODUCTO.md](PRODUCTO.md) — idea central, las tres funciones, no-goals, contexto chileno.
 - [VOZ.md](VOZ.md) — cómo le habla la app al usuario. Es spec, no sugerencia.
@@ -59,6 +66,7 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
 - [LEEME.md](LEEME.md) — cómo correrla, instalarla y publicarla.
 - [SUPABASE.md](SUPABASE.md) — cómo encender la nube y cómo funciona la sincronización.
 - [SUELDO-LIBRE.md](SUELDO-LIBRE.md) — la cifra central, las cuotas, la fecha de liberación y el Modo Marzo.
+- [AVISOS.md](AVISOS.md) — las notificaciones al celular y cómo se instalan.
 - [NEGOCIO.md](NEGOCIO.md) — la pestaña Negocio: la frontera con lo personal y cómo está armada.
 
 ## Protocolo

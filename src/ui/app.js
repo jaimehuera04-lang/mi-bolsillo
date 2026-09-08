@@ -251,7 +251,8 @@
     if (vista.pantalla === 'movimientos')  dibujarMovimientos();
     if (vista.pantalla === 'metas')        dibujarMetas();
     if (vista.pantalla === 'negocio')      UiNegocio.dibujar();
-    if (vista.pantalla === 'ajustes')    { dibujarEditorTopes(); dibujarCuentas(); UiNegocio.dibujarEnAjustes(); }
+    if (vista.pantalla === 'ajustes')    { dibujarEditorTopes(); dibujarCuentas();
+                                           UiNegocio.dibujarEnAjustes(); dibujarAvisos(); }
   }
 
   /**
@@ -564,6 +565,102 @@
     $$$('perfilHijos').value = p.hijosEnColegio || 0;
     dibujarSugerenciasDelAnio();
     dibujarAvatares();
+  }
+
+  /* ---------------- Las notificaciones ----------------
+
+     Lo que más importa acá es NO prometer lo que no va a pasar. Si
+     falta algo —la nube apagada, la app sin instalar en el iPhone—
+     se dice qué falta y se ofrece el paso concreto, en vez de un
+     interruptor que se puede encender y no hace nada.            */
+
+  function dibujarAvisos() {
+    const caja = $$$('tarjetaAvisos');
+    if (!caja || typeof AvisosNube === 'undefined') return;
+
+    const r = AvisosNube.revisar();
+    const prendidas = AvisosNube.encendidas();
+
+    if (prendidas) {
+      caja.innerHTML = `
+        <h2>Avisos al celular</h2>
+        <div class="aviso-sueldo" style="background:var(--verde-suave); color:var(--verde-oscuro)">
+          <span>🔔</span>
+          <div>
+            <strong>Encendidos</strong>
+            <span>Te voy a avisar con meses de anticipación cuando venga un mes apretado,
+                  y con cuánto guardar para llegar cubierto.</span>
+          </div>
+        </div>
+        <p class="ayuda">Es lo único que te mando. Nada de "no has anotado nada hoy".</p>
+        <div class="fila-botones" style="margin-top:12px">
+          <button class="boton secundario" id="botonProbarAviso">Mandarme una de prueba</button>
+          <button class="boton fantasma" id="botonApagarAvisos">Apagarlos</button>
+        </div>
+        <div id="avisosProgramados"></div>`;
+      dibujarAvisosProgramados();
+      return;
+    }
+
+    if (!r.puede) {
+      const accion = {
+        'sin-nube':    '<button class="boton secundario" data-ir="ajustes" id="botonIrANube">Encender mi nube</button>',
+        'instalar':    '<p class="ayuda"><strong>En tu iPhone:</strong> toca el botón de compartir (el cuadrito con la flecha) y después <em>Agregar a inicio</em>. Abre la app desde ese ícono y vuelve acá.</p>',
+      }[r.motivo] || '';
+
+      caja.innerHTML = `
+        <h2>Avisos al celular</h2>
+        <p class="ayuda">
+          Te aviso cuando venga un mes apretado, con meses de anticipación y diciéndote
+          cuánto guardar. Es lo único que te mando.
+        </p>
+        <div class="aviso-sueldo alto" style="background:var(--fondo); color:var(--texto)">
+          <span>⚠️</span>
+          <div><strong>Todavía no se puede</strong><span>${esc(r.texto)}</span></div>
+        </div>
+        ${accion}`;
+      return;
+    }
+
+    caja.innerHTML = `
+      <h2>Avisos al celular</h2>
+      <p class="ayuda">
+        Te aviso cuando venga un mes apretado, con meses de anticipación y diciéndote
+        cuánto guardar para llegar cubierto. <strong>Es lo único que te mando</strong>:
+        nada de "no has anotado nada hoy".
+      </p>
+      <button class="boton" id="botonEncenderAvisos">🔔 Encender los avisos</button>
+      <p class="ayuda" style="margin-top:10px">
+        El teléfono te va a preguntar si aceptas. Los avisos los manda tu propia nube.
+      </p>`;
+  }
+
+  /** Lo que está programado, para que no sea una caja negra. */
+  async function dibujarAvisosProgramados() {
+    const caja = $$$('avisosProgramados');
+    if (!caja || typeof Avisos === 'undefined') return;
+    const lista = Avisos.programar(Datos.obtener(), Datos.hoyISO());
+
+    if (!lista.length) {
+      caja.innerHTML = '<p class="ayuda" style="margin-top:12px">'
+        + 'Ahora mismo no tengo nada que avisarte: los próximos doce meses te cierran. '
+        + 'Si eso cambia, te aviso.</p>';
+      return;
+    }
+    caja.innerHTML = `
+      <hr class="separador">
+      <h3>Lo que te voy a mandar</h3>
+      <ul class="lista">
+        ${lista.map(a => `
+          <li class="movimiento">
+            <span class="emoji">🔔</span>
+            <div class="info">
+              <strong>${esc(a.titulo)}</strong>
+              <span class="ayuda">${esc(a.cuerpo)}</span>
+            </div>
+            <div class="monto"><span class="ayuda">${esc(Fechas.fechaLegible(a.fecha))}</span></div>
+          </li>`).join('')}
+      </ul>`;
   }
 
   /* ---------------- La foto de perfil ----------------
@@ -2995,6 +3092,40 @@
       $$$(id).addEventListener('input', calcularAhorro));
 
     // ---- Ajustes ----
+    // ---- Los avisos al celular ----
+    document.addEventListener('click', async e => {
+      if (e.target.id === 'botonEncenderAvisos') {
+        const b = e.target;
+        b.disabled = true; b.textContent = 'Pidiendo permiso…';
+        try {
+          await AvisosNube.encender();
+          avisar('Listos. Te aviso cuando venga un mes apretado.');
+        } catch (error) {
+          await Dialogos.avisar({ titulo: 'No pude encenderlos', texto: error.message });
+        }
+        b.disabled = false;
+        dibujarAvisos();
+      }
+
+      if (e.target.id === 'botonApagarAvisos') {
+        const seguro = await Dialogos.confirmar({
+          titulo: '¿Apagar los avisos?',
+          texto: 'Dejo de avisarte cuando venga un mes apretado. La app sigue igual '
+               + 'en todo lo demás.',
+          aceptar: 'Apagarlos',
+        });
+        if (!seguro) return;
+        await AvisosNube.apagar();
+        dibujarAvisos();
+        avisar('Apagados.');
+      }
+
+      if (e.target.id === 'botonProbarAviso') {
+        try { await AvisosNube.probar(); }
+        catch (error) { avisar('No pude mostrarla: ' + error.message); }
+      }
+    });
+
     // ---- La foto de perfil ----
     $$$('botonPonerFoto').addEventListener('click', () => $$$('archivoFotoPerfil').click());
     $$$('avatarAjustes').addEventListener('click', () => $$$('archivoFotoPerfil').click());

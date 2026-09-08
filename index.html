@@ -453,6 +453,10 @@
       <div id="cuentasArchivadas" hidden></div>
     </section>
 
+    <!-- La rellena app.js. Cambia bastante según el aparato y según si
+         la nube está encendida, así que se dibuja entera desde JS. -->
+    <section class="tarjeta" id="tarjetaAvisos"></section>
+
     <!-- La rellena src/ui/negocio.js: si el negocio está apagado
          muestra la invitación a encenderlo; si está encendido, un
          acceso a la pestaña. -->
@@ -984,6 +988,7 @@ create policy "cada quien actualiza lo suyo"
   <script src="src/core/sugerencias.js"></script>
   <script src="src/core/lector.js"></script>
   <script src="src/core/sueldo.js"></script>
+  <script src="src/core/avisos.js"></script>
   <script src="src/core/voz.js"></script>
   <script src="src/core/negocio.js"></script>
   <script src="src/storage/esquema.js"></script>
@@ -991,6 +996,7 @@ create policy "cada quien actualiza lo suyo"
   <script src="src/storage/almacenamiento.js"></script>
   <script src="src/storage/adjuntos.js"></script>
   <script src="src/storage/nube.js"></script>
+  <script src="src/storage/avisos.js"></script>
   <script src="src/datos.js"></script>
   <script src="src/datos-negocio.js"></script>
   <script src="src/ui/capas.js"></script>

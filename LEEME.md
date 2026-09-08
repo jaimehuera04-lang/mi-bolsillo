@@ -104,12 +104,14 @@ mi-bolsillo/
 │   │   ├── lector.js       Saca el monto, la fecha y el comercio del texto de un papel
 │   │   ├── sueldo.js       El sueldo libre, las cuotas, la fecha de liberación y marzo
 │   │   ├── voz.js          Entiende una frase hablada: "gasté cinco lucas en comida"
+│   │   ├── avisos.js       Decide qué notificación mandar y qué día
 │   │   ├── negocio.js      Existencias, totales de venta, margen y caja del negocio
 │   │   └── sugerencias.js  Mira tus números y decide qué vale la pena decir
 │   ├── storage/        Guardar y leer en el dispositivo
 │   │   ├── esquema.js      La forma exacta de los datos guardados
 │   │   ├── migraciones.js  Cómo pasan de un esquema al siguiente sin perder nada
 │   │   ├── adjuntos.js     La bodega de fotos y archivos (IndexedDB)
+│   │   ├── avisos.js       Pide permiso y deja los avisos escritos en tu nube
 │   │   └── almacenamiento.js  localStorage, respaldos, importar y exportar
 │   └── ui/             La pantalla
 │       ├── estilos.css     Colores, tamaños, diseño
@@ -136,6 +138,9 @@ mi-bolsillo/
     ├── probar-compromisos.js  Los compromisos guardando de verdad, con el puente a los movimientos
     ├── probar-ocr.js          El cosido de filas de un pantallazo del banco
     ├── probar-voz.js          Frases habladas en chileno: lucas, palos, "gané" vs "gasté"
+    ├── probar-avisos.js       Qué notificación se manda y cuándo
+    ├── probar-envio-aviso.js  Cifra un aviso y lo abre haciendo de teléfono
+    ├── generar-llaves-aviso.js  Las dos llaves de las notificaciones (una sola vez)
     ├── probar-negocio.js      Las cuentas del negocio: stock, márgenes, caja y alertas
     ├── probar-datos-negocio.js  El negocio guardando de verdad, y el puente con lo personal
     └── generar-iconos.js      Vuelve a crear los íconos si cambias el color

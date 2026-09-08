@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v29';
+const VERSION = 'mi-bolsillo-v30';
 
 const ARCHIVOS = [
   './',
@@ -28,6 +28,7 @@ const ARCHIVOS = [
   './src/core/sugerencias.js',
   './src/core/lector.js',
   './src/core/sueldo.js',
+  './src/core/avisos.js',
   './src/core/voz.js',
   './src/core/negocio.js',
   './src/storage/esquema.js',
@@ -35,6 +36,7 @@ const ARCHIVOS = [
   './src/storage/almacenamiento.js',
   './src/storage/adjuntos.js',
   './src/storage/nube.js',
+  './src/storage/avisos.js',
   './src/datos.js',
   './src/datos-negocio.js',
   './src/ui/capas.js',
@@ -189,3 +191,57 @@ function deLaCopiaPrimero(peticion) {
     })
   );
 }
+
+/* ============================================================
+   LAS NOTIFICACIONES
+
+   El ayudante es lo único que sigue vivo cuando la app está
+   cerrada, así que las notificaciones tienen que llegar acá.
+
+   Ojo con algo que no es evidente: el servidor manda el texto YA
+   ESCRITO. Acá no se calcula nada. Quien decide qué decir es
+   src/core/avisos.js, en el teléfono, con los datos de la
+   persona; el servidor solo reparte. Así el motor del sueldo
+   libre existe una sola vez.
+   ============================================================ */
+
+self.addEventListener('push', evento => {
+  let aviso = {};
+  try { aviso = evento.data ? evento.data.json() : {}; } catch (e) { aviso = {}; }
+
+  const titulo = aviso.titulo || 'Mi Bolsillo';
+  const opciones = {
+    body: aviso.cuerpo || '',
+    icon: './iconos/icono-192.png',
+    badge: './iconos/icono-192.png',
+    lang: 'es-CL',
+    // 'tag' hace que un aviso del mismo mes reemplace al anterior en
+    // vez de apilarse. Tres notificaciones diciendo lo mismo sobre
+    // marzo es la forma más rápida de que las silencien.
+    tag: aviso.clave || 'mi-bolsillo',
+    renotify: true,
+    data: { url: aviso.url || './', clave: aviso.clave || '' },
+  };
+
+  // waitUntil es obligatorio: sin él, el navegador puede apagar el
+  // ayudante antes de que alcance a dibujar la notificación, y el
+  // sistema muestra una genérica de "esta app envió algo".
+  evento.waitUntil(self.registration.showNotification(titulo, opciones));
+});
+
+/* Al tocarla se abre la app. Si ya estaba abierta se trae al frente
+   en vez de abrir una segunda: dos copias de la misma app cada una
+   con sus datos a medio cargar es peor que no abrir nada. */
+self.addEventListener('notificationclick', evento => {
+  evento.notification.close();
+  const destino = new URL((evento.notification.data || {}).url || './', self.location.href).href;
+
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ventanas => {
+      for (const v of ventanas) {
+        if (v.url.startsWith(self.location.origin) && 'focus' in v) return v.focus();
+      }
+      return self.clients.openWindow(destino);
+    })
+  );
+});
