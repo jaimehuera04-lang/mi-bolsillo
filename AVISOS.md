@@ -18,62 +18,80 @@ de pedirte permiso, para no prometer algo que no va a pasar.
 
 ---
 
-## Cómo se instala — cuatro pasos, una sola vez
+## Lo que YA está hecho
 
-### 1. Genera tus dos llaves
+- ✅ **Las llaves están generadas.** La pública ya quedó puesta en `src/config-nube.js` y
+  publicada. La privada está en un archivo en tu computador, ver más abajo.
+- ✅ **El SQL está listo para correr tal cual**, con la dirección de tu proyecto ya puesta y
+  sin ninguna llave adentro.
+- ✅ **La app entera**: pide permiso, se suscribe, mantiene la cola al día y muestra los avisos.
+
+---
+
+## Lo que falta — tres pasos en tu Supabase
+
+Intenté dejarlos hechos y llegué hasta la puerta: **tu sesión de Supabase había expirado**.
+Iniciar sesión por ti no lo hago, aunque el gestor de contraseñas ya tenga el campo lleno.
+
+### 1. Crear las tablas
+
+Entra a Supabase → **SQL Editor** → pega entero [`supabase/avisos.sql`](supabase/avisos.sql) y
+dale a *Run*. **No hay nada que reemplazar**: ya viene con tu proyecto.
+
+Correrlo dos veces no rompe nada.
+
+### 2. Subir la función
+
+Supabase → **Edge Functions** → *Deploy a new function*, llamada `mandar-avisos`, con los dos
+archivos de [`supabase/functions/mandar-avisos/`](supabase/functions/mandar-avisos/):
+`index.ts` y `push.js`.
+
+**Apaga la verificación de token** (*Verify JWT* → off). La tarea diaria la llama sin llave, a
+propósito: la función no recibe datos de nadie, solo reparte lo que ya está en la cola.
+
+Si prefieres la terminal:
+
+```bash
+supabase functions deploy mandar-avisos --no-verify-jwt
+```
+
+### 3. Los tres secretos
+
+Supabase → **Edge Functions → Secrets** → *Add new secret*:
+
+| Nombre | Valor |
+|---|---|
+| `VAPID_PRIVADA` | la línea que está en el archivo `LLAVE-PRIVADA-AVISOS.txt` de tu escritorio temporal |
+| `VAPID_PUBLICA` | `BP6P4DBI-eAyGjUrAsA41TSGsUU6y8xXkwpUP7AyqtqeCRfFWnEdmWonNYSk7IqVGIUavfOJiH0bRNJpF2CXkwE` |
+| `VAPID_CONTACTO` | `mailto:jaime.huera04@gmail.com` |
+
+**La privada la pegas tú.** Escribir una llave privada en un formulario es de lo poco que no
+hago, y es una buena regla: es la única credencial que, si se filtra, deja que cualquiera te
+mande notificaciones haciéndose pasar por tu app.
+
+Está en:
+
+```
+C:\Users\jaime\AppData\Local\Temp\claude\C--Users-jaime-OneDrive-Escritorio-CLAUDE\81463e82-45e3-469d-a383-0b5884ffaf98\scratchpad\LLAVE-PRIVADA-AVISOS.txt
+```
+
+**Cuando la hayas pegado, borra ese archivo.**
+
+### 4. Y ya
+
+En la app: *Ajustes → Avisos al celular → Encender los avisos*. En el iPhone, antes, instálala
+en la pantalla de inicio (Compartir → *Agregar a inicio*) y ábrela desde ese ícono.
+
+---
+
+## Si quieres cambiar las llaves
 
 ```bash
 node herramientas/generar-llaves-aviso.js
 ```
 
-Salen dos y van a lugares **distintos**:
-
-| Llave | Dónde va | ¿Se puede ver? |
-|---|---|---|
-| **Pública** | `src/config-nube.js`, en `llaveAvisos` | Sí. Sola no sirve, igual que la llave `anon`. |
-| **Privada** | Solo en los secretos de Supabase | **Nunca.** Con ella cualquiera te manda notificaciones haciéndose pasar por la app. |
-
-La privada no entra al repositorio, no se manda por chat y no se guarda en ningún archivo del
-proyecto. Si alguna vez se te escapa: vuelve a correr el programa y cambia las dos.
-
-### 2. Crea las tablas
-
-En Supabase → **SQL Editor** → pega entero [`supabase/avisos.sql`](supabase/avisos.sql) y córrelo.
-
-Antes de correrlo, en la parte de abajo del archivo, reemplaza `TU-PROYECTO` y `TU-LLAVE-ANON`
-por los tuyos: son los mismos dos valores que ya pusiste en la app.
-
-Correrlo dos veces no rompe nada.
-
-### 3. Sube la función
-
-En Supabase → **Edge Functions** → *Deploy a new function*, con el contenido de
-[`supabase/functions/mandar-avisos/`](supabase/functions/mandar-avisos/) (son dos archivos:
-`index.ts` y `push.js`).
-
-O desde tu computador, si tienes la CLI:
-
-```bash
-supabase functions deploy mandar-avisos
-```
-
-Después, en **Edge Functions → Secrets**, agrega:
-
-| Nombre | Valor |
-|---|---|
-| `VAPID_PRIVADA` | la llave privada del paso 1 |
-| `VAPID_PUBLICA` | la llave pública del paso 1 |
-| `VAPID_CONTACTO` | `mailto:tu@correo.cl` |
-
-El contacto es para que Apple o Google puedan escribirte si algo va mal con los envíos. No lo
-usan para nada más.
-
-### 4. Enciéndelas en la app
-
-*Ajustes → Avisos al celular → Encender los avisos.*
-
-Si algo falta, la pantalla te dice **qué** falta y **qué hacer**, en vez de un interruptor que se
-puede encender y después no hace nada.
+La pública va en `src/config-nube.js` → `llaveAvisos`, la privada al secreto. Las dos juntas o
+ninguna: si cambias una sola, dejan de entenderse y no llega nada.
 
 ---
 

@@ -82,13 +82,19 @@ end $$;
 -- ------------------------------------------------------------
 --  4. LA TAREA DIARIA
 --
---  Despierta a la función una vez al día. Va a las 12:00 UTC, que
---  en Chile son las 8 o 9 de la mañana según el horario de verano.
---  Una notificación de plata a las tres de la madrugada no la lee
---  nadie y molesta a todos.
+--  Despierta a la función una vez al día. Va a las 12:00 UTC, que en
+--  Chile son las 8 o 9 de la mañana según el horario de verano. Una
+--  notificación de plata a las tres de la madrugada no la lee nadie
+--  y molesta a todos.
 --
---  Ojo: reemplaza TU-PROYECTO y TU-LLAVE-ANON por los tuyos, los
---  mismos que pusiste en la app.
+--  Fíjate que acá NO va ninguna llave. La función se sube con la
+--  verificación de token apagada, y no hace falta más: no recibe
+--  datos de nadie, solo reparte lo que ya está en la cola, y quien
+--  supiera la dirección lo único que lograría es que los avisos de
+--  hoy salgan un rato antes. Pedir la llave anon acá habría sido
+--  poner una credencial en un archivo por nada.
+--
+--  Ya viene con la dirección de tu proyecto puesta.
 -- ------------------------------------------------------------
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -101,14 +107,15 @@ select cron.schedule(
   '0 12 * * *',
   $$
   select net.http_post(
-    url     := 'https://TU-PROYECTO.supabase.co/functions/v1/mandar-avisos',
-    headers := '{"Content-Type":"application/json","Authorization":"Bearer TU-LLAVE-ANON"}'::jsonb,
+    url     := 'https://trzrbdqmbbgfdceajtjc.supabase.co/functions/v1/mandar-avisos',
+    headers := '{"Content-Type":"application/json"}'::jsonb,
     body    := '{}'::jsonb
   );
   $$
 );
 
 -- ------------------------------------------------------------
+
 --  Para comprobar que quedó todo:
 --
 --    select tablename, rowsecurity from pg_tables

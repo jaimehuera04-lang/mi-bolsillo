@@ -33,5 +33,5 @@ const CONFIG_NUBE = {
      Igual que la llave anon: esta puede verse, sola no sirve. La
      que NUNCA entra acá es la privada, que vive en los secretos de
      Supabase. Ver AVISOS.md. */
-  llaveAvisos: '',
+  llaveAvisos: 'BP6P4DBI-eAyGjUrAsA41TSGsUU6y8xXkwpUP7AyqtqeCRfFWnEdmWonNYSk7IqVGIUavfOJiH0bRNJpF2CXkwE',
 };
