@@ -393,6 +393,14 @@
       <label for="campoNombre">¿Cómo quieres que te salude?</label>
       <input type="text" id="campoNombre" placeholder="Tu nombre" autocomplete="given-name">
 
+      <label for="campoDedicoA">¿A qué te dedicas?</label>
+      <textarea id="campoDedicoA" rows="2" maxlength="140"
+                placeholder="Ej: Vendo audífonos y hago fletes los fines de semana"></textarea>
+      <p class="ayuda">
+        Sale bajo tu nombre en el menú. No cambia ninguna cuenta de la app:
+        es tuyo y es para ti.
+      </p>
+
       <label for="campoCorreoAjustes">Tu correo</label>
       <input type="email" id="campoCorreoAjustes" inputmode="email" autocomplete="email"
              autocapitalize="off" spellcheck="false" placeholder="tucorreo@ejemplo.com">
@@ -678,6 +686,9 @@ create policy "cada quien actualiza lo suyo"
         <span class="avatar" id="menuAvatar" aria-hidden="true">🙂</span>
         <span class="menu-quien">
           <strong id="menuNombre">Mi Bolsillo</strong>
+          <!-- A qué se dedica. Se esconde si está vacío: una línea en
+               blanco bajo el nombre se ve como un error, no como un hueco. -->
+          <span class="menu-dedico" id="menuDedico" hidden></span>
           <span id="menuQuien">Tu plata, ordenada</span>
         </span>
         <span class="menu-editar" aria-hidden="true">✏️</span>
@@ -904,6 +915,46 @@ create policy "cada quien actualiza lo suyo"
     </div>
   </div>
 
+  <!-- La hoja del SQL de las notificaciones.
+
+       Existe porque el mensaje de error decía "el SQL está en
+       AVISOS.md" y ahí se acababa: un archivo del repositorio,
+       imposible de abrir desde el teléfono, que es justo donde sale
+       el mensaje. Acá el SQL se ve, se copia con un toque, y hay un
+       botón al lugar exacto donde se pega.
+
+       El texto NO está escrito aquí dentro: se baja de
+       supabase/avisos.sql, el archivo de verdad. Copiarlo a mano
+       habría creado una segunda versión que se desincroniza el día
+       que cambie la primera, y nadie se entera hasta que falla. -->
+  <div class="telon" id="telonSqlAvisos">
+    <div class="hoja">
+      <div class="hoja-agarradera"></div>
+      <div class="tarjeta-titulo">
+        <h2>Falta un paso, de una sola vez</h2>
+        <button class="boton fantasma chico" data-cerrar="telonSqlAvisos">Cerrar</button>
+      </div>
+
+      <p class="ayuda" style="margin-top:-4px">
+        Tu Supabase todavía no tiene las dos tablas donde se guardan los avisos.
+        Se crean pegando esto una sola vez. No toca nada de lo que ya tienes, y
+        si lo corres dos veces tampoco pasa nada.
+      </p>
+
+      <button type="button" class="boton" id="botonCopiarSqlAvisos">📋 Copiar el SQL</button>
+      <a class="boton secundario" id="enlaceSqlSupabase" target="_blank" rel="noopener"
+         style="display:block;text-align:center;margin-top:8px">Abrir mi Supabase</a>
+      <p class="ayuda">
+        Se abre en el editor de SQL. Pegas, tocas <strong>Run</strong>, tiene que decir
+        <em>Success. No rows returned</em>. Vuelves acá y enciendes los avisos.
+      </p>
+
+      <!-- Visible a propósito: si copiar solo falla —y en el iPhone falla más
+           de lo que uno cree— siempre se puede seleccionar a mano. Un botón
+           de copiar sin plan B deja a la persona atascada sin saber por qué. -->
+      <pre class="bloque-sql" id="bloqueSqlAvisos">Cargando…</pre>
+    </div>
+  </div>
   <div class="mensajito" id="mensajito"></div>
 
 </div><!-- fin .app -->

@@ -557,6 +557,7 @@
     const a = Datos.obtener().ajustes;
     $$$('campoCorreoAjustes').value = a.correo || '';
     $$$('campoNombre').value = a.nombre || '';
+    $$$('campoDedicoA').value = a.dedicoA || '';
     $$$('campoIngresoEsperado').value = a.ingresoEsperado || '';
 
     const p = Datos.perfil();
@@ -566,6 +567,46 @@
     dibujarSugerenciasDelAnio();
     dibujarAvatares();
   }
+
+  /* ---------------- La hoja del SQL de los avisos ----------------
+
+     Crear las tablas es el único paso que la app no puede dar sola:
+     necesita la sesión de Supabase de su dueño. Lo que sí puede es
+     no mandarte a buscar el SQL a un archivo del computador cuando
+     el mensaje te sale en el teléfono.
+
+     El texto se baja de supabase/avisos.sql, el archivo de verdad,
+     el mismo que se corre. Escribirlo aquí dentro habría creado una
+     segunda copia, y de dos copias siempre se actualiza solo una.   */
+  let sqlDeAvisos = null;
+
+  async function abrirHojaSqlAvisos() {
+    const bloqueSql = $$$('bloqueSqlAvisos');
+    const enlace = $$$('enlaceSqlSupabase');
+
+    // El enlace lleva al editor de SU proyecto, no a la portada de
+    // Supabase a buscarlo. Sin nube configurada no hay adónde ir y
+    // el botón sobra: mejor que no esté a que no haga nada.
+    const panel = AvisosNube.panelDelProyecto();
+    enlace.href = panel;
+    enlace.hidden = !panel;
+
+    Capas.abrir('telonSqlAvisos', 'hoja');
+
+    if (sqlDeAvisos === null) {
+      bloqueSql.textContent = 'Cargando…';
+      try {
+        const r = await fetch('supabase/avisos.sql', { cache: 'no-cache' });
+        if (!r.ok) throw new Error(String(r.status));
+        sqlDeAvisos = await r.text();
+      } catch (_) {
+        sqlDeAvisos = '';
+      }
+    }
+    bloqueSql.textContent = sqlDeAvisos
+      || 'No pude bajar el SQL. Está en supabase/avisos.sql, en la carpeta del proyecto.';
+  }
+
 
   /* ---------------- Las notificaciones ----------------
 
@@ -2686,6 +2727,24 @@
       }
     });
 
+    // El mismo gesto para el SQL de los avisos. Son dos SQL distintos
+    // (uno crea la tabla de tus datos, otro las de las notificaciones)
+    // y por eso son dos botones y no uno con estados.
+    $$$('botonCopiarSqlAvisos').addEventListener('click', async () => {
+      const sql = $$$('bloqueSqlAvisos').textContent;
+      try {
+        await navigator.clipboard.writeText(sql);
+        avisar('SQL copiado ✅');
+      } catch (_) {
+        const rango = document.createRange();
+        rango.selectNodeContents($$$('bloqueSqlAvisos'));
+        const seleccion = window.getSelection();
+        seleccion.removeAllRanges();
+        seleccion.addRange(rango);
+        avisar('Quedó seleccionado: cópialo tú');
+      }
+    });
+
     $$$('botonDesconectarNube').addEventListener('click', async () => {
       const seguro = await Dialogos.confirmar({
         titulo: '¿Desconectar esta nube?',
@@ -3101,7 +3160,10 @@
           await AvisosNube.encender();
           avisar('Listos. Te aviso cuando venga un mes apretado.');
         } catch (error) {
-          await Dialogos.avisar({ titulo: 'No pude encenderlos', texto: error.message });
+          // Si lo único que falta son las tablas, no sirve un aviso:
+          // sirve el SQL, aca mismo y listo para copiar.
+          if (error.faltanTablas) await abrirHojaSqlAvisos();
+          else await Dialogos.avisar({ titulo: 'No pude encenderlos', texto: error.message });
         }
         b.disabled = false;
         dibujarAvisos();
@@ -3171,6 +3233,7 @@
       Datos.guardarAjustes({
         correo,
         nombre: $$$('campoNombre').value.trim(),
+        dedicoA: $$$('campoDedicoA').value.trim(),
         ingresoEsperado: Number($$$('campoIngresoEsperado').value) || 0,
       });
       guardarTopesDesdeFormulario();
@@ -3328,16 +3391,23 @@
     if (enElMenu) enElMenu.textContent = nombre || 'Mi Bolsillo';
     dibujarAvatares();
 
-    // El menú también dice de quién es esta app. Con el correo a la
-    // vista se nota al tiro si entraste con la cuenta equivocada, que
-    // en un aparato compartido pasa.
-    // Bajo el nombre va el CORREO, no el nombre otra vez: con el correo a
-    // la vista se nota al tiro si entraste con la cuenta equivocada, que en
-    // un aparato compartido pasa. Si no hay correo, se invita a editarlo.
+    // Bajo el nombre va el CORREO: con él a la vista se nota al tiro si
+    // entraste con la cuenta equivocada, que en un aparato compartido
+    // pasa. Si no hay correo, se invita a completar el perfil.
     const quien = $$$('menuQuien');
     if (quien) {
       const correo = Datos.obtener().ajustes.correo;
       quien.textContent = correo || 'Toca para completar tu perfil';
+    }
+
+    // Su frase va entre el nombre y el correo: es lo que él escribió,
+    // así que pesa más que el correo, pero el correo no se va — es lo
+    // que delata haber entrado con la cuenta equivocada.
+    const dedico = $$$('menuDedico');
+    if (dedico) {
+      const texto = Datos.obtener().ajustes.dedicoA || '';
+      dedico.textContent = texto;
+      dedico.hidden = !texto;
     }
   }
 

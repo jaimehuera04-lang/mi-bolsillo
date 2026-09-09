@@ -233,13 +233,35 @@ const Migraciones = (() => {
     return nuevo;
   }
 
-  /* La cadena. Para agregar el esquema 7, se suma una línea aquí. */
+  /* ------------------------------------------------------------
+     Esquema 6 -> 7  (septiembre 2026)
+
+     Que cambia:
+       - ajustes gana "dedicoA": a qué se dedica la persona, en sus
+         palabras. Sale bajo su nombre en el menú.
+
+     Es texto libre y no cambia ningún cálculo. Va en ajustes, junto
+     al nombre, y NO en "perfil": ese cajón es el de las respuestas
+     que sí mueven números, y meterle algo decorativo habría borrado
+     esa diferencia para quien lea el código después.
+
+     Nace vacío. Quien no lo llene ve su correo, como hasta ahora.
+     ------------------------------------------------------------ */
+  function migrate_6_a_7(viejo) {
+    const nuevo = { ...viejo };
+    const a = viejo.ajustes || {};
+    nuevo.ajustes = { ...a, dedicoA: a.dedicoA || '' };
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 7 };
+    return nuevo;
+  }
+  /* La cadena. Para agregar el esquema 8, se suma una línea aquí. */
   const CADENA = {
     1: migrate_1_a_2,
     2: migrate_2_a_3,
     3: migrate_3_a_4,
     4: migrate_4_a_5,
     5: migrate_5_a_6,
+    6: migrate_6_a_7,
   };
 
   /** Que versión tiene este objeto. El esquema 1 usaba 'versión' suelto. */
@@ -279,5 +301,5 @@ const Migraciones = (() => {
     return { estado: actual, desde, hasta: v, migro: desde !== v };
   }
 
-  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6 };
+  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7 };
 })();

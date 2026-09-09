@@ -35,10 +35,17 @@ Iniciar sesión por ti no lo hago, aunque el gestor de contraseñas ya tenga el 
 
 ### 1. Crear las tablas
 
-Entra a Supabase → **SQL Editor** → pega entero [`supabase/avisos.sql`](supabase/avisos.sql) y
-dale a *Run*. **No hay nada que reemplazar**: ya viene con tu proyecto.
+**Desde el teléfono, sin buscar nada:** *Ajustes → Avisos al celular → Encender*. Como las
+tablas todavía no existen, la app abre una hoja con el SQL adentro, un botón para copiarlo y
+otro que te lleva al editor de SQL **de tu proyecto**. Pegas, *Run*, y listo.
 
-Correrlo dos veces no rompe nada.
+Esa hoja no tiene el SQL escrito adentro: lo baja de [`supabase/avisos.sql`](supabase/avisos.sql),
+el archivo de verdad. Si mañana cambia, la hoja cambia sola.
+
+Desde el computador es lo mismo a mano: Supabase → **SQL Editor** → pegas ese archivo entero →
+*Run*. **No hay nada que reemplazar**: ya viene con tu proyecto.
+
+Tiene que decir *Success. No rows returned*. Correrlo dos veces no rompe nada.
 
 ### 2. Subir la función
 

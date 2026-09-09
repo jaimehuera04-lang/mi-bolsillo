@@ -51,7 +51,7 @@ const AvisosNube = (() => {
     }
     if (!llavePublica()) {
       return { puede: false, motivo: 'sin-llave',
-        texto: 'Faltan las llaves de las notificaciones. Están en AVISOS.md, es una vez y son dos pasos.' };
+        texto: 'Esta copia de la app se publicó sin la llave de las notificaciones, así que no hay forma de encenderlas desde acá.' };
     }
     if (typeof Nube === 'undefined' || !Nube.configurada()) {
       return { puede: false, motivo: 'sin-nube',
@@ -114,7 +114,7 @@ const AvisosNube = (() => {
     });
 
     try { await guardarSuscripcion(suscripcion); }
-    catch (e) { throw new Error(traducir(e)); }
+    catch (e) { throw traducir(e); }
     recordar(suscripcion.endpoint);
     await sincronizar();
     return true;
@@ -195,7 +195,7 @@ const AvisosNube = (() => {
     } catch (e) {
       // Sin internet no pasa nada: se reintenta la próxima vez que guarde.
       if (e.sinConexion) return null;
-      throw new Error(traducir(e));
+      throw traducir(e);
     }
 
     const { nuevos, cambiados, sobran } = Avisos.diferencia(yaEstan, quiero);
@@ -221,14 +221,39 @@ const AvisosNube = (() => {
     return { escritos: porEscribir.length, borrados: sobran.length };
   }
 
-  /** Traduce el error de Supabase a algo que se pueda hacer. */
+  /**
+   * Traduce el error de Supabase a algo que se pueda HACER.
+   *
+   * Devuelve un Error, no un texto, para poder marcarlo. El caso de
+   * las tablas que faltan lleva faltanTablas: true, y con eso la
+   * pantalla abre la hoja que muestra y copia el SQL.
+   *
+   * Antes esto decía "el SQL está en AVISOS.md" y ahí se acababa: un
+   * archivo del repositorio, imposible de abrir desde el teléfono,
+   * que es justo donde sale el mensaje. Un aviso que nombra algo que
+   * no puedes alcanzar no es ayuda, es un callejón sin salida.
+   */
   function traducir(error) {
     const texto = String((error && error.message) || '');
     if ((error && error.status === 404) || /does not exist|relation/i.test(texto)) {
-      return 'Faltan las tablas de las notificaciones en tu Supabase. '
-           + 'El SQL para crearlas está en AVISOS.md: se pega una vez y listo.';
+      const e = new Error(
+        'Todavía faltan las dos tablas de las notificaciones en tu Supabase. '
+      + 'Es un paso de una sola vez y te lo dejo listo para copiar.');
+      e.faltanTablas = true;
+      return e;
     }
-    return texto || 'Tu nube no respondió como esperábamos.';
+    return new Error(texto || 'Tu nube no respondió como esperábamos.');
+  }
+
+  /**
+   * La dirección del SQL Editor de SU proyecto, sacada de la que ya
+   * tiene configurada. Así el botón lleva al lugar exacto en vez de
+   * a la portada de Supabase a buscarlo.
+   */
+  function panelDelProyecto() {
+    const url = (typeof Nube !== 'undefined' && Nube.direccionDelProyecto()) || '';
+    const ref = (url.match(/^https?:\/\/([a-z0-9]+)\.supabase\./i) || [])[1];
+    return ref ? `https://supabase.com/dashboard/project/${ref}/sql/new` : '';
   }
 
 
@@ -245,6 +270,6 @@ const AvisosNube = (() => {
 
   return {
     revisar, estado, encendidas, encender, apagar, sincronizar, probar,
-    esIphone, estaInstalada,
+    esIphone, estaInstalada, panelDelProyecto,
   };
 })();

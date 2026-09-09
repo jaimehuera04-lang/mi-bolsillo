@@ -165,6 +165,42 @@ function main() {
   revisar('El correo y el nombre se conservan',
     nuevo.ajustes.correo === (a.correo || '') && nuevo.ajustes.nombre === (a.nombre || ''));
 
+  /* --- 6b. Esquema 6 y 7: los cajones nuevos del perfil ---
+     Que existan importa: la pantalla los lee sin preguntar, y un
+     undefined ahí se ve como un campo roto la primera vez que alguien
+     abre Ajustes con un respaldo viejo. */
+  revisar('El perfil existe con sus tres respuestas',
+    nuevo.ajustes.perfil && typeof nuevo.ajustes.perfil.tieneAuto === 'boolean'
+    && typeof nuevo.ajustes.perfil.casaPropia === 'boolean'
+    && typeof nuevo.ajustes.perfil.hijosEnColegio === 'number');
+
+  revisar('La ficha de la foto existe (vacía es válido)',
+    'foto' in nuevo.ajustes);
+
+  revisar('A qué se dedica existe y nace vacío',
+    nuevo.ajustes.dedicoA === '', `es ${JSON.stringify(nuevo.ajustes.dedicoA)}`);
+
+  /* El paso 6 -> 7 por separado.
+
+     Contra el objeto de esquema 1 no se puede probar: migrate_1_a_2
+     reconstruye "ajustes" campo por campo a propósito, para normalizar
+     la forma vieja, y un respaldo de esquema 1 jamás pudo traer un
+     dedicoA. Probarlo así no habría demostrado nada. */
+  const seis = {
+    meta: { schemaVersion: 6 },
+    ajustes: { nombre: 'Jaime', correo: 'j@ejemplo.cl', dedicoA: 'Vendo audífonos' },
+  };
+  revisar('El paso 6 a 7 respeta lo que ya estaba escrito',
+    Migraciones.migrate_6_a_7(seis).ajustes.dedicoA === 'Vendo audífonos');
+
+  revisar('Y no toca el resto de los ajustes',
+    Migraciones.migrate_6_a_7(seis).ajustes.nombre === 'Jaime'
+    && Migraciones.migrate_6_a_7(seis).ajustes.correo === 'j@ejemplo.cl');
+
+  revisar('Un esquema 6 sin el campo lo estrena vacío',
+    Migraciones.migrate_6_a_7({ meta: { schemaVersion: 6 }, ajustes: {} })
+      .ajustes.dedicoA === '');
+
   /* --- 7. Regla 7: una transferencia no mueve el patrimonio --- */
   const cuentaA = nuevo.cuentas[0];
   const cuentaB = {

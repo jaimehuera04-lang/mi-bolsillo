@@ -1050,7 +1050,7 @@ const UiNegocio = (() => {
             <input type="text" id="nEmoji" value="${esc(p.emoji)}" maxlength="4">
           </div>
           <div>
-            <label for="nRubro">¿A qué te dedicas?</label>
+            <label for="nRubro">¿A qué se dedica?</label>
             <input type="text" id="nRubro" value="${esc(p.rubro)}"
                    placeholder="Almacén de barrio" autocomplete="off">
           </div>
@@ -1176,7 +1176,7 @@ const UiNegocio = (() => {
       </p>
       <label for="nombreNegocioNuevo">¿Cómo se llama tu negocio?</label>
       <input type="text" id="nombreNegocioNuevo" placeholder="Almacén Doña Rosa" autocomplete="off">
-      <label for="rubroNegocioNuevo">¿A qué te dedicas? (opcional)</label>
+      <label for="rubroNegocioNuevo">¿A qué se dedica? (opcional)</label>
       <input type="text" id="rubroNegocioNuevo" placeholder="Almacén de barrio" autocomplete="off">
       <button class="boton" id="encenderNegocio" style="margin-top:14px">Encender la pestaña Negocio</button>`;
   }

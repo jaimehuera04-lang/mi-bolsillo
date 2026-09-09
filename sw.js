@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v31';
+const VERSION = 'mi-bolsillo-v32';
 
 const ARCHIVOS = [
   './',
@@ -37,6 +37,12 @@ const ARCHIVOS = [
   './src/storage/adjuntos.js',
   './src/storage/nube.js',
   './src/storage/avisos.js',
+
+  /* El SQL de las notificaciones. Va acá porque la hoja que lo
+     muestra lo baja de este archivo, y sin cache esa hoja se queda
+     en blanco justo cuando la conexión anda mal, que es cuando más
+     rabia da. Son 5 KB. */
+  './supabase/avisos.sql',
   './src/datos.js',
   './src/datos-negocio.js',
   './src/ui/capas.js',

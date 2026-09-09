@@ -10,7 +10,7 @@
 
 const Esquema = (() => {
 
-  const VERSION_ESQUEMA = 6;
+  const VERSION_ESQUEMA = 7;
 
   // La llave ya no lleva el número de versión: la versión vive DENTRO
   // del objeto. Poner "v1" en el nombre invita a crear otra llave en
@@ -106,6 +106,17 @@ const Esquema = (() => {
         correo: '',
         registrado: false,
         nombre: '',
+
+        /* A qué se dedica, en sus palabras (esquema 7).
+
+           Esto NO cambia ningún número, y por eso está acá arriba con
+           el nombre y no abajo en "Tu situación", donde cada respuesta
+           sí mueve una cuenta. Mezclarlas habría convertido esa tarjeta
+           en un formulario más, que es justo lo que no es.
+
+           Se queda en el teléfono como todo lo demás. */
+        dedicoA: '',
+
         ingresoEsperado: 0,
         tutorialVisto: false,
         iaActivada: false,        // apagada de fábrica, se enciende en la Fase 6
