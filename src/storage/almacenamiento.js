@@ -160,7 +160,50 @@ const Almacenamiento = (() => {
     for (const m of salida.movimientos) {
       if (!Array.isArray(m.adjuntos)) m.adjuntos = [];
     }
+    quitarPeligros(salida);
     return salida;
+  }
+
+  /* ---------- Que un archivo no pueda meter código ----------
+
+     Un respaldo `.json` puede venir de cualquier parte: alguien te lo
+     manda "para que veas cómo lo llevo", o lo editaron a mano. La
+     pantalla pone los ids, los íconos y los colores dentro del HTML,
+     así que un id como  x"><img src=x onerror=...>  ejecutaría
+     código con acceso a tus datos y a tu sesión de la nube.
+
+     Por eso, todo lo que entra (respaldo, nube o este mismo teléfono)
+     pasa por acá. No se toca lo que escribiste tú —nombres, notas,
+     descripciones— porque eso la pantalla ya lo escapa al dibujarlo.
+     Solo se limpian los campos que son del programa y que nunca
+     llevan comillas ni signos < >.  */
+
+  // Letras, números y  _ . : - / +  (la barra y el más son por el tipo
+  // de archivo de los adjuntos, como "image/svg+xml").
+  const ID_SEGURO = /[^A-Za-z0-9_.:\/+-]/g;
+  // `categoria` NO va acá: en el negocio es texto libre ("Poleras & más").
+  const ES_CAMPO_DE_PROGRAMA = clave =>
+    clave === 'id' || /Id$/.test(clave) || clave === 'clave'
+    || clave === 'tipo' || clave === 'estado'
+    || clave === 'medioPago' || clave === 'clase' || clave === 'nivel';
+  const COLOR_SEGURO = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
+
+  function quitarPeligros(nodo, profundidad = 0) {
+    if (!nodo || typeof nodo !== 'object' || profundidad > 12) return;
+    for (const clave of Object.keys(nodo)) {
+      const valor = nodo[clave];
+      if (valor && typeof valor === 'object') {
+        quitarPeligros(valor, profundidad + 1);
+      } else if (typeof valor === 'string') {
+        if (ES_CAMPO_DE_PROGRAMA(clave)) {
+          nodo[clave] = valor.replace(ID_SEGURO, '').slice(0, 80);
+        } else if (clave === 'icono' || clave === 'emoji') {
+          nodo[clave] = valor.replace(/[<>"'&`=]/g, '').slice(0, 16);
+        } else if (clave === 'color' && !COLOR_SEGURO.test(valor)) {
+          nodo[clave] = '';
+        }
+      }
+    }
   }
 
   /* ---------- Copia de seguridad ---------- */

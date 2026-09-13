@@ -817,7 +817,7 @@
       const color = c.saldo < 0 ? 'var(--rojo)' : 'var(--texto)';
       return `
         <div class="cuenta" data-cuenta="${c.id}">
-          <span class="emoji">${c.icono}</span>
+          <span class="emoji">${esc(c.icono)}</span>
           <span class="info">
             <span class="nombre">${esc(c.nombre)}</span>
             <span class="detalle">${esc(tipo.nombre)}</span>
@@ -933,7 +933,7 @@
   function opcionesDeCuenta(seleccionada) {
     return Datos.saldosDeCuentas().map(c => `
       <option value="${c.id}" ${c.id === seleccionada ? 'selected' : ''}>
-        ${c.icono} ${esc(c.nombre)} · ${esc(dinero(c.saldo))}
+        ${esc(c.icono)} ${esc(c.nombre)} · ${esc(dinero(c.saldo))}
       </option>`).join('');
   }
 

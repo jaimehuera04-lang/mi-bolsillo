@@ -1017,7 +1017,7 @@ const UiNegocio = (() => {
 
         <label for="rCuenta">¿A qué cuenta tuya entra?</label>
         <select id="rCuenta" required>
-          ${cuentas.map(c => `<option value="${c.id}">${c.icono} ${esc(c.nombre)}</option>`).join('')}
+          ${cuentas.map(c => `<option value="${c.id}">${esc(c.icono)} ${esc(c.nombre)}</option>`).join('')}
         </select>
 
         <div class="fila-dos">
