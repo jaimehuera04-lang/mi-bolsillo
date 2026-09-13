@@ -3332,18 +3332,33 @@
     $$$('botonTutorial').addEventListener('click', abrirTutorial);
 
     $$$('botonBorrarTodo').addEventListener('click', async () => {
+      const conNube = Nube.haySesion();
       const primera = await Dialogos.confirmar({
         titulo: '¿Borrar todos tus datos?',
-        texto: 'Se van tus movimientos, cuentas, metas y topes. No se puede deshacer.',
+        texto: 'Se van tus movimientos, cuentas, metas y topes. No se puede deshacer.'
+          + (conNube
+            ? '\n\nTu copia en la nube queda intacta, y este aparato sale de tu cuenta y deja de recibir tus avisos.'
+            : ''),
         aceptar: 'Continuar', peligro: true,
       });
       if (!primera) return;
       const segunda = await Dialogos.confirmar({
         titulo: 'Última parada',
-        texto: 'Si no descargaste una copia desde Ajustes, esto no se recupera.',
+        texto: conNube
+          ? 'Lo de este aparato no se recupera. Lo de la nube vuelve si entras de nuevo con tu correo.'
+          : 'Si no descargaste una copia desde Ajustes, esto no se recupera.',
         aceptar: 'Borrar todo', cancelar: 'Mejor no', peligro: true,
       });
       if (!segunda) return;
+
+      /* Borrar el teléfono y dejar la sesión abierta sería dejar la puerta
+         junta: quien use este aparato después (prestado, vendido) tocaría
+         "Traer lo de la nube" y vería tus finanzas, y tus avisos seguirían
+         llegando acá. Los avisos se apagan primero, porque borrar la
+         suscripción en la nube necesita la sesión todavía viva. */
+      try { if (AvisosNube.encendidas()) await AvisosNube.apagar(); } catch (_) { /* sigue */ }
+      try { if (Nube.haySesion()) await Nube.salir(); } catch (_) { /* sigue */ }
+
       Datos.borrarTodo();
       cargarAjustesEnFormulario();
       irA('inicio');

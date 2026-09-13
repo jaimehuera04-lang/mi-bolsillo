@@ -538,6 +538,11 @@ const Nube = (() => {
     try { await pedir('/auth/v1/logout', { metodo: 'POST' }); } catch (_) { /* da lo mismo si falla */ }
     guardarSesion(null);
     ultimoSubido = '';
+    /* La marca de "la última vez que estuvimos de acuerdo" era de ESA
+       sesión. Si quedara, al volver a entrar con el teléfono vacío (o con
+       otra cuenta) la app creería que lo de acá es lo más nuevo y pisaría
+       la nube. Sin marca, si los dos lados tienen algo, pregunta. */
+    try { localStorage.removeItem(LLAVE_MARCA); } catch (_) { /* da lo mismo */ }
     avisarCambio('sin-sesion');
   }
 
