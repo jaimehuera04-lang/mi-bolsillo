@@ -2,6 +2,24 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <!-- ============================================================
+       LA BARRERA CONTRA CÓDIGO AJENO (Content-Security-Policy)
+
+       Le dice al navegador de dónde puede venir cada cosa. Si algún
+       día se cuela un texto con código (un respaldo manipulado, un
+       nombre raro), el navegador se niega a ejecutarlo y a mandar tus
+       datos a otro sitio.
+
+         script-src   solo los archivos de la app y el lector de texto
+         connect-src  solo tu Supabase, el lector y la nube de prueba
+         img-src      solo fotos propias (data: y blob: son las tuyas)
+
+       SI AGREGAS ALGO QUE VENGA DE OTRO DOMINIO, HAY QUE SUMARLO ACÁ o
+       el navegador lo va a bloquear en silencio. Y nunca pongas
+       onclick="..." en el HTML: esta barrera también lo bloquea.
+       ============================================================ -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net https://tessdata.projectnaptha.com http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
   <!-- viewport-fit=cover: aprovecha toda la pantalla del celular, hasta debajo del notch.
        interactive-widget=resizes-content: cuando sale el teclado, la app se
        encoge en vez de quedar tapada. Es lo que hace una app nativa. -->
