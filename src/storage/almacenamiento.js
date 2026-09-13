@@ -187,6 +187,11 @@ const Almacenamiento = (() => {
     || clave === 'tipo' || clave === 'estado'
     || clave === 'medioPago' || clave === 'clase' || clave === 'nivel';
   const COLOR_SEGURO = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
+  // Montos y fechas van dentro de value="..." en los formularios. Uno de
+  // verdad nunca trae comillas ni < >, así que quitárselas no cambia nada.
+  const ES_MONTO_O_FECHA = clave =>
+    /^(monto|precio|costo|saldo|sueldo|descuento|cantidad|objetivo|ahorrado|pagado|interes|stock|folio|dia|fecha|hasta|desde|valida)/i
+      .test(clave);
 
   function quitarPeligros(nodo, profundidad = 0) {
     if (!nodo || typeof nodo !== 'object' || profundidad > 12) return;
@@ -201,6 +206,8 @@ const Almacenamiento = (() => {
           nodo[clave] = valor.replace(/[<>"'&`=]/g, '').slice(0, 16);
         } else if (clave === 'color' && !COLOR_SEGURO.test(valor)) {
           nodo[clave] = '';
+        } else if (ES_MONTO_O_FECHA(clave)) {
+          nodo[clave] = valor.replace(/[<>"'`&]/g, '');
         }
       }
     }

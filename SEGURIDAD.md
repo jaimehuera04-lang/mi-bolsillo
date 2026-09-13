@@ -8,7 +8,7 @@ abre una sin querer. Eso es lo que hay acá.
 node herramientas/probar-seguridad.js
 ```
 
-Corre las 42 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
+Corre las 44 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
 
 ---
 

@@ -67,7 +67,9 @@ console.log('\n1. Un respaldo manipulado no mete código');
     nota: 'Compré "pan" <3', fecha: '2026-09-01', cuentaId: 'x\'><img>',
     adjuntos: [{ id: 'adj-1', nombre: 'boleta "1".jpg', tipo: 'image/svg+xml', tamano: 10 }],
   }];
-  trampa.negocio = { productos: [{ id: 'p1" autofocus onfocus="x', nombre: 'Polera', proveedorId: '<x>' }] };
+  trampa.negocio = { productos: [{ id: 'p1" autofocus onfocus="x', nombre: 'Polera', proveedorId: '<x>',
+    stockMinimo: '3" onfocus="x', descripcion: 'Algodón "peinado"' }] };
+  trampa.compromisos = [{ id: 'k1', nombre: 'Isapre', monto: '5000"><img>', hasta: '2027-01-01"', diaDelMes: '5\'' }];
 
   const { estado } = Almacenamiento.importar(JSON.stringify(trampa));
   const c = estado.cuentas[0], m = estado.movimientos[0];
@@ -80,6 +82,12 @@ console.log('\n1. Un respaldo manipulado no mete código');
   revisar('las referencias (cuentaId) quedan limpias', !PELIGRO.test(m.cuentaId), m.cuentaId);
   revisar('lo del negocio también se limpia (anidado)',
     !PELIGRO.test(estado.negocio.productos[0].id) && !PELIGRO.test(estado.negocio.productos[0].proveedorId));
+
+  const k = estado.compromisos[0], p = estado.negocio.productos[0];
+  revisar('montos y fechas que vienen como texto quedan sin comillas',
+    !PELIGRO.test(k.monto) && !PELIGRO.test(k.hasta) && !PELIGRO.test(k.diaDelMes) && !PELIGRO.test(p.stockMinimo),
+    JSON.stringify([k.monto, k.hasta, k.diaDelMes, p.stockMinimo]));
+  revisar('la descripción de un producto se respeta', p.descripcion === 'Algodón "peinado"');
 
   // Lo que escribió la persona NO se toca: eso lo escapa la pantalla.
   revisar('el nombre de la cuenta se respeta tal cual', c.nombre === 'Cuenta "rara" <b>');
