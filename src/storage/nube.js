@@ -106,6 +106,12 @@ const Nube = (() => {
     if (!url) return { ok: false, mensaje: 'Falta la dirección del proyecto.' };
     if (!apikey) return { ok: false, mensaje: 'Falta la llave pública.' };
 
+    // Sin https, tu sesión y tus datos viajarían legibles por la red (el
+    // wifi de un café, por ejemplo). Solo se perdona en la nube de prueba.
+    if (/^http:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url)) {
+      return { ok: false, mensaje: 'La dirección tiene que empezar con https://. Sin eso tus datos viajarían sin protección.' };
+    }
+
     const revision = revisarLlave(apikey, url);
     if (revision) return revision;
 
