@@ -3436,6 +3436,14 @@
   }
 
   function iniciar() {
+    /* La app no se deja meter dentro de otra página (un <iframe>). Un
+       sitio trampa podría mostrarla invisible encima de un botón suyo
+       y hacerte tocar "Borrar todo" creyendo que tocas otra cosa. GitHub
+       Pages no deja mandar la cabecera que lo impide, así que se hace acá. */
+    if (window.top !== window.self) {
+      document.body.textContent = 'Mi Bolsillo solo funciona abierta directamente, no dentro de otra página.';
+      return;
+    }
     Datos.cargar();
     prepararMarco();
     prepararBotonAtras();
