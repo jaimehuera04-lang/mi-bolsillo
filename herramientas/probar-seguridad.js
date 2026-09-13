@@ -249,12 +249,11 @@ console.log('\n6. Las otras puertas');
   revisar('el servidor de pruebas solo escucha en este computador', /'127\.0\.0\.1'/.test(servidor));
   revisar('el servidor de pruebas no entrega .git ni lo escondido', /startsWith\('\.'\)/.test(servidor));
 
-  const borrar = (app.match(/botonBorrarTodo[sS]{0,2500}?Datos.borrarTodo()/) || [''])[0];
-  revisar('"Borrar todo" cierra la sesión de la nube antes de borrar', /Nube.salir()/.test(borrar));
-  revisar('"Borrar todo" apaga los avisos de este aparato', /AvisosNube.apagar()/.test(borrar));
-  const salir = (nube.match(/async function salir()[sS]*?
-  }/) || [''])[0];
-  revisar('cerrar sesión olvida la marca de sincronización', /removeItem(LLAVE_MARCA)/.test(salir));
+  const borrar = (app.match(/botonBorrarTodo[\s\S]{0,2500}?Datos\.borrarTodo\(\)/) || [''])[0];
+  revisar('"Borrar todo" cierra la sesión de la nube antes de borrar', /Nube\.salir\(\)/.test(borrar));
+  revisar('"Borrar todo" apaga los avisos de este aparato', /AvisosNube\.apagar\(\)/.test(borrar));
+  const salir = (nube.match(/async function salir\(\)[\s\S]*?\n  \}/) || [''])[0];
+  revisar('cerrar sesión olvida la marca de sincronización', /removeItem\(LLAVE_MARCA\)/.test(salir));
 
   const funcion = leer('supabase/functions/mandar-avisos/index.ts');
   revisar('la función de avisos solo manda a servicios reales', /esServicioDeAvisos\(t\.endpoint\)/.test(funcion));
