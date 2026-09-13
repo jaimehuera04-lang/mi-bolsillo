@@ -385,13 +385,22 @@ const Nube = (() => {
 
   /** Pide que le manden un código al correo. Crea la cuenta si no existe. */
   async function mandarCodigo(correo) {
+    const limpio = String(correo).trim().toLowerCase();
     await pedir('/auth/v1/otp', {
       metodo: 'POST',
-      cuerpo: { email: String(correo).trim().toLowerCase(), create_user: true },
+      cuerpo: { email: limpio, create_user: true },
       conSesion: false,
     });
+    // Se anota que ESTE aparato pidió entrar, con qué correo y cuándo.
+    // Sin esa nota, recogerSesionDelEnlace() no acepta nada: ver ahí por qué.
+    try {
+      localStorage.setItem(LLAVE_ESPERANDO, JSON.stringify({ correo: limpio, cuando: Date.now() }));
+    } catch (_) { /* sin nota, el enlace no sirve; el código sí */ }
     return true;
   }
+
+  const LLAVE_ESPERANDO = 'mi-bolsillo:esperando-codigo';
+  const VIGENCIA_DEL_ENLACE = 60 * 60 * 1000;   // lo mismo que dura el código
 
   /** Cambia el código por una sesión de verdad. */
   async function entrarConCodigo(correo, codigo) {
@@ -412,6 +421,7 @@ const Nube = (() => {
     if (!nueva) throw new Error('La nube no devolvió una sesión válida.');
 
     guardarSesion(nueva);
+    try { localStorage.removeItem(LLAVE_ESPERANDO); } catch (_) {}
     avisarCambio('pendiente');
     return true;
   }
@@ -421,16 +431,41 @@ const Nube = (() => {
    * vuelve con la sesión colgando de la dirección. La recogemos, la
    * guardamos, y limpiamos la dirección para que no quede a la vista.
    * Devuelve true si había una sesión ahí.
+   *
+   * OJO, ESTO ES UNA PUERTA Y SE CUIDA: cualquiera puede armar un enlace
+   * a la app con SU propia sesión pegada en el #. Si lo aceptáramos a
+   * ciegas, tocar ese enlace te dejaría conectado a la cuenta de otro, y
+   * la app le subiría tus movimientos a él sin que lo notes. Por eso
+   * solo se acepta si:
+   *   1. este aparato pidió un código en la última hora,
+   *   2. la sesión es del MISMO correo que se escribió al pedirlo, y
+   *   3. no había ya una sesión abierta.
    */
   function recogerSesionDelEnlace() {
     const trozo = (location.hash || '').replace(/^#/, '');
     if (!trozo.includes('access_token')) return false;
 
+    const limpiarDireccion = () => {
+      try { history.replaceState(history.state, '', location.pathname); } catch (_) {}
+    };
+
     const datos = new URLSearchParams(trozo);
     const token = datos.get('access_token');
-    if (!token) return false;
+    if (!token) { limpiarDireccion(); return false; }
+
+    let esperando = null;
+    try { esperando = JSON.parse(localStorage.getItem(LLAVE_ESPERANDO) || 'null'); } catch (_) {}
 
     const contenido = leerJWT(token) || {};
+    const correoDelEnlace = String(contenido.email || '').toLowerCase();
+    const valido = esperando
+      && Date.now() - Number(esperando.cuando || 0) < VIGENCIA_DEL_ENLACE
+      && correoDelEnlace && correoDelEnlace === esperando.correo
+      && !haySesion() && !leerSesionGuardada();
+
+    if (!valido) { limpiarDireccion(); return false; }
+
+    try { localStorage.removeItem(LLAVE_ESPERANDO); } catch (_) {}
     guardarSesion({
       token,
       refresco: datos.get('refresh_token') || '',
