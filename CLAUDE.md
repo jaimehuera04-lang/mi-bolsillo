@@ -58,6 +58,12 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
     dando números distintos. Y no se avisa de cualquier cosa: dos por mes apretado, cada uno
     con el número de qué hacer. Ver [AVISOS.md](AVISOS.md).
 
+17. **Los candados no se quitan sin querer.** La app tiene una barrera `Content-Security-Policy`
+    en `index.html`: nada de `onclick="..."` ni `<script>` dentro del HTML, y todo dominio nuevo
+    se suma a mano. Todo dato que entre a un `innerHTML` va con `esc()`, aunque sea un id. Lo que
+    entra de un respaldo o de la nube pasa por `quitarPeligros()`. Antes de publicar:
+    `node herramientas/probar-seguridad.js`. Ver [SEGURIDAD.md](SEGURIDAD.md).
+
 ## Los demás documentos
 - [PRODUCTO.md](PRODUCTO.md) — idea central, las tres funciones, no-goals, contexto chileno.
 - [VOZ.md](VOZ.md) — cómo le habla la app al usuario. Es spec, no sugerencia.
@@ -68,6 +74,7 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
 - [SUELDO-LIBRE.md](SUELDO-LIBRE.md) — la cifra central, las cuotas, la fecha de liberación y el Modo Marzo.
 - [AVISOS.md](AVISOS.md) — las notificaciones al celular y cómo se instalan.
 - [NEGOCIO.md](NEGOCIO.md) — la pestaña Negocio: la frontera con lo personal y cómo está armada.
+- [SEGURIDAD.md](SEGURIDAD.md) — qué protege la app, qué no, y lo que falta hacer en Supabase.
 
 ## Protocolo
 Antes de codear (máx. 10 líneas): qué cambio, qué archivos, por qué, qué impacto, cómo no rompo nada.

@@ -84,6 +84,10 @@ C:\Users\jaime\AppData\Local\Temp\claude\C--Users-jaime-OneDrive-Escritorio-CLAU
 
 **Cuando la hayas pegado, borra ese archivo.**
 
+Y un cuarto secreto, `CRON_SECRETO`, para que solo tu tarea diaria pueda despertar a la función.
+Se crea corriendo [`supabase/seguridad.sql`](supabase/seguridad.sql); los pasos están en
+[SEGURIDAD.md](SEGURIDAD.md).
+
 ### 4. Y ya
 
 En la app: *Ajustes → Avisos al celular → Encender los avisos*. En el iPhone, antes, instálala
