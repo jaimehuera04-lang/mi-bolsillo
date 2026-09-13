@@ -230,6 +230,30 @@ console.log('\n5. El ayudante no responde la nube con copias guardadas');
   revisar('la excepción del lector es una lista cerrada', /CASAS_DEL_LECTOR\.includes\(url\.hostname\)/.test(sw));
 }
 
+/* ------------------------------------------------------------
+   6. LO DEMÁS
+   ------------------------------------------------------------ */
+console.log('\n6. Las otras puertas');
+{
+  const app = leer('src/ui/app.js');
+  revisar('la app no arranca dentro de otra página (iframe)', /window\.top !== window\.self/.test(app));
+
+  const nube = leer('src/storage/nube.js');
+  revisar('la nube exige https (salvo la de prueba)', /tiene que empezar con https/.test(nube));
+
+  const archivos = leer('src/ui/archivos.js');
+  revisar('descomprimir tiene tope (bomba zip)', /TOPE_DESCOMPRIMIDO/.test(archivos)
+    && !/new Response\(flujo\)\.arrayBuffer\(\)/.test(archivos));
+
+  const servidor = leer('herramientas/servidor.js');
+  revisar('el servidor de pruebas solo escucha en este computador', /'127\.0\.0\.1'/.test(servidor));
+  revisar('el servidor de pruebas no entrega .git ni lo escondido', /startsWith\('\.'\)/.test(servidor));
+
+  const funcion = leer('supabase/functions/mandar-avisos/index.ts');
+  revisar('la función de avisos solo manda a servicios reales', /esServicioDeAvisos\(t\.endpoint\)/.test(funcion));
+  revisar('la función de avisos pone tope por persona', /POR_PERSONA/.test(funcion));
+}
+
 console.log('');
 if (fallas) {
   console.log(`${fallas} de ${total} revisiones fallaron. Hay un candado abierto: ver SEGURIDAD.md.`);
