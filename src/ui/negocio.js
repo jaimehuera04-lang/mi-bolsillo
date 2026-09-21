@@ -1628,6 +1628,8 @@ const UiNegocio = (() => {
         // Acá pasa lo que otras apps venden como "mejora de fotos con
         // IA": se recorta al cuadrado, se le empareja la luz y se deja
         // liviana. Todo en el propio teléfono. Ver src/ui/fotos.js.
+        // Se pide acá porque no viene en el arranque. Ver cargador.js.
+        await Cargador.traer('fotos');
         const lista = await UiFotos.mejorar(archivo);
         const ficha = await Adjuntos.guardar({
           id: 'adj-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),

@@ -238,8 +238,10 @@ const UiReportes = (() => {
     entregar(hojas, nombre);
   }
 
-  function entregar(hojas, nombre) {
+  async function entregar(hojas, nombre) {
     try {
+      // El armador de planillas llega cuando se pide una. Ver cargador.js.
+      await Cargador.traer('excel');
       descargar(Excel.crear(hojas), nombre);
       window.App.avisar('Planilla lista.');
     } catch (e) {

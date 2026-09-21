@@ -1,5 +1,44 @@
 # ARQUITECTURA
 
+## Qué se carga al arrancar y qué llega después
+
+La app no tiene compilador: son archivos sueltos que el navegador baja y **lee enteros** antes
+de poder dibujar el primer número. Cuando eran diez daba lo mismo. Al llegar a treinta y nueve
+eran más de 700 KB de lectura antes de ver el sueldo libre.
+
+Y buena parte de eso casi nadie lo usa el primer minuto: **la pestaña Negocio viene apagada de
+fábrica** y, con su catálogo y sus reportes, pesa más que todo el resto junto.
+
+Así que hay dos listas, y `src/cargador.js` es la frontera:
+
+| Dónde | Qué va | Cuántos |
+|---|---|---|
+| `index.html` | Lo que hace falta para dibujar la primera pantalla. | 33 archivos |
+| `Cargador.GRUPOS` | Negocio (con catálogo y reportes), Excel, OCR y el recorte de fotos. | 7 archivos, 172 KB |
+
+`Cargador.traer('negocio')` deja el grupo puesto y avisa cuando está listo. Se pide una sola
+vez —la cuenta se lleva **por archivo**, no por grupo— y el ayudante (`sw.js`) los tiene
+guardados desde la instalación, así que llegan al tiro y también sin internet. Probado con el
+servidor apagado: la pestaña Negocio abre con su estilo y todo.
+
+**Tres reglas para no romperlo, y hay una prueba que las revisa:**
+
+1. Lo que pide el cargador **no** puede estar también en `index.html`. Leerlo dos veces no es
+   solo lento: `const UiFotos = …` la segunda vez es un error de *ya está declarado* que se
+   lleva la pantalla entera.
+2. Lo que pide el cargador **sí** tiene que seguir en la lista de `sw.js`, o deja de abrir sin
+   internet.
+3. Quien use uno de esos módulos lo espera primero (`await Cargador.traer('excel')`) y **nunca**
+   da por hecho que la variable global ya existe.
+
+```bash
+node herramientas/probar-cargador.js
+```
+
+La pestaña Negocio se conecta sola la primera vez que se abre ella o Ajustes (donde está el
+botón de encenderla), en `conElNegocio()` de `app.js`. Por eso `UiNegocio.conectar()` ya no va
+en `iniciar()`: antes de eso no existe.
+
 ## Capas
 
 ```

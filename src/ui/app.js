@@ -250,9 +250,36 @@
     if (vista.pantalla === 'inicio')       dibujarInicio();
     if (vista.pantalla === 'movimientos')  dibujarMovimientos();
     if (vista.pantalla === 'metas')        dibujarMetas();
-    if (vista.pantalla === 'negocio')      UiNegocio.dibujar();
+    if (vista.pantalla === 'negocio')      conElNegocio(() => UiNegocio.dibujar());
     if (vista.pantalla === 'ajustes')    { dibujarEditorTopes(); dibujarCuentas();
-                                           UiNegocio.dibujarEnAjustes(); dibujarAvisos(); }
+                                           conElNegocio(() => UiNegocio.dibujarEnAjustes());
+                                           dibujarAvisos(); }
+  }
+
+  /* ---------------- La pestaña Negocio llega cuando se toca ----------------
+
+     El negocio es casi una segunda app: su pantalla, el catálogo y los
+     reportes pesan más que todo el resto junto, y viene APAGADO de
+     fábrica. Hacer que el teléfono lo leyera entero antes de mostrar el
+     sueldo libre era cobrarle a todos el peso de algo que la mayoría no
+     usa.
+
+     Así que ya no viene en el arranque: se pide la primera vez que se
+     abre la pestaña o Ajustes (donde está el botón de encenderla). El
+     ayudante lo tiene guardado en el teléfono desde la instalación, así
+     que llega al tiro y también sin internet.                          */
+
+  let negocioConectado = false;
+
+  function conElNegocio(hacer) {
+    Cargador.traer('negocio').then(() => {
+      // conectar() pone los escuchas de toda la pestaña. Va una sola vez,
+      // acá y no en iniciar(), porque antes de esto no existía.
+      if (!negocioConectado) { negocioConectado = true; UiNegocio.conectar(); }
+      hacer();
+    }).catch(() => {
+      avisar('No pudimos abrir el negocio. Revisa tu conexión y vuelve a intentar.');
+    });
   }
 
   /**
@@ -758,6 +785,8 @@
     try {
       // El mismo recorte cuadrado y aclarado que usan las fotos de
       // producto: una foto de perfil es exactamente el mismo problema.
+      // El recortador no viene en el arranque; se pide acá. Ver cargador.js.
+      await Cargador.traer('fotos');
       const lista = await UiFotos.mejorar(archivo);
       const ficha = await Adjuntos.guardar({
         id: 'adj-perfil-' + Date.now().toString(36),
@@ -1147,6 +1176,11 @@
      algo que pidió. La respuesta se recuerda.               */
 
   async function leerImagenConOcr(adjuntoId, nombre) {
+    // Son dos cosas distintas y las dos llegan cuando se usan: primero
+    // el pedacito de la app que sabe pedir el lector (12 KB, del propio
+    // teléfono), y recién si la persona dice que sí, el lector de verdad
+    // (varios megas, de internet). Ver cargador.js.
+    try { await Cargador.traer('ocr'); } catch (e) { return ''; }
     if (typeof UiOcr === 'undefined') return '';
 
     if (!UiOcr.yaSeBajo() && !UiOcr.yaEstaListo()) {
@@ -2601,9 +2635,12 @@
   }
 
   /** Arma el archivo y lo entrega. Si algo falla, lo dice y no rompe. */
-  function entregarPlanilla(hojas, nombreArchivo, mensaje) {
+  async function entregarPlanilla(hojas, nombreArchivo, mensaje) {
     let archivo;
     try {
+      // El armador de planillas no viene en el arranque: son 28 KB que
+      // solo hacen falta cuando pides una. Ver cargador.js.
+      await Cargador.traer('excel');
       archivo = Excel.crear(hojas);
     } catch (error) {
       avisar('No se pudo armar la planilla. Prueba con la copia en .json.');
@@ -2872,7 +2909,7 @@
     // Botón +
     $$$('botonAgregar').addEventListener('click', () => {
       vibrar(9);
-      if (vista.pantalla === 'negocio') UiNegocio.abrirVender();
+      if (vista.pantalla === 'negocio') conElNegocio(() => UiNegocio.abrirVender());
       else abrirFormularioMovimiento();
     });
 
@@ -3488,7 +3525,8 @@
     // Ofrecer un botón que no hace nada es peor que no ofrecerlo.
     $$$("botonHablar").hidden = !UiVoz.sePuede();
     UiSueldo.conectar();
-    UiNegocio.conectar();
+    // UiNegocio.conectar() ya no va acá: la pestaña Negocio llega cuando
+    // se toca, y se conecta sola en conElNegocio().
     acomodarPestanaNegocio();
     irA('inicio');
     avisarDelArranque();

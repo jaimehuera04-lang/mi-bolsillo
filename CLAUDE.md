@@ -64,6 +64,15 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
     entra de un respaldo o de la nube pasa por `quitarPeligros()`. Antes de publicar:
     `node herramientas/probar-seguridad.js`. Ver [SEGURIDAD.md](SEGURIDAD.md).
 
+18. **En el arranque va solo lo que dibuja la primera pantalla.** La app no tiene compilador:
+    el navegador lee enteros todos los archivos antes de mostrar un número. Lo que no hace
+    falta al tiro —la pestaña Negocio con su catálogo y sus reportes, la planilla de Excel, el
+    lector de pantallazos, el recorte de fotos— lo pide `src/cargador.js` cuando se toca. Un
+    archivo está en `index.html` **o** en el cargador, nunca en los dos, y en los dos casos
+    tiene que estar en la lista de `sw.js` o deja de abrir sin internet. Quien use uno de esos
+    módulos lo espera (`await Cargador.traer('excel')`) y nunca supone que ya está.
+    Antes de publicar: `node herramientas/probar-cargador.js`. Ver [ARQUITECTURA.md](ARQUITECTURA.md).
+
 ## Los demás documentos
 - [PRODUCTO.md](PRODUCTO.md) — idea central, las tres funciones, no-goals, contexto chileno.
 - [VOZ.md](VOZ.md) — cómo le habla la app al usuario. Es spec, no sugerencia.

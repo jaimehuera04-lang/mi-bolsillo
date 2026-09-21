@@ -72,12 +72,11 @@
   </style>
 
   <link rel="stylesheet" href="src/ui/estilos.css">
-  <!-- Los estilos de la pestaña Negocio van aparte: se leen, se cambian
-       y se sacarían enteros sin tocar el resto de la app. -->
   <!-- Los estilos del sueldo libre, que es la pantalla principal. -->
   <link rel="stylesheet" href="src/ui/sueldo.css">
   <link rel="stylesheet" href="src/ui/voz.css">
-  <link rel="stylesheet" href="src/ui/negocio.css">
+  <!-- Los estilos de la pestaña Negocio NO van acá: se piden junto con
+       la pestaña, la primera vez que se abre. Ver src/cargador.js. -->
 </head>
 <body>
 
@@ -1046,6 +1045,16 @@ create policy "cada quien actualiza lo suyo"
        dejara subir la foto. Ya nos pasó con los respaldos. -->
   <input type="file" id="archivoFotoNegocio" multiple hidden>
 
+  <!-- ARRANQUE: acá va SOLO lo que hace falta para dibujar la primera
+       pantalla. Todo esto el teléfono lo tiene que leer entero antes de
+       mostrar un número, así que cada archivo que sobra acá es tiempo
+       mirando la pantalla de arranque.
+
+       Lo que no hace falta al tiro -la pestaña Negocio, el catálogo, los
+       reportes, la planilla de Excel, el lector de pantallazos y el
+       recorte de fotos- lo pide `cargador.js` cuando se toca, una sola
+       vez. Si agregas uno nuevo, decide en cuál de los dos lados va. -->
+  <script src="src/cargador.js"></script>
   <script src="src/config-nube.js"></script>
   <script src="src/data/categorias.js"></script>
   <script src="src/data/tecnicas.js"></script>
@@ -1071,15 +1080,9 @@ create policy "cada quien actualiza lo suyo"
   <script src="src/ui/capas.js"></script>
   <script src="src/ui/dialogos.js"></script>
   <script src="src/ui/archivos.js"></script>
-  <script src="src/ui/excel.js"></script>
   <script src="src/ui/graficos.js"></script>
   <script src="src/ui/voz.js"></script>
-  <script src="src/ui/ocr.js"></script>
   <script src="src/ui/sueldo.js"></script>
-  <script src="src/ui/fotos.js"></script>
-  <script src="src/ui/catalogo.js"></script>
-  <script src="src/ui/reportes.js"></script>
-  <script src="src/ui/negocio.js"></script>
   <script src="src/ui/app.js"></script>
 </body>
 </html>
