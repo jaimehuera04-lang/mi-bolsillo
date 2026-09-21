@@ -567,6 +567,20 @@ cada peso. Un número sin desglose no cumple la regla 5 de [VOZ.md](VOZ.md).
   esquema anterior intacto. Si la migración falla, se restaura esa copia y no se pierde nada.
 - El import de un respaldo pasa por la misma cadena de migraciones que los datos locales.
 
+### Anotar de a muchos va en tanda
+
+`localStorage` no sabe cambiar un pedacito: guardar es convertir el estado completo a texto y
+escribirlo entero. Con dos años de movimientos son unos 200 KB. Uno no se nota; cuarenta
+seguidos —la cartola del banco— dejaban la app dura medio segundo en el computador y varios
+en el teléfono.
+
+`Almacenamiento.enTanda(hacer)` junta en **una sola escritura** todos los guardados que ocurran
+adentro, y su `finally` escribe igual si algo revienta a la mitad: perder media cartola por un
+error en la fila 30 sería peor que el error. La usa `Datos.agregarVarios`. Medido con 640
+movimientos anotados: **463 ms → 22 ms**.
+
+**Si agregas otra función que anote muchas cosas de una, envuélvela igual.**
+
 ## Privacidad e IA — decisión ya tomada
 
 - **Por defecto todo es local.** La app funciona completa y sin internet, sin enviar un dato a

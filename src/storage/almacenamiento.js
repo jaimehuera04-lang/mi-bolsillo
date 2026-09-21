@@ -46,8 +46,26 @@ const Almacenamiento = (() => {
     }
   }
 
-  /* ---------- Guardar ---------- */
+  /* ---------- Guardar ----------
+
+     Guardar es escribir TODO el estado de nuevo: se convierte a texto
+     entero y se escribe entero, porque localStorage no sabe cambiar un
+     pedacito. Con dos años de movimientos eso son unos 200 KB y unos
+     10 milisegundos en un computador; en un teléfono, bastante más.
+
+     Uno no se nota. El problema es anotar de a muchos: leer la cartola
+     del banco y anotar 40 movimientos hacía 40 escrituras completas
+     seguidas, y la app se quedaba dura mientras tanto. Por eso existe
+     `enTanda`: mientras dura, los guardados se juntan en uno solo al
+     final. Ver `agregarVarios` en datos.js.                           */
+
+  let tandasAbiertas = 0;
+  let quedoSinGuardar = false;
+
   function guardar() {
+    // Dentro de una tanda no se escribe: se anota que hay que hacerlo.
+    if (tandasAbiertas > 0) { quedoSinGuardar = true; return hayEspacio; }
+
     // La marca de tiempo va antes de escribir, para que quede guardada
     // junto con el resto. Es lo que le permite a la nube comparar.
     estado.meta.actualizado = new Date().toISOString();
@@ -58,6 +76,28 @@ const Almacenamiento = (() => {
         + 'Descarga una copia de seguridad antes de cerrar.';
     }
     return ok;
+  }
+
+  /**
+   * Junta en una sola escritura todos los guardados que pasen adentro.
+   * Devuelve lo que devuelva `hacer`.
+   *
+   * El `finally` no es adorno: si algo revienta a la mitad, igual hay
+   * que escribir lo que alcanzó a cambiar. Perder la mitad de una
+   * cartola importada por un error en la fila 30 sería peor que el
+   * error mismo. Y anida bien, por si una tanda llama a otra.
+   */
+  function enTanda(hacer) {
+    tandasAbiertas++;
+    try {
+      return hacer();
+    } finally {
+      tandasAbiertas--;
+      if (tandasAbiertas === 0 && quedoSinGuardar) {
+        quedoSinGuardar = false;
+        guardar();
+      }
+    }
   }
 
   const obtener = () => estado;
@@ -264,7 +304,7 @@ const Almacenamiento = (() => {
   }
 
   return {
-    cargar, guardar, obtener, puedeGuardar, estadoDelArranque,
+    cargar, guardar, enTanda, obtener, puedeGuardar, estadoDelArranque,
     exportar, importar, borrarTodo, respaldoPrevio, marcarRespaldo,
   };
 })();
