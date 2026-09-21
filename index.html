@@ -2,6 +2,24 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <!-- ============================================================
+       LA BARRERA CONTRA CÓDIGO AJENO (Content-Security-Policy)
+
+       Le dice al navegador de dónde puede venir cada cosa. Si algún
+       día se cuela un texto con código (un respaldo manipulado, un
+       nombre raro), el navegador se niega a ejecutarlo y a mandar tus
+       datos a otro sitio.
+
+         script-src   solo los archivos de la app y el lector de texto
+         connect-src  solo tu Supabase, el lector y la nube de prueba
+         img-src      solo fotos propias (data: y blob: son las tuyas)
+
+       SI AGREGAS ALGO QUE VENGA DE OTRO DOMINIO, HAY QUE SUMARLO ACÁ o
+       el navegador lo va a bloquear en silencio. Y nunca pongas
+       onclick="..." en el HTML: esta barrera también lo bloquea.
+       ============================================================ -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob: https://*.supabase.co https://cdn.jsdelivr.net https://tessdata.projectnaptha.com http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
   <!-- viewport-fit=cover: aprovecha toda la pantalla del celular, hasta debajo del notch.
        interactive-widget=resizes-content: cuando sale el teclado, la app se
        encoge en vez de quedar tapada. Es lo que hace una app nativa. -->
@@ -54,12 +72,11 @@
   </style>
 
   <link rel="stylesheet" href="src/ui/estilos.css">
-  <!-- Los estilos de la pestaña Negocio van aparte: se leen, se cambian
-       y se sacarían enteros sin tocar el resto de la app. -->
   <!-- Los estilos del sueldo libre, que es la pantalla principal. -->
   <link rel="stylesheet" href="src/ui/sueldo.css">
   <link rel="stylesheet" href="src/ui/voz.css">
-  <link rel="stylesheet" href="src/ui/negocio.css">
+  <!-- Los estilos de la pestaña Negocio NO van acá: se piden junto con
+       la pestaña, la primera vez que se abre. Ver src/cargador.js. -->
 </head>
 <body>
 
@@ -1028,6 +1045,16 @@ create policy "cada quien actualiza lo suyo"
        dejara subir la foto. Ya nos pasó con los respaldos. -->
   <input type="file" id="archivoFotoNegocio" multiple hidden>
 
+  <!-- ARRANQUE: acá va SOLO lo que hace falta para dibujar la primera
+       pantalla. Todo esto el teléfono lo tiene que leer entero antes de
+       mostrar un número, así que cada archivo que sobra acá es tiempo
+       mirando la pantalla de arranque.
+
+       Lo que no hace falta al tiro -la pestaña Negocio, el catálogo, los
+       reportes, la planilla de Excel, el lector de pantallazos y el
+       recorte de fotos- lo pide `cargador.js` cuando se toca, una sola
+       vez. Si agregas uno nuevo, decide en cuál de los dos lados va. -->
+  <script src="src/cargador.js"></script>
   <script src="src/config-nube.js"></script>
   <script src="src/data/categorias.js"></script>
   <script src="src/data/tecnicas.js"></script>
@@ -1053,15 +1080,9 @@ create policy "cada quien actualiza lo suyo"
   <script src="src/ui/capas.js"></script>
   <script src="src/ui/dialogos.js"></script>
   <script src="src/ui/archivos.js"></script>
-  <script src="src/ui/excel.js"></script>
   <script src="src/ui/graficos.js"></script>
   <script src="src/ui/voz.js"></script>
-  <script src="src/ui/ocr.js"></script>
   <script src="src/ui/sueldo.js"></script>
-  <script src="src/ui/fotos.js"></script>
-  <script src="src/ui/catalogo.js"></script>
-  <script src="src/ui/reportes.js"></script>
-  <script src="src/ui/negocio.js"></script>
   <script src="src/ui/app.js"></script>
 </body>
 </html>

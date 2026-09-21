@@ -46,8 +46,26 @@ const Almacenamiento = (() => {
     }
   }
 
-  /* ---------- Guardar ---------- */
+  /* ---------- Guardar ----------
+
+     Guardar es escribir TODO el estado de nuevo: se convierte a texto
+     entero y se escribe entero, porque localStorage no sabe cambiar un
+     pedacito. Con dos años de movimientos eso son unos 200 KB y unos
+     10 milisegundos en un computador; en un teléfono, bastante más.
+
+     Uno no se nota. El problema es anotar de a muchos: leer la cartola
+     del banco y anotar 40 movimientos hacía 40 escrituras completas
+     seguidas, y la app se quedaba dura mientras tanto. Por eso existe
+     `enTanda`: mientras dura, los guardados se juntan en uno solo al
+     final. Ver `agregarVarios` en datos.js.                           */
+
+  let tandasAbiertas = 0;
+  let quedoSinGuardar = false;
+
   function guardar() {
+    // Dentro de una tanda no se escribe: se anota que hay que hacerlo.
+    if (tandasAbiertas > 0) { quedoSinGuardar = true; return hayEspacio; }
+
     // La marca de tiempo va antes de escribir, para que quede guardada
     // junto con el resto. Es lo que le permite a la nube comparar.
     estado.meta.actualizado = new Date().toISOString();
@@ -58,6 +76,28 @@ const Almacenamiento = (() => {
         + 'Descarga una copia de seguridad antes de cerrar.';
     }
     return ok;
+  }
+
+  /**
+   * Junta en una sola escritura todos los guardados que pasen adentro.
+   * Devuelve lo que devuelva `hacer`.
+   *
+   * El `finally` no es adorno: si algo revienta a la mitad, igual hay
+   * que escribir lo que alcanzó a cambiar. Perder la mitad de una
+   * cartola importada por un error en la fila 30 sería peor que el
+   * error mismo. Y anida bien, por si una tanda llama a otra.
+   */
+  function enTanda(hacer) {
+    tandasAbiertas++;
+    try {
+      return hacer();
+    } finally {
+      tandasAbiertas--;
+      if (tandasAbiertas === 0 && quedoSinGuardar) {
+        quedoSinGuardar = false;
+        guardar();
+      }
+    }
   }
 
   const obtener = () => estado;
@@ -160,7 +200,57 @@ const Almacenamiento = (() => {
     for (const m of salida.movimientos) {
       if (!Array.isArray(m.adjuntos)) m.adjuntos = [];
     }
+    quitarPeligros(salida);
     return salida;
+  }
+
+  /* ---------- Que un archivo no pueda meter código ----------
+
+     Un respaldo `.json` puede venir de cualquier parte: alguien te lo
+     manda "para que veas cómo lo llevo", o lo editaron a mano. La
+     pantalla pone los ids, los íconos y los colores dentro del HTML,
+     así que un id como  x"><img src=x onerror=...>  ejecutaría
+     código con acceso a tus datos y a tu sesión de la nube.
+
+     Por eso, todo lo que entra (respaldo, nube o este mismo teléfono)
+     pasa por acá. No se toca lo que escribiste tú —nombres, notas,
+     descripciones— porque eso la pantalla ya lo escapa al dibujarlo.
+     Solo se limpian los campos que son del programa y que nunca
+     llevan comillas ni signos < >.  */
+
+  // Letras, números y  _ . : - / +  (la barra y el más son por el tipo
+  // de archivo de los adjuntos, como "image/svg+xml").
+  const ID_SEGURO = /[^A-Za-z0-9_.:\/+-]/g;
+  // `categoria` NO va acá: en el negocio es texto libre ("Poleras & más").
+  const ES_CAMPO_DE_PROGRAMA = clave =>
+    clave === 'id' || /Id$/.test(clave) || clave === 'clave'
+    || clave === 'tipo' || clave === 'estado'
+    || clave === 'medioPago' || clave === 'clase' || clave === 'nivel';
+  const COLOR_SEGURO = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
+  // Montos y fechas van dentro de value="..." en los formularios. Uno de
+  // verdad nunca trae comillas ni < >, así que quitárselas no cambia nada.
+  const ES_MONTO_O_FECHA = clave =>
+    /^(monto|precio|costo|saldo|sueldo|descuento|cantidad|objetivo|ahorrado|pagado|interes|stock|folio|dia|fecha|hasta|desde|valida)/i
+      .test(clave);
+
+  function quitarPeligros(nodo, profundidad = 0) {
+    if (!nodo || typeof nodo !== 'object' || profundidad > 12) return;
+    for (const clave of Object.keys(nodo)) {
+      const valor = nodo[clave];
+      if (valor && typeof valor === 'object') {
+        quitarPeligros(valor, profundidad + 1);
+      } else if (typeof valor === 'string') {
+        if (ES_CAMPO_DE_PROGRAMA(clave)) {
+          nodo[clave] = valor.replace(ID_SEGURO, '').slice(0, 80);
+        } else if (clave === 'icono' || clave === 'emoji') {
+          nodo[clave] = valor.replace(/[<>"'&`=]/g, '').slice(0, 16);
+        } else if (clave === 'color' && !COLOR_SEGURO.test(valor)) {
+          nodo[clave] = '';
+        } else if (ES_MONTO_O_FECHA(clave)) {
+          nodo[clave] = valor.replace(/[<>"'`&]/g, '');
+        }
+      }
+    }
   }
 
   /* ---------- Copia de seguridad ---------- */
@@ -214,7 +304,7 @@ const Almacenamiento = (() => {
   }
 
   return {
-    cargar, guardar, obtener, puedeGuardar, estadoDelArranque,
+    cargar, guardar, enTanda, obtener, puedeGuardar, estadoDelArranque,
     exportar, importar, borrarTodo, respaldoPrevio, marcarRespaldo,
   };
 })();

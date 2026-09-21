@@ -119,6 +119,31 @@ const Archivos = (() => {
     return salida;
   }
 
+  /* Tope de lo que puede salir de un archivo comprimido. Una "bomba zip"
+     pesa unos KB y al abrirse ocupa gigas: sin tope colgaría la app. Una
+     cartola o una boleta de verdad no llega ni a 5 MB descomprimida. */
+  const TOPE_DESCOMPRIMIDO = 40 * 1024 * 1024;
+
+  async function leerConTope(flujo) {
+    const lector = flujo.getReader();
+    const trozos = [];
+    let largo = 0;
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      largo += value.length;
+      if (largo > TOPE_DESCOMPRIMIDO) {
+        try { await lector.cancel(); } catch (e) { /* ya da lo mismo */ }
+        throw new Error('El archivo se infla demasiado al abrirlo.');
+      }
+      trozos.push(value);
+    }
+    const salida = new Uint8Array(largo);
+    let i = 0;
+    for (const t of trozos) { salida.set(t, i); i += t.length; }
+    return salida;
+  }
+
   async function inflar(bytes) {
     if (typeof DecompressionStream === 'undefined') return null;
     // 'deflate' trae la cabecera zlib, que es lo normal en un PDF.
@@ -126,8 +151,7 @@ const Archivos = (() => {
     for (const formato of ['deflate', 'deflate-raw']) {
       try {
         const flujo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(formato));
-        const entero = await new Response(flujo).arrayBuffer();
-        return new Uint8Array(entero);
+        return await leerConTope(flujo);
       } catch (e) { /* probamos el siguiente */ }
     }
     return null;
@@ -293,6 +317,7 @@ const Archivos = (() => {
   async function abrirZip(bytes) {
     const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
     const archivos = new Map();
+    let totalAbierto = 0;
 
     // El índice del ZIP va al FINAL, no al principio: hay que buscar
     // su marca de atrás hacia adelante.
@@ -330,6 +355,10 @@ const Archivos = (() => {
       } else if (metodo === 8) {
         const abierto = await inflarCrudo(crudo);
         if (abierto) archivos.set(nombre, abierto);
+        // El tope vale para el ZIP entero, no por pedazo: si no, mil
+        // pedazos de 40 MB serían la misma bomba en cuotas.
+        totalAbierto += abierto ? abierto.length : 0;
+        if (totalAbierto > TOPE_DESCOMPRIMIDO) break;
       }
       // cualquier otro método de compresión no lo tocamos
 
@@ -343,7 +372,7 @@ const Archivos = (() => {
     if (typeof DecompressionStream === 'undefined') return null;
     try {
       const flujo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      return new Uint8Array(await new Response(flujo).arrayBuffer());
+      return await leerConTope(flujo);
     } catch (e) {
       return null;
     }

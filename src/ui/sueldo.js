@@ -807,7 +807,7 @@ const UiSueldo = (() => {
     </div>`;
 
   const opcionesDeCuenta = () => Datos.cuentasActivas()
-    .map(c => `<option value="${c.id}">${c.icono} ${esc(c.nombre)}</option>`).join('');
+    .map(c => `<option value="${c.id}">${esc(c.icono)} ${esc(c.nombre)}</option>`).join('');
 
   const opcionesDeCategoria = seleccionada => Datos.CATEGORIAS_GASTO
     .map(c => `<option value="${c.id}" ${c.id === seleccionada ? 'selected' : ''}>${c.emoji} ${esc(c.nombre)}</option>`).join('');

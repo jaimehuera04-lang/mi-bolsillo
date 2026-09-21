@@ -250,9 +250,36 @@
     if (vista.pantalla === 'inicio')       dibujarInicio();
     if (vista.pantalla === 'movimientos')  dibujarMovimientos();
     if (vista.pantalla === 'metas')        dibujarMetas();
-    if (vista.pantalla === 'negocio')      UiNegocio.dibujar();
+    if (vista.pantalla === 'negocio')      conElNegocio(() => UiNegocio.dibujar());
     if (vista.pantalla === 'ajustes')    { dibujarEditorTopes(); dibujarCuentas();
-                                           UiNegocio.dibujarEnAjustes(); dibujarAvisos(); }
+                                           conElNegocio(() => UiNegocio.dibujarEnAjustes());
+                                           dibujarAvisos(); }
+  }
+
+  /* ---------------- La pestaña Negocio llega cuando se toca ----------------
+
+     El negocio es casi una segunda app: su pantalla, el catálogo y los
+     reportes pesan más que todo el resto junto, y viene APAGADO de
+     fábrica. Hacer que el teléfono lo leyera entero antes de mostrar el
+     sueldo libre era cobrarle a todos el peso de algo que la mayoría no
+     usa.
+
+     Así que ya no viene en el arranque: se pide la primera vez que se
+     abre la pestaña o Ajustes (donde está el botón de encenderla). El
+     ayudante lo tiene guardado en el teléfono desde la instalación, así
+     que llega al tiro y también sin internet.                          */
+
+  let negocioConectado = false;
+
+  function conElNegocio(hacer) {
+    Cargador.traer('negocio').then(() => {
+      // conectar() pone los escuchas de toda la pestaña. Va una sola vez,
+      // acá y no en iniciar(), porque antes de esto no existía.
+      if (!negocioConectado) { negocioConectado = true; UiNegocio.conectar(); }
+      hacer();
+    }).catch(() => {
+      avisar('No pudimos abrir el negocio. Revisa tu conexión y vuelve a intentar.');
+    });
   }
 
   /**
@@ -758,6 +785,8 @@
     try {
       // El mismo recorte cuadrado y aclarado que usan las fotos de
       // producto: una foto de perfil es exactamente el mismo problema.
+      // El recortador no viene en el arranque; se pide acá. Ver cargador.js.
+      await Cargador.traer('fotos');
       const lista = await UiFotos.mejorar(archivo);
       const ficha = await Adjuntos.guardar({
         id: 'adj-perfil-' + Date.now().toString(36),
@@ -817,7 +846,7 @@
       const color = c.saldo < 0 ? 'var(--rojo)' : 'var(--texto)';
       return `
         <div class="cuenta" data-cuenta="${c.id}">
-          <span class="emoji">${c.icono}</span>
+          <span class="emoji">${esc(c.icono)}</span>
           <span class="info">
             <span class="nombre">${esc(c.nombre)}</span>
             <span class="detalle">${esc(tipo.nombre)}</span>
@@ -933,7 +962,7 @@
   function opcionesDeCuenta(seleccionada) {
     return Datos.saldosDeCuentas().map(c => `
       <option value="${c.id}" ${c.id === seleccionada ? 'selected' : ''}>
-        ${c.icono} ${esc(c.nombre)} · ${esc(dinero(c.saldo))}
+        ${esc(c.icono)} ${esc(c.nombre)} · ${esc(dinero(c.saldo))}
       </option>`).join('');
   }
 
@@ -1121,12 +1150,15 @@
     // porque leer un archivo es asíncrono y la lista no puede esperar.
     for (const a of vista.adjuntosPendientes) {
       if (a.clase !== 'imagen') continue;
-      Adjuntos.obtener(a.id).then(registro => {
+      Adjuntos.obtener(a.id).then(async registro => {
         const hueco = caja.querySelector(`[data-mini="${a.id}"]`);
         if (!registro || !hueco) return;
-        const url = URL.createObjectURL(registro.blob);
-        hueco.innerHTML = `<img src="${url}" alt="">`;
-        hueco.querySelector('img').onload = () => URL.revokeObjectURL(url);
+        // El tipo lo pone el archivo, no nosotros: urlParaVer decide
+        // uno que el navegador solo mire. Ver adjuntos.js.
+        const visto = await Adjuntos.urlParaVer(registro);
+        if (!visto) return;
+        hueco.innerHTML = `<img src="${visto.url}" alt="">`;
+        hueco.querySelector('img').onload = () => URL.revokeObjectURL(visto.url);
       });
     }
   }
@@ -1144,6 +1176,11 @@
      algo que pidió. La respuesta se recuerda.               */
 
   async function leerImagenConOcr(adjuntoId, nombre) {
+    // Son dos cosas distintas y las dos llegan cuando se usan: primero
+    // el pedacito de la app que sabe pedir el lector (12 KB, del propio
+    // teléfono), y recién si la persona dice que sí, el lector de verdad
+    // (varios megas, de internet). Ver cargador.js.
+    try { await Cargador.traer('ocr'); } catch (e) { return ''; }
     if (typeof UiOcr === 'undefined') return '';
 
     if (!UiOcr.yaSeBajo() && !UiOcr.yaEstaListo()) {
@@ -1457,7 +1494,13 @@
         continue;
       }
 
-      const url = URL.createObjectURL(registro.blob);
+      // Ojo: la dirección NO se arma con el tipo que traía el archivo.
+      // Un "boleta.pdf" que por dentro es una página web se abriría
+      // DENTRO de la app, con acceso a tus datos. urlParaVer le declara
+      // al navegador un tipo que no se ejecuta. Ver adjuntos.js.
+      const visto = await Adjuntos.urlParaVer(registro);
+      if (!visto) continue;
+      const url = visto.url;
       // claseDe espera un File (name/type); la bodega guarda nombre/tipo
       const clase = Archivos.claseDe({ name: registro.nombre, type: registro.tipo });
       const encabezado = `
@@ -1465,7 +1508,9 @@
           ${esc(registro.nombre)} · ${esc(Archivos.pesoLegible(registro.tamano))}
         </p>`;
 
-      if (clase === 'imagen') {
+      // Si el tipo no pasó el filtro, no hay foto que mostrar ni PDF que
+      // abrir: lo único honesto es ofrecer bajarlo.
+      if (clase === 'imagen' && visto.seAbre) {
         partes.push(encabezado + `<img src="${url}" alt="${esc(registro.nombre)}">`);
       } else if (clase === 'texto') {
         const texto = await registro.blob.text();
@@ -1476,8 +1521,9 @@
         // se note el navegador, así que se ofrece abrirlo aparte.
         partes.push(encabezado + `
           <a class="boton secundario" href="${url}" target="_blank" rel="noopener"
+             ${visto.seAbre ? '' : `download="${esc(registro.nombre)}"`}
              style="display:block; text-align:center; text-decoration:none">
-            Abrir ${esc(registro.nombre)}
+            ${visto.seAbre ? 'Abrir' : 'Bajar'} ${esc(registro.nombre)}
           </a>`);
       }
     }
@@ -2589,9 +2635,12 @@
   }
 
   /** Arma el archivo y lo entrega. Si algo falla, lo dice y no rompe. */
-  function entregarPlanilla(hojas, nombreArchivo, mensaje) {
+  async function entregarPlanilla(hojas, nombreArchivo, mensaje) {
     let archivo;
     try {
+      // El armador de planillas no viene en el arranque: son 28 KB que
+      // solo hacen falta cuando pides una. Ver cargador.js.
+      await Cargador.traer('excel');
       archivo = Excel.crear(hojas);
     } catch (error) {
       avisar('No se pudo armar la planilla. Prueba con la copia en .json.');
@@ -2860,7 +2909,7 @@
     // Botón +
     $$$('botonAgregar').addEventListener('click', () => {
       vibrar(9);
-      if (vista.pantalla === 'negocio') UiNegocio.abrirVender();
+      if (vista.pantalla === 'negocio') conElNegocio(() => UiNegocio.abrirVender());
       else abrirFormularioMovimiento();
     });
 
@@ -3332,18 +3381,33 @@
     $$$('botonTutorial').addEventListener('click', abrirTutorial);
 
     $$$('botonBorrarTodo').addEventListener('click', async () => {
+      const conNube = Nube.haySesion();
       const primera = await Dialogos.confirmar({
         titulo: '¿Borrar todos tus datos?',
-        texto: 'Se van tus movimientos, cuentas, metas y topes. No se puede deshacer.',
+        texto: 'Se van tus movimientos, cuentas, metas y topes. No se puede deshacer.'
+          + (conNube
+            ? '\n\nTu copia en la nube queda intacta, y este aparato sale de tu cuenta y deja de recibir tus avisos.'
+            : ''),
         aceptar: 'Continuar', peligro: true,
       });
       if (!primera) return;
       const segunda = await Dialogos.confirmar({
         titulo: 'Última parada',
-        texto: 'Si no descargaste una copia desde Ajustes, esto no se recupera.',
+        texto: conNube
+          ? 'Lo de este aparato no se recupera. Lo de la nube vuelve si entras de nuevo con tu correo.'
+          : 'Si no descargaste una copia desde Ajustes, esto no se recupera.',
         aceptar: 'Borrar todo', cancelar: 'Mejor no', peligro: true,
       });
       if (!segunda) return;
+
+      /* Borrar el teléfono y dejar la sesión abierta sería dejar la puerta
+         junta: quien use este aparato después (prestado, vendido) tocaría
+         "Traer lo de la nube" y vería tus finanzas, y tus avisos seguirían
+         llegando acá. Los avisos se apagan primero, porque borrar la
+         suscripción en la nube necesita la sesión todavía viva. */
+      try { if (AvisosNube.encendidas()) await AvisosNube.apagar(); } catch (_) { /* sigue */ }
+      try { if (Nube.haySesion()) await Nube.salir(); } catch (_) { /* sigue */ }
+
       Datos.borrarTodo();
       cargarAjustesEnFormulario();
       irA('inicio');
@@ -3436,6 +3500,14 @@
   }
 
   function iniciar() {
+    /* La app no se deja meter dentro de otra página (un <iframe>). Un
+       sitio trampa podría mostrarla invisible encima de un botón suyo
+       y hacerte tocar "Borrar todo" creyendo que tocas otra cosa. GitHub
+       Pages no deja mandar la cabecera que lo impide, así que se hace acá. */
+    if (window.top !== window.self) {
+      document.body.textContent = 'Mi Bolsillo solo funciona abierta directamente, no dentro de otra página.';
+      return;
+    }
     Datos.cargar();
     prepararMarco();
     prepararBotonAtras();
@@ -3453,7 +3525,8 @@
     // Ofrecer un botón que no hace nada es peor que no ofrecerlo.
     $$$("botonHablar").hidden = !UiVoz.sePuede();
     UiSueldo.conectar();
-    UiNegocio.conectar();
+    // UiNegocio.conectar() ya no va acá: la pestaña Negocio llega cuando
+    // se toca, y se conecta sola en conElNegocio().
     acomodarPestanaNegocio();
     irA('inicio');
     avisarDelArranque();

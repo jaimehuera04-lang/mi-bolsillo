@@ -205,13 +205,18 @@ const Datos = (() => {
   function agregarVarios(lista) {
     const anotados = [];
     const errores = [];
-    for (const entrada of (lista || [])) {
-      try {
-        anotados.push(agregarMovimiento(entrada));
-      } catch (e) {
-        errores.push({ entrada, mensaje: e.message });
+    // En tanda: una sola escritura al final en vez de una por movimiento.
+    // Una cartola del banco trae 40, y guardar cuarenta veces el estado
+    // completo dejaba la app dura un buen rato. Ver almacenamiento.js.
+    Almacenamiento.enTanda(() => {
+      for (const entrada of (lista || [])) {
+        try {
+          anotados.push(agregarMovimiento(entrada));
+        } catch (e) {
+          errores.push({ entrada, mensaje: e.message });
+        }
       }
-    }
+    });
     return { anotados, errores };
   }
 

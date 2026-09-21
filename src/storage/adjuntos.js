@@ -264,6 +264,70 @@ const Adjuntos = (() => {
     }, 0);
   }
 
+  /* ---------- Abrir un respaldo sin que pueda ejecutarse ----------
+
+     Un `blob:` abierto en una pestaña corre DENTRO de la app: mismo
+     origen, mismo `localStorage`, misma sesión de la nube. Y el tipo
+     del archivo lo pone quien lo hizo, no nosotros.
+
+     El agujero: alguien te manda "boleta.pdf" que por dentro es una
+     página web con código. `claseDe` la llama 'pdf' porque el nombre
+     termina en .pdf, la app ofrece "Abrir boleta.pdf", y al tocarlo el
+     navegador mira el tipo de verdad —text/html— y ejecuta esa página
+     con acceso a tus movimientos y a tu sesión de la nube.
+
+     Por eso el tipo NO se cree: se decide acá contra una lista corta de
+     formatos que el navegador solo muestra o baja, y un PDF además tiene
+     que empezar de verdad con "%PDF". Lo que no está en la lista sale
+     como 'application/octet-stream', que se baja en vez de abrirse.  */
+
+  // Formatos que el navegador muestra o baja, pero nunca ejecuta.
+  // NO metas acá text/html, image/svg+xml ni nada que termine en +xml.
+  const TIPOS_QUE_NO_EJECUTAN = new Set([
+    'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+    'image/heic', 'image/heif', 'image/avif',
+    'application/pdf',
+    'text/plain', 'text/csv',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
+  ]);
+
+  const FIRMA_PDF = [0x25, 0x50, 0x44, 0x46];   // los bytes de "%PDF"
+
+  /** El tipo que le vamos a declarar al navegador, que puede no ser el guardado. */
+  async function tipoSinRiesgo(blob, tipoGuardado) {
+    const tipo = String(tipoGuardado || '').toLowerCase().split(';')[0].trim();
+    if (!TIPOS_QUE_NO_EJECUTAN.has(tipo)) return 'application/octet-stream';
+
+    if (tipo === 'application/pdf') {
+      // Decir "soy un PDF" es gratis. Empezar con %PDF, no.
+      try {
+        const cabeza = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+        if (!FIRMA_PDF.every((b, i) => cabeza[i] === b)) return 'application/octet-stream';
+      } catch (e) {
+        return 'application/octet-stream';
+      }
+    }
+    return tipo;
+  }
+
+  /**
+   * La dirección con la que se puede mostrar o abrir un respaldo.
+   * Devuelve { url, tipo, seAbre } o null. `seAbre` es false cuando el
+   * archivo solo se puede bajar, para que la pantalla no prometa "Abrir"
+   * algo que el navegador va a guardar.
+   * Acuérdate de soltarla con URL.revokeObjectURL cuando termines.
+   */
+  async function urlParaVer(registro) {
+    if (!registro || !registro.blob) return null;
+    const tipo = await tipoSinRiesgo(registro.blob, registro.tipo);
+    return {
+      url: URL.createObjectURL(new Blob([registro.blob], { type: tipo })),
+      tipo,
+      seAbre: tipo !== 'application/octet-stream',
+    };
+  }
+
   /** Se lleva todo. La usa "Borrar todos mis datos" de Ajustes. */
   function borrarTodo() {
     return conBodega('readwrite', bodega => { bodega.clear(); }, false).then(() => true);
@@ -273,5 +337,6 @@ const Adjuntos = (() => {
     MAXIMO_POR_ARCHIVO,
     disponible, guardar, obtener, asignarMovimiento,
     borrar, borrarDeMovimiento, cuales, peso, limpiar, borrarTodo,
+    urlParaVer,
   };
 })();
