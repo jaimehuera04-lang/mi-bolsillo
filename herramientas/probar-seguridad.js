@@ -24,6 +24,9 @@ const vm = require('vm');
 const RAIZ = path.join(__dirname, '..');
 const leer = archivo => fs.readFileSync(path.join(RAIZ, archivo), 'utf8');
 
+const HOJA_DE_CALCULO =
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 let fallas = 0, total = 0;
 function revisar(nombre, ok, detalle) {
   total++;
@@ -268,9 +271,65 @@ console.log('\n6. Las otras puertas');
   revisar('la función de avisos pone tope por persona', /POR_PERSONA/.test(funcion));
 }
 
-console.log('');
-if (fallas) {
-  console.log(`${fallas} de ${total} revisiones fallaron. Hay un candado abierto: ver SEGURIDAD.md.`);
-  process.exit(1);
+/* ------------------------------------------------------------
+   7. UN RESPALDO ADJUNTO NO SE PUEDE EJECUTAR
+
+   Un `blob:` abierto en una pestaña corre DENTRO de la app: mismo
+   origen, mismo localStorage, misma sesión de la nube. Y el tipo del
+   archivo lo pone quien lo hizo, no nosotros: "boleta.pdf" puede ser
+   por dentro una página web con código. urlParaVer no le cree al tipo.
+   ------------------------------------------------------------ */
+console.log('\n7. Un archivo adjunto no puede ejecutarse al abrirlo');
+(async () => {
+  const contexto = vm.createContext({
+    console, Blob, Uint8Array, Promise, Set,
+    URL: { createObjectURL: b => 'blob:falso/' + b.type, revokeObjectURL: () => {} },
+  });
+  vm.runInContext(leer('src/storage/adjuntos.js'), contexto, { filename: 'adjuntos.js' });
+  const { Adjuntos } = vm.runInContext('({ Adjuntos })', contexto);
+
+  revisar('urlParaVer existe', typeof Adjuntos.urlParaVer === 'function');
+  if (typeof Adjuntos.urlParaVer !== 'function') return final();
+
+  const conTipo = async (contenido, tipo) => {
+    const r = await Adjuntos.urlParaVer(
+      { nombre: 'x', tipo, blob: new Blob([contenido], { type: tipo }) });
+    return r ? r.tipo : 'sin resultado';
+  };
+  const SE_BAJA = 'application/octet-stream';
+
+  // El ataque: se llama .pdf, pero por dentro es una página web.
+  revisar('una página web disfrazada de respaldo no se abre como página',
+    await conTipo('<script>robar()</script>', 'text/html') === SE_BAJA);
+  revisar('un SVG tampoco, que puede traer código adentro',
+    await conTipo('<svg onload="robar()"></svg>', 'image/svg+xml') === SE_BAJA);
+  revisar('ni nada que termine en +xml',
+    await conTipo('<html/>', 'application/xhtml+xml') === SE_BAJA);
+  revisar('decir "soy un PDF" no basta: hay que empezar con %PDF',
+    await conTipo('<script>robar()</script>', 'application/pdf') === SE_BAJA);
+
+  // Y los archivos de verdad tienen que seguir funcionando igual.
+  revisar('un PDF de verdad se sigue abriendo',
+    await conTipo('%PDF-1.7 de verdad', 'application/pdf') === 'application/pdf');
+  revisar('una foto se sigue viendo',
+    await conTipo('unos bytes', 'image/jpeg') === 'image/jpeg');
+  revisar('una cartola .xlsx se sigue pudiendo bajar',
+    await conTipo('PK', HOJA_DE_CALCULO) === HOJA_DE_CALCULO);
+
+  // Y la pantalla tiene que usarlo, no armar la dirección por su cuenta.
+  const app = leer('src/ui/app.js');
+  const visor = (app.match(/async function pintarVisor\([\s\S]*?\n  \}/) || [''])[0];
+  revisar('el visor usa urlParaVer y no el blob crudo',
+    /Adjuntos\.urlParaVer/.test(visor) && !/createObjectURL\(registro\.blob\)/.test(visor));
+
+  final();
+})();
+
+function final() {
+  console.log('');
+  if (fallas) {
+    console.log(`${fallas} de ${total} revisiones fallaron. Hay un candado abierto: ver SEGURIDAD.md.`);
+    process.exit(1);
+  }
+  console.log(`Las ${total} revisiones pasaron: los candados siguen puestos.`);
 }
-console.log(`Las ${total} revisiones pasaron: los candados siguen puestos.`);

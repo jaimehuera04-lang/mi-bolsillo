@@ -8,7 +8,7 @@ abre una sin querer. Eso es lo que hay acá.
 node herramientas/probar-seguridad.js
 ```
 
-Corre las 44 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
+Corre las 53 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
 
 ---
 
@@ -82,6 +82,7 @@ más que cualquier cosa del código.
 | **Código inyectado en general** | Cualquier texto que se colara con código podía mandar tus datos a otro sitio. | **La barrera** (`Content-Security-Policy` en `index.html`): el navegador solo corre los archivos de la app y el lector de texto, y solo conecta con Supabase. Probado: un `<img onerror>` y un envío a otro dominio quedan bloqueados. |
 | **Enlace trampa** | Alguien te manda un enlace a la app con **su** sesión pegada. Lo tocas, quedas conectado a su cuenta y la app le sube tus movimientos. | Un enlace de sesión solo se acepta si este aparato pidió un código en la última hora, para el mismo correo, y sin otra sesión abierta. |
 | **Borrar todo en un teléfono prestado** | El teléfono quedaba vacío pero con tu sesión abierta: el siguiente podía "traer lo de la nube" y ver tus finanzas. | Borrar todo apaga los avisos y cierra la sesión. Y al volver a entrar, la app pregunta en vez de subir el teléfono vacío encima de la nube. |
+| **Respaldo adjunto disfrazado** | Alguien te manda "boleta.pdf" que por dentro es una página web con código. Al tocar *Abrir*, esa página corría **dentro de la app**: mismo origen, tus movimientos y tu sesión de la nube a la mano. | El tipo del archivo ya no se cree. `adjuntos.js → urlParaVer()` lo decide contra una lista corta de formatos que el navegador solo mira o baja, y un PDF además tiene que empezar de verdad con `%PDF`. Lo que no pasa el filtro se **baja** en vez de abrirse, y el botón lo dice. |
 | **App dentro de otra página** | Un sitio trampa te muestra la app invisible y te hace tocar "Borrar todo" creyendo que tocas otra cosa. | La app no arranca dentro de un iframe. |
 | **Bomba zip** | Un Excel o PDF de pocos KB que al abrirse ocupa gigas y cuelga la app. | Tope de 40 MB al descomprimir. Probado con uno de 199 KB → 200 MB: se descarta en 0,1 s. |
 | **Nube sin cifrar** | Con una dirección `http://`, tu sesión viajaba legible por el wifi. | La app exige `https://` (salvo la nube de prueba en localhost). |
@@ -117,5 +118,8 @@ más que cualquier cosa del código.
 4. **Un campo nuevo que sea del programa** (un id, un tipo, un estado) y termine en `Id`, se
    limpia solo. Si se llama distinto y va dentro de un atributo HTML, agrégalo a
    `ES_CAMPO_DE_PROGRAMA` en `almacenamiento.js`.
-5. **La llave `service_role`, la privada de los avisos y `CRON_SECRETO` nunca entran al repositorio.**
-6. **Antes de publicar:** `node herramientas/probar-seguridad.js`.
+5. **Un archivo adjunto nunca se muestra con `URL.createObjectURL(blob)` a secas.** Va por
+   `Adjuntos.urlParaVer()`, que le declara al navegador un tipo que no se ejecuta. Un `blob:`
+   abierto en una pestaña corre dentro de la app, y el tipo lo puso quien mandó el archivo.
+6. **La llave `service_role`, la privada de los avisos y `CRON_SECRETO` nunca entran al repositorio.**
+7. **Antes de publicar:** `node herramientas/probar-seguridad.js`.

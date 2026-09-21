@@ -1121,12 +1121,15 @@
     // porque leer un archivo es asíncrono y la lista no puede esperar.
     for (const a of vista.adjuntosPendientes) {
       if (a.clase !== 'imagen') continue;
-      Adjuntos.obtener(a.id).then(registro => {
+      Adjuntos.obtener(a.id).then(async registro => {
         const hueco = caja.querySelector(`[data-mini="${a.id}"]`);
         if (!registro || !hueco) return;
-        const url = URL.createObjectURL(registro.blob);
-        hueco.innerHTML = `<img src="${url}" alt="">`;
-        hueco.querySelector('img').onload = () => URL.revokeObjectURL(url);
+        // El tipo lo pone el archivo, no nosotros: urlParaVer decide
+        // uno que el navegador solo mire. Ver adjuntos.js.
+        const visto = await Adjuntos.urlParaVer(registro);
+        if (!visto) return;
+        hueco.innerHTML = `<img src="${visto.url}" alt="">`;
+        hueco.querySelector('img').onload = () => URL.revokeObjectURL(visto.url);
       });
     }
   }
@@ -1457,7 +1460,13 @@
         continue;
       }
 
-      const url = URL.createObjectURL(registro.blob);
+      // Ojo: la dirección NO se arma con el tipo que traía el archivo.
+      // Un "boleta.pdf" que por dentro es una página web se abriría
+      // DENTRO de la app, con acceso a tus datos. urlParaVer le declara
+      // al navegador un tipo que no se ejecuta. Ver adjuntos.js.
+      const visto = await Adjuntos.urlParaVer(registro);
+      if (!visto) continue;
+      const url = visto.url;
       // claseDe espera un File (name/type); la bodega guarda nombre/tipo
       const clase = Archivos.claseDe({ name: registro.nombre, type: registro.tipo });
       const encabezado = `
@@ -1465,7 +1474,9 @@
           ${esc(registro.nombre)} · ${esc(Archivos.pesoLegible(registro.tamano))}
         </p>`;
 
-      if (clase === 'imagen') {
+      // Si el tipo no pasó el filtro, no hay foto que mostrar ni PDF que
+      // abrir: lo único honesto es ofrecer bajarlo.
+      if (clase === 'imagen' && visto.seAbre) {
         partes.push(encabezado + `<img src="${url}" alt="${esc(registro.nombre)}">`);
       } else if (clase === 'texto') {
         const texto = await registro.blob.text();
@@ -1476,8 +1487,9 @@
         // se note el navegador, así que se ofrece abrirlo aparte.
         partes.push(encabezado + `
           <a class="boton secundario" href="${url}" target="_blank" rel="noopener"
+             ${visto.seAbre ? '' : `download="${esc(registro.nombre)}"`}
              style="display:block; text-align:center; text-decoration:none">
-            Abrir ${esc(registro.nombre)}
+            ${visto.seAbre ? 'Abrir' : 'Bajar'} ${esc(registro.nombre)}
           </a>`);
       }
     }
