@@ -71,7 +71,11 @@ console.log('\n1. Un respaldo manipulado no mete código');
     adjuntos: [{ id: 'adj-1', nombre: 'boleta "1".jpg', tipo: 'image/svg+xml', tamano: 10 }],
   }];
   trampa.negocio = { productos: [{ id: 'p1" autofocus onfocus="x', nombre: 'Polera', proveedorId: '<x>',
-    stockMinimo: '3" onfocus="x', descripcion: 'Algodón "peinado"' }] };
+    stockMinimo: '3" onfocus="x', descripcion: 'Algodón "peinado"' }],
+    // El IVA (esquema 8): el documento y el IVA escrito de una factura.
+    ventas: [{ id: 'v1', documento: 'boleta" onfocus="x' }],
+    compras: [{ id: 'c1', documento: '<img src=x>', ivaFactura: '190"><script>' }],
+    ajustes: { documentoHabitual: 'factura\' onclick=\'x' } };
   trampa.compromisos = [{ id: 'k1', nombre: 'Isapre', monto: '5000"><img>', hasta: '2027-01-01"', diaDelMes: '5\'' }];
 
   const { estado } = Almacenamiento.importar(JSON.stringify(trampa));
@@ -91,6 +95,14 @@ console.log('\n1. Un respaldo manipulado no mete código');
     !PELIGRO.test(k.monto) && !PELIGRO.test(k.hasta) && !PELIGRO.test(k.diaDelMes) && !PELIGRO.test(p.stockMinimo),
     JSON.stringify([k.monto, k.hasta, k.diaDelMes, p.stockMinimo]));
   revisar('la descripción de un producto se respeta', p.descripcion === 'Algodón "peinado"');
+
+  const n8 = estado.negocio;
+  revisar('el tipo de documento de ventas y compras queda limpio',
+    !PELIGRO.test(n8.ventas[0].documento) && !PELIGRO.test(n8.compras[0].documento)
+    && !PELIGRO.test(n8.ajustes.documentoHabitual),
+    JSON.stringify([n8.ventas[0].documento, n8.compras[0].documento, n8.ajustes.documentoHabitual]));
+  revisar('el IVA escrito de una factura queda sin comillas ni < >',
+    !PELIGRO.test(n8.compras[0].ivaFactura), n8.compras[0].ivaFactura);
 
   // Lo que escribió la persona NO se toca: eso lo escapa la pantalla.
   revisar('el nombre de la cuenta se respeta tal cual', c.nombre === 'Cuenta "rara" <b>');

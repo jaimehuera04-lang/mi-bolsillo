@@ -225,12 +225,16 @@ const Almacenamiento = (() => {
   const ES_CAMPO_DE_PROGRAMA = clave =>
     clave === 'id' || /Id$/.test(clave) || clave === 'clave'
     || clave === 'tipo' || clave === 'estado'
-    || clave === 'medioPago' || clave === 'clase' || clave === 'nivel';
+    || clave === 'medioPago' || clave === 'clase' || clave === 'nivel'
+    // El tipo de documento de una venta o compra (esquema 8): boleta,
+    // factura o sin_documento. Es un nombre del programa, no texto libre.
+    || clave === 'documento' || clave === 'documentoHabitual';
   const COLOR_SEGURO = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
   // Montos y fechas van dentro de value="..." en los formularios. Uno de
   // verdad nunca trae comillas ni < >, así que quitárselas no cambia nada.
+  // "iva" cubre ivaFactura, el IVA escrito de una factura de compra.
   const ES_MONTO_O_FECHA = clave =>
-    /^(monto|precio|costo|saldo|sueldo|descuento|cantidad|objetivo|ahorrado|pagado|interes|stock|folio|dia|fecha|hasta|desde|valida)/i
+    /^(monto|precio|costo|saldo|sueldo|descuento|cantidad|objetivo|ahorrado|pagado|interes|iva|stock|folio|dia|fecha|hasta|desde|valida)/i
       .test(clave);
 
   function quitarPeligros(nodo, profundidad = 0) {
