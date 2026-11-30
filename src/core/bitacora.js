@@ -32,6 +32,7 @@ const Bitacora = (() => {
     anular: 'Se anuló',
     documento: 'Se cambió el documento',
     conteo: 'Se contó la bodega',
+    ajuste: 'Se ajustó la bodega',
   };
 
   const LARGO_MOTIVO = 200;

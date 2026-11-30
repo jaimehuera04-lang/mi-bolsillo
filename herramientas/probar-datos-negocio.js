@@ -41,6 +41,7 @@ const ARCHIVOS = [
   'src/core/calculos.js',
   'src/core/sugerencias.js',
   'src/core/negocio.js',
+  'src/core/bitacora.js',
   'src/core/sueldo.js',
   'src/storage/esquema.js',
   'src/storage/migraciones.js',
@@ -171,8 +172,12 @@ DatosNegocio.abonarAVenta(conDescuento.id, 99999);
 revisar('Pagar de más no deja saldo negativo', DatosNegocio.ventaPorId(conDescuento.id).pagado, 23000);
 revisar('Y la deja pagada', DatosNegocio.ventaPorId(conDescuento.id).estado, 'pagada');
 
-DatosNegocio.anularVenta(venta.id);
+revisarQueSeQueje('Anular una venta sin motivo no se puede',
+  () => DatosNegocio.anularVenta(venta.id));
+revisar('Y la venta sigue igual', DatosNegocio.ventaPorId(venta.id).estado !== 'anulada', true);
+DatosNegocio.anularVenta(venta.id, 'El cliente la devolvió');
 revisar('Anular devuelve la mercadería a la bodega', DatosNegocio.stockDe(bebida.id, null), 22);
+revisar('La venta guarda su motivo', DatosNegocio.ventaPorId(venta.id).motivoAnulacion, 'El cliente la devolvió');
 revisar('La venta anulada sigue a la vista', DatosNegocio.ventaPorId(venta.id).estado, 'anulada');
 revisar('Pero ya no suma al mes', DatosNegocio.resumenDelMes(
   new Date().getFullYear(), new Date().getMonth()).cuantasVentas, 1);
@@ -189,8 +194,15 @@ revisar('La compra entró a la bodega', DatosNegocio.stockDe(bebida.id, null), 3
 revisar('El monto salió de las líneas', compra.monto, 12 * 1300);
 revisar('Y el costo de hoy se actualizó', DatosNegocio.productoPorId(bebida.id).costo, 1300);
 
-DatosNegocio.borrarCompra(compra.id);
-revisar('Borrar la compra devuelve lo que había entrado', DatosNegocio.stockDe(bebida.id, null), 22);
+revisar('Un gasto ya no se puede borrar: no existe la función', typeof DatosNegocio.borrarCompra, 'undefined');
+DatosNegocio.anularCompra(compra.id, 'Llegó otro pedido, este no');
+revisar('Anular la compra devuelve lo que había entrado', DatosNegocio.stockDe(bebida.id, null), 22);
+revisar('La compra anulada sigue a la vista, marcada',
+  [DatosNegocio.compraPorId(compra.id).estado, DatosNegocio.compraPorId(compra.id).monto], ['anulada', 12 * 1300]);
+revisar('Y ya no suma en los gastos del mes', DatosNegocio.resumenDelMes(
+  new Date().getFullYear(), new Date().getMonth()).gastado, 0);
+DatosNegocio.anularCompra(compra.id, 'otra vez');
+revisar('Anularla dos veces no devuelve la mercadería dos veces', DatosNegocio.stockDe(bebida.id, null), 22);
 
 console.log('\nCotizaciones');
 
@@ -242,9 +254,15 @@ revisar('Y recién ahí sube mi ingreso personal del mes',
 revisar('La venta del negocio NO entró a mis movimientos personales',
   Datos.obtener().movimientos.filter(m => m.monto === 5970).length, 0);
 
-DatosNegocio.borrarRetiro(retiro.id);
-revisar('Borrar el retiro se lleva su ingreso personal',
+revisar('Un retiro ya no se puede borrar: no existe la función', typeof DatosNegocio.borrarRetiro, 'undefined');
+DatosNegocio.anularRetiro(retiro.id, 'Me equivoqué de cuenta');
+revisar('Anular el retiro se lleva su ingreso personal',
   Datos.obtener().movimientos.length, movimientosAntes);
+revisar('Pero el retiro sigue en el negocio, anulado y con su motivo',
+  [DatosNegocio.retiros().find(r => r.id === retiro.id).estado,
+   DatosNegocio.retiros().find(r => r.id === retiro.id).motivoAnulacion], ['anulada', 'Me equivoqué de cuenta']);
+revisar('Y ya no suma en lo que te pasaste este mes', DatosNegocio.resumenDelMes(
+  new Date().getFullYear(), new Date().getMonth()).retirado, 0);
 revisar('Sin dejar un ingreso huérfano inflando el mes',
   Datos.resumenDelMes(new Date().getFullYear(), new Date().getMonth()).ingresos,
   sueldoLibreAntes);
@@ -350,6 +368,51 @@ revisar('Un documento inválido al corregir se rechaza', errorDoc !== '', true);
 
 revisar('Regla 13: nada de esto creó movimientos personales',
   Datos.obtener().movimientos.length, movimientosAntesDelIva);
+
+/* ------------------------------------------------------------
+   La bitácora (regla 19): todo lo de arriba quedó anotado.
+   ------------------------------------------------------------ */
+console.log('\nLa bitácora lo anotó todo');
+
+const bit = DatosNegocio.bitacora();
+const de = (tipo, accion) => bit.filter(e => e.tipo === tipo && e.accion === accion);
+
+revisar('Cada venta registrada dejó su "se anotó"',
+  de('venta', 'crear').length, DatosNegocio.ventas().length);
+revisar('Cada gasto registrado dejó su "se anotó"',
+  de('compra', 'crear').length, DatosNegocio.compras().length);
+revisar('El abono quedó con su antes y después',
+  de('venta', 'abonar')[0] && Object.keys(de('venta', 'abonar')[0].antes).includes('pagado'), true);
+
+const anulV = de('venta', 'anular');
+revisar('La venta anulada quedó con su motivo', anulV.length === 1 && anulV[0].motivo === 'El cliente la devolvió', true);
+const anulC = de('compra', 'anular');
+revisar('Anular el gasto dos veces dejó UNA sola entrada', anulC.length, 1);
+revisar('Y con su motivo y su estado de antes',
+  [anulC[0].motivo, anulC[0].antes.estado, anulC[0].despues.estado],
+  ['Llegó otro pedido, este no', 'vigente', 'anulada']);
+revisar('El retiro dejó su creación y su anulación',
+  [de('retiro', 'crear').length, de('retiro', 'anular').length], [1, 1]);
+
+const docs = de('venta', 'documento').concat(de('compra', 'documento'));
+revisar('Cambiar el documento dejó lo de antes y lo de después',
+  docs.some(e => e.antes.documento === null && e.despues.documento === 'factura'), true);
+const antesDeRepetir = DatosNegocio.bitacora().length;
+DatosNegocio.cambiarDocumento('venta', vieja.id, 'factura');
+revisar('Elegir el mismo documento que ya tenía no anota nada', DatosNegocio.bitacora().length, antesDeRepetir);
+
+const antesDelConteo = DatosNegocio.bitacora();
+DatosNegocio.fijarStock({ productoId: prodIva.id, hay: 7 });
+const conteo = DatosNegocio.bitacora().at(-1);
+revisar('Contar la bodega deja cuánto había y cuánto quedó',
+  [conteo.tipo, conteo.accion, conteo.despues.existencias], ['stock', 'conteo', 7]);
+revisar('Entre una y otra cosa, la bitácora solo creció',
+  vm.runInContext('Bitacora', contexto).soloCrecio(antesDelConteo, DatosNegocio.bitacora()), true);
+
+const copia = DatosNegocio.bitacora();
+copia.length = 0;
+revisar('Vaciar la copia que entrega la puerta no vacía la bitácora', DatosNegocio.bitacora().length > 0, true);
+revisar('Ninguna entrada dice "borrar"', DatosNegocio.bitacora().some(e => e.accion === 'borrar'), false);
 
 /* ------------------------------------------------------------ */
 
