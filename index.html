@@ -667,6 +667,22 @@ create policy "cada quien actualiza lo suyo"
       </p>
     </section>
 
+    <!-- Asesoría: se esconde sola si src/ui/marca.js no tiene enlace. -->
+    <section class="tarjeta" data-asesoria hidden>
+      <h2>Asesoría contable</h2>
+      <p class="ayuda" style="margin-top:-4px">
+        Si das boletas de honorarios, tienes un negocio o te llegó algo del SII, puedes
+        preguntarle a Jaime Huera, el contador detrás de esta app.
+      </p>
+      <a class="boton secundario" data-whatsapp-asesoria style="margin-top:12px">
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#mensaje"></use></svg> Escribir por WhatsApp
+      </a>
+      <p class="ayuda">
+        Se abre WhatsApp en el chat de Jaime. La app no manda nada tuyo: lo que le cuentes,
+        lo escribes tú.
+      </p>
+    </section>
+
     <section class="tarjeta">
       <h2>Otras opciones</h2>
       <button class="boton secundario" id="botonEjemplo" style="margin-bottom:10px">
@@ -720,6 +736,15 @@ create policy "cada quien actualiza lo suyo"
       <button data-pantalla="ajustes"><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#engranaje"></use></svg></span>Ajustes</button>
 
       <p class="menu-pie">Desliza desde el borde izquierdo para abrirlo.</p>
+
+      <!-- La marca detrás de la app. El botón lo conecta src/ui/marca.js
+           y no aparece mientras no haya enlace de WhatsApp. -->
+      <div class="menu-marca">
+        <span class="menu-marca-nombre">Jaime Huera · Asesoría contable</span>
+        <a class="boton secundario chico" data-asesoria data-whatsapp-asesoria hidden>
+          <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#mensaje"></use></svg> Escribir por WhatsApp
+        </a>
+      </div>
     </nav>
   </div>
 
