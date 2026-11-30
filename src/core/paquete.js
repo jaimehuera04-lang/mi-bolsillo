@@ -65,7 +65,7 @@ const Paquete = (() => {
    * El LEEME.txt: qué trae el paquete y qué no tiene respaldo. Texto
    * plano, con saltos de Windows para que se lea bien en cualquier lado.
    */
-  function leeme({ negocio, mes, excel, resumen, respaldos, huella, numero }) {
+  function leeme({ negocio, mes, excel, resumen, respaldos, huella, numero, pendientes }) {
     const r = resumen;
     const faltan = [
       ...r.detalleCompras.filter(c => !c.respaldos).map(c =>
@@ -87,6 +87,8 @@ const Paquete = (() => {
       '',
       faltan.length ? 'Sin respaldo (no venía el papel):' : 'Todos los gastos y las facturas de venta traen su respaldo.',
       ...faltan,
+      // Lo que pidió el contador y sigue abierto (G5).
+      ...((pendientes || []).length ? ['', 'Lo que pediste y sigue pendiente:', ...pendientes.map(p => `- ${p}`)] : []),
       '',
       'Hecho con Mi Bolsillo a partir de lo que anotó el negocio. El IVA es una estimación:',
       'el F29 lo calcula el contador. La app no emite documentos ni se conecta al SII.',

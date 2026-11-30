@@ -109,6 +109,8 @@ const UiNegocio = (() => {
           </p>` : ''}
       </div>
 
+      ${tarjetaFechasSii()}
+
       ${avisos.length ? `
         <div class="tarjeta">
           <h3>Para mirar hoy</h3>
@@ -161,6 +163,9 @@ const UiNegocio = (() => {
       { id: 'catalogo',    icono: '🌐', nombre: 'Mi catálogo',
         dato: `${DatosNegocio.productos().filter(p => p.enCatalogo !== false).length} publicados` },
       { id: 'estadisticas', icono: '📈', nombre: 'Estadísticas', dato: 'Cómo vas' },
+      { id: 'pendientes',  icono: '📋', nombre: 'Pendientes',
+        dato: (() => { const a = DatosNegocio.pendientes().filter(p => p.estado === 'abierto').length;
+          return a ? `${a} ${a === 1 ? 'abierto' : 'abiertos'}` : 'Al día'; })() },
       { id: 'bitacora',    icono: '📓', nombre: 'Bitácora',
         dato: `${DatosNegocio.bitacoraDelMes(Fechas.claveMes(anio, mes)).length} este mes` },
       { id: 'reportes',    icono: '📊', nombre: 'Reportes',    dato: 'Bajar planilla' },
@@ -185,7 +190,7 @@ const UiNegocio = (() => {
     if (!caja || !vista.seccion) return;
     const pintores = {
       productos, ventas, gastos, cotizaciones, catalogo,
-      estadisticas, reportes, retiros, bitacora,
+      estadisticas, reportes, retiros, bitacora, pendientes,
       clientes:    () => fichas('clientes',    'Clientes',    '🙋', 'al cliente'),
       proveedores: () => fichas('proveedores', 'Proveedores', '🚚', 'al proveedor'),
       empleados:   () => fichas('empleados',   'Mi equipo',   '👥', 'a la persona'),
@@ -471,6 +476,132 @@ const UiNegocio = (() => {
           'Cada venta, gasto o corrección que anotes va a quedar acá, con su fecha y su hora.'));
   }
 
+  /* ---------------- Las fechas del SII (G5) ----------------
+     Cuándo vence el F29 que toca declarar este mes, y si el mes ya se
+     le mandó al contador. En marzo y abril, además, la renta. */
+
+  const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+  /** "lunes 21 de diciembre": la fecha de un vencimiento, como se dice. */
+  function fechaConDia(iso) {
+    const [a, m, d] = iso.split('-').map(Number);
+    const f = new Date(a, m - 1, d);
+    return `${DIAS_SEMANA[f.getDay()]} ${d} de ${Fechas.NOMBRES_MES[m - 1]}`;
+  }
+
+  /** Lo que se muestra del F29 que vence este mes. Lo usa también reportes.js. */
+  function estadoF29(hoy) {
+    const dia = DatosNegocio.ajustes().diaF29;
+    let periodo = FechasSii.periodoQueVence(hoy);
+    let vence = FechasSii.vencimientoF29(periodo, dia, Feriados.LISTA);
+    // Si el de este mes ya venció, lo que importa es el próximo: el del
+    // mes en curso, que vence el mes que viene.
+    if (FechasSii.diasEntre(hoy, vence) < 0) {
+      periodo = hoy.slice(0, 7);
+      vence = FechasSii.vencimientoF29(periodo, dia, Feriados.LISTA);
+    }
+    const faltan = FechasSii.diasEntre(hoy, vence);
+    const [a, m] = periodo.split('-').map(Number);
+    const enviado = typeof Cierre !== 'undefined' && Cierre.ultimoEnvio(DatosNegocio.envios(), periodo);
+    return { periodo, vence, faltan, enviado, nombreMes: Fechas.nombreMes(a, m - 1) };
+  }
+
+  function tarjetaFechasSii() {
+    const hoy = Fechas.hoyISO();
+    const e = estadoF29(hoy);
+    const cuando = e.faltan === 0 ? 'hoy' : e.faltan === 1 ? 'mañana' : e.faltan > 0 ? `en ${e.faltan} días` : '';
+    return `
+      <div class="tarjeta tarjeta-sii">
+        <h3>${Iconos.ico('calendario')} Fechas del SII</h3>
+        <p class="ayuda" style="margin:0">
+          ${e.faltan >= 0
+            ? `El F29 de ${esc(e.nombreMes)} vence el <strong>${esc(fechaConDia(e.vence))}</strong> (${cuando}).`
+            : `El F29 de ${esc(e.nombreMes)} venció el ${esc(fechaConDia(e.vence))}.`}
+          ${e.enviado ? ' Ese mes ya se lo mandaste a tu contador.' : e.faltan >= 0 ? ' Ese mes todavía no se lo mandas a tu contador.' : ''}
+        </p>
+        ${FechasSii.esTiempoDeRenta(hoy) ? `
+          <p class="ayuda" style="margin:6px 0 0">En abril se declara la renta (F22). El día exacto te lo dice tu contador.</p>` : ''}
+      </div>`;
+  }
+
+  /* ---------------- Los pendientes del contador (G5) ----------------
+     Lo que pidió el contador. Lo anota el emprendedor (el contador no
+     entra a la app). Si va amarrado a un gasto o venta, se cierra solo
+     al adjuntarle su papel.                                        */
+
+  function nombreDelAmarre(p) {
+    if (!p.registroId) return '';
+    const x = p.cual === 'venta' ? DatosNegocio.ventaPorId(p.registroId) : DatosNegocio.compraPorId(p.registroId);
+    if (!x) return '';
+    return p.cual === 'venta' ? `Venta N° ${x.folio}` : (x.descripcion || `Gasto N° ${x.folio}`);
+  }
+
+  function pendientes() {
+    const lista = DatosNegocio.pendientes().slice()
+      .sort((a, b) => (a.estado === b.estado ? (a.creado < b.creado ? 1 : -1) : a.estado === 'abierto' ? -1 : 1));
+    return cabecera('Lo que pidió tu contador', `
+      <button class="boton" data-form="pendiente">+ Anotar lo que pidió</button>
+      <p class="ayuda" style="margin:10px 0 0">
+        Si es el papel de un gasto o una venta, amárralo a ese registro: el pendiente se cierra
+        solo cuando le adjuntes la foto o el PDF.
+      </p>`)
+      + (lista.length ? `<ul class="lista">${lista.map(p => `
+        <li class="movimiento ${p.estado === 'resuelto' ? 'anulado' : ''}" ${p.estado === 'abierto' ? `data-pendiente="${esc(p.id)}"` : ''}>
+          <span class="emoji">${Iconos.ico(p.estado === 'resuelto' ? 'check' : 'portapapeles', p.estado === 'resuelto' ? 'verde' : '')}</span>
+          <div class="info">
+            <strong>${esc(p.texto)}</strong>
+            <span class="ayuda">${[nombreDelAmarre(p), p.estado === 'resuelto'
+              ? `Resuelto ${Fechas.fechaLegible(p.resuelto).toLowerCase()}${p.comoSeResolvio === 'papel' ? ' (llegó el papel)' : ''}`
+              : `Desde ${Fechas.fechaLegible(p.creado).toLowerCase()}`].filter(Boolean).map(esc).join(' · ')}</span>
+          </div>
+        </li>`).join('')}</ul>` : vacio(
+          '📋', 'Nada pendiente',
+          'Cuando tu contador te pida algo, anótalo acá y no se te pierde entre los mensajes.'));
+  }
+
+  function formPendiente() {
+    const { anio, mes } = window.App.mesEnPantalla();
+    const gastos = DatosNegocio.comprasDelMes(anio, mes).filter(c => c.estado !== 'anulada');
+    const ventas = DatosNegocio.ventasDelMes(anio, mes).filter(v => v.estado !== 'anulada');
+    return tituloForm('Lo que pidió tu contador') + `
+      <form id="formNegocio" data-guardar="pendiente">
+        <label for="pTexto">¿Qué te pidió?</label>
+        <input type="text" id="pTexto" maxlength="200" required autocomplete="off"
+               placeholder="Me falta la factura del 12">
+        <label for="pAmarre">¿Es el papel de algo anotado? (opcional)</label>
+        <select id="pAmarre">
+          <option value="">No, es otra cosa</option>
+          ${gastos.map(c => `<option value="compra:${esc(c.id)}">Gasto: ${esc(c.descripcion || 'N° ' + c.folio)} · ${dinero(c.monto)}</option>`).join('')}
+          ${ventas.map(v => `<option value="venta:${esc(v.id)}">Venta N° ${v.folio} · ${dinero(DatosNegocio.totalDe(v))}</option>`).join('')}
+        </select>
+        <p class="ayuda">Si lo amarras, se cierra solo cuando le adjuntes el papel.</p>
+        <button type="submit" class="boton" style="margin-top:18px">Anotar</button>
+      </form>`;
+  }
+
+  function guardarPendiente() {
+    const [cual, registroId] = (txt('pAmarre') || ':').split(':');
+    DatosNegocio.anotarPendiente({ texto: txt('pTexto'), cual: cual || undefined, registroId: registroId || undefined });
+    avisar('Anotado. Queda en Pendientes hasta que se resuelva.');
+  }
+
+  async function abrirPendiente(id) {
+    const p = DatosNegocio.pendientes().find(x => x.id === id);
+    if (!p) return;
+    const listo = await Dialogos.confirmar({
+      titulo: p.texto,
+      texto: p.registroId
+        ? `Va amarrado a: ${nombreDelAmarre(p)}. Se cierra solo cuando le adjuntes el papel. Si ya lo resolviste de otra forma, márcalo acá.`
+        : '¿Ya le mandaste esto a tu contador?',
+      aceptar: 'Ya está resuelto', cancelar: 'Todavía no',
+    });
+    if (!listo) return;
+    DatosNegocio.resolverPendiente(id);
+    avisar('Resuelto.');
+    dibujar();
+    pintarSeccion();
+  }
+
   /* ---------------- Pagarme (el puente) ---------------- */
 
   function retiros() {
@@ -727,7 +858,7 @@ const UiNegocio = (() => {
     const pintores = {
       producto: formProducto, ficha: formFicha, compra: formCompra,
       cotizacion: formCotizacion, retiro: formRetiro, variante: formVariante,
-      stock: formStock, perfil: formPerfil,
+      stock: formStock, perfil: formPerfil, pendiente: formPendiente,
     };
     const pintar = pintores[tipo];
     if (!pintar) return;
@@ -1194,6 +1325,13 @@ const UiNegocio = (() => {
         <input type="number" id="aDias" inputmode="numeric" min="1" max="365" value="${a.diasCotizacion}">
         <p class="ayuda">Días. Pasado ese plazo la app la marca como vencida sola.</p>
 
+        <label for="aDiaF29">El F29 vence el día</label>
+        <select id="aDiaF29">
+          <option value="20" ${a.diaF29 !== 12 ? 'selected' : ''}>20 del mes siguiente (factura electrónica, por internet)</option>
+          <option value="12" ${a.diaF29 === 12 ? 'selected' : ''}>12 del mes siguiente</option>
+        </select>
+        <p class="ayuda">Si no sabes cuál es el tuyo, pregúntale a tu contador.</p>
+
         <label for="aDocumento">Al vender, viene marcado</label>
         <select id="aDocumento">${opcionesDocumento(a.documentoHabitual)}</select>
         <p class="ayuda">Lo puedes cambiar en cada venta. La app solo anota qué documento usaste:
@@ -1296,7 +1434,7 @@ const UiNegocio = (() => {
      su rama, y no hacía nada porque faltaba en el selector. Con la
      lista, agregar una rama es agregar una palabra acá al lado. */
   const ATRIBUTOS = [
-    'negocio', 'respaldo', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
+    'negocio', 'respaldo', 'pendiente', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
     'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar',
     'nuevaVariante', 'varianteDe', 'borrarProducto', 'borrarFicha',
     'borrarCotizacion', 'borrarVariante', 'convertir', 'quitarLinea',
@@ -1355,6 +1493,7 @@ const UiNegocio = (() => {
     if (d.cotizacion)               return abrirFormulario('cotizacion', { id: d.cotizacion });
     if (d.ficha)                    return abrirFormulario('ficha', { lista: d.lista, id: d.ficha });
     if (d.retiro)                   return abrirRetiro(d.retiro);
+    if (d.pendiente)                return abrirPendiente(d.pendiente);
 
     /* --- variantes --- */
     if (d.nuevaVariante)            return abrirFormulario('variante', { productoId: d.nuevaVariante });
@@ -1467,7 +1606,7 @@ const UiNegocio = (() => {
       const guardadores = {
         producto: guardarProducto, variante: guardarVariante, stock: guardarStock,
         ficha: guardarFicha, compra: guardarCompra, cotizacion: guardarCotizacion,
-        retiro: guardarRetiro, perfil: guardarPerfil,
+        retiro: guardarRetiro, perfil: guardarPerfil, pendiente: guardarPendiente,
       };
       await guardadores[d.guardar](d);
       window.App.cerrarHoja('telonNegocioForm');
@@ -2108,6 +2247,7 @@ const UiNegocio = (() => {
       avisarStockBajo: marcado('aStockBajo'),
       diasCotizacion: num('aDias'),
       documentoHabitual: txt('aDocumento'),
+      diaF29: Number(txt('aDiaF29')),
       exentoIva: marcado('aExento'),
     });
     avisar('Guardado.');
@@ -2126,5 +2266,7 @@ const UiNegocio = (() => {
     pintarSeccion, abrirFormulario,
     // para que catálogo y reportes puedan pedir un redibujo
     refrescar: () => { dibujar(); if (vista.seccion) pintarSeccion(); },
+    // las fechas del SII, para la tarjeta del contador (reportes.js)
+    estadoF29, fechaConDia,
   };
 })();

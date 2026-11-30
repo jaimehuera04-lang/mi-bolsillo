@@ -296,6 +296,8 @@ const UiReportes = (() => {
 
         <p class="ayuda">Es una estimación: el número final lo calcula tu contador en el F29.
            La app no emite boletas ni facturas, no se conecta al SII y no calcula el PPM.</p>
+        ${lineaPendientesYFecha(periodoDe(anio, mes))}
+
         ${estadoDelEnvio(periodoDe(anio, mes))}
 
         <button class="boton" data-reporte="contador" ${hayAlgo ? '' : 'disabled'}>
@@ -303,6 +305,17 @@ const UiReportes = (() => {
             ? 'Mandar la corrección' : 'Mandárselo a mi contador'}
         </button>
       </div>`;
+  }
+
+  /* Los pendientes abiertos y el vencimiento del F29 de ese mes (G5). */
+  function lineaPendientesYFecha(periodo) {
+    const abiertos = DatosNegocio.pendientes().filter(p => p.estado === 'abierto');
+    const vence = FechasSii.vencimientoF29(periodo, DatosNegocio.ajustes().diaF29, Feriados.LISTA);
+    return `
+      <p class="ayuda">${Iconos.ico('calendario')} El F29 de este mes vence el ${esc(UiNegocio.fechaConDia(vence))}.</p>
+      ${abiertos.length ? `
+        <p class="ayuda">${Iconos.ico('portapapeles')} <strong>Tu contador te pidió ${abiertos.length} ${abiertos.length === 1 ? 'cosa que sigue' : 'cosas que siguen'} pendiente${abiertos.length === 1 ? '' : 's'}.</strong>
+          <button class="boton fantasma chico" data-seccion="pendientes">Ver</button></p>` : ''}`;
   }
 
   /* ---------------- El cierre de mes (G4) ---------------- */
@@ -596,6 +609,7 @@ const UiReportes = (() => {
     archivos.push({ nombre: 'LEEME.txt', datos: new TextEncoder().encode(Paquete.leeme({
       negocio: DatosNegocio.perfil().nombre, mes, excel: nombreExcel, resumen: r, respaldos: puestos,
       huella: envio && envio.huella, numero: envio && envio.numero,
+      pendientes: DatosNegocio.pendientes().filter(p => p.estado === 'abierto').map(p => p.texto),
     })) });
     return {
       blob: new Blob([Excel.armarZip(archivos)], { type: 'application/zip' }),

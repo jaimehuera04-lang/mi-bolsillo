@@ -69,7 +69,7 @@ const Iconos = (() => {
     '📄': 'documento', '⚠️': 'alerta', '⚠': 'alerta', '💸': 'billetes-salen',
     '🙋': 'persona', '🚚': 'camion', '👥': 'personas', '🌐': 'globo', '📊': 'planilla',
     '🌉': 'puente', '⚙️': 'engranaje', '⚙': 'engranaje', '🚫': 'prohibido', '🕓': 'reloj',
-    '✅': 'check', '📥': 'bandeja', '✏️': 'lapiz', '✏': 'lapiz', '❌': 'cerrar', '⌛': 'arena',
+    '📋': 'portapapeles', '✅': 'check', '📥': 'bandeja', '✏️': 'lapiz', '✏': 'lapiz', '❌': 'cerrar', '⌛': 'arena',
   };
 
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c =>

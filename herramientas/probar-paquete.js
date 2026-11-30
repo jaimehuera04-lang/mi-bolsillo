@@ -63,6 +63,10 @@ const conHuella = Paquete.leeme({ negocio: 'X', mes: 'm', excel: 'e.xlsx', resum
 revisar('Con huella, la trae completa y dice qué envío es',
   conHuella.includes('f'.repeat(64)) && conHuella.includes('Envío N° 2'), true);
 
+const conPend = Paquete.leeme({ negocio: 'X', mes: 'm', excel: 'e.xlsx', resumen: { detalleCompras: [], detalleVentas: [] },
+  respaldos: 0, pendientes: ['Me falta la factura del 12'] });
+revisar('Lista lo que pidió el contador y sigue abierto', conPend.includes('- Me falta la factura del 12'), true);
+
 console.log('\n--------------------------------------');
 if (fallos) { console.log(`${fallos} de ${hechas} pruebas fallaron.`); process.exit(1); }
 console.log(`Las ${hechas} pruebas pasaron: el paquete se entiende sin abrir la app.`);
