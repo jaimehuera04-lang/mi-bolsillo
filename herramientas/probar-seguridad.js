@@ -75,7 +75,10 @@ console.log('\n1. Un respaldo manipulado no mete código');
     // El IVA (esquema 8): el documento y el IVA escrito de una factura.
     ventas: [{ id: 'v1', documento: 'boleta" onfocus="x' }],
     compras: [{ id: 'c1', documento: '<img src=x>', ivaFactura: '190"><script>' }],
-    ajustes: { documentoHabitual: 'factura\' onclick=\'x' } };
+    ajustes: { documentoHabitual: 'factura\' onclick=\'x' },
+    // La bitácora (esquema 9): una entrada armada a mano en un respaldo.
+    bitacora: [{ id: 'b1"><img>', tipo: 'compra" x="', registroId: 'c1\'><b>',
+      accion: 'anular"><script>', momento: '2026-11-30"><img>', motivo: 'Me equivoqué "feo" <3' }] };
   trampa.compromisos = [{ id: 'k1', nombre: 'Isapre', monto: '5000"><img>', hasta: '2027-01-01"', diaDelMes: '5\'' }];
 
   const { estado } = Almacenamiento.importar(JSON.stringify(trampa));
@@ -103,6 +106,12 @@ console.log('\n1. Un respaldo manipulado no mete código');
     JSON.stringify([n8.ventas[0].documento, n8.compras[0].documento, n8.ajustes.documentoHabitual]));
   revisar('el IVA escrito de una factura queda sin comillas ni < >',
     !PELIGRO.test(n8.compras[0].ivaFactura), n8.compras[0].ivaFactura);
+  const b9 = n8.bitacora[0];
+  revisar('una entrada de bitácora trucha queda sin comillas ni < > en sus campos del programa',
+    ['id', 'tipo', 'registroId', 'accion', 'momento'].every(k => !PELIGRO.test(b9[k])),
+    JSON.stringify(b9));
+  revisar('el motivo que escribió la persona se respeta (lo escapa la pantalla)',
+    b9.motivo === 'Me equivoqué "feo" <3', b9.motivo);
 
   // Lo que escribió la persona NO se toca: eso lo escapa la pantalla.
   revisar('el nombre de la cuenta se respeta tal cual', c.nombre === 'Cuenta "rara" <b>');

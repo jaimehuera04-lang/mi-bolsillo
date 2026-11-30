@@ -10,7 +10,7 @@
 
 const Esquema = (() => {
 
-  const VERSION_ESQUEMA = 8;
+  const VERSION_ESQUEMA = 9;
 
   // La llave ya no lleva el número de versión: la versión vive DENTRO
   // del objeto. Poner "v1" en el nombre invita a crear otra llave en
@@ -222,6 +222,11 @@ const Esquema = (() => {
          guarda el id del movimiento que creó en tus movimientos, para
          poder deshacer los dos juntos y no dejar un ingreso huérfano. */
       retiros: [],
+
+      /* bitacora (esquema 9): todo lo que se anotó, anuló o corrigió
+         en el negocio, con lo que cambió. SOLO CRECE: no se edita ni
+         se vacía (regla 19 de CLAUDE.md). Ver core/bitacora.js. */
+      bitacora: [],
 
       ajustes: {
         folioVenta: 1,
