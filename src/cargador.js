@@ -38,6 +38,8 @@ const Cargador = (() => {
     // La pestaña Negocio entera: su pantalla, el catálogo y los reportes.
     negocio: [
       'src/ui/negocio.css',
+      // El IVA del resumen para el contador (Fase F). Antes de reportes.js, que lo usa.
+      'src/core/iva.js',
       'src/ui/reportes.js',
       'src/ui/catalogo.js',
       'src/ui/negocio.js',
