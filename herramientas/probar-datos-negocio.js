@@ -284,6 +284,73 @@ const conFoto = DatosNegocio.agregarProducto({
 revisar('La foto de un producto cuenta como respaldo vivo',
   Datos.idsDeAdjuntosVivos().has('foto-1'), true);
 
+/* ------------------------------------------------------------
+   El documento de cada venta y compra (IVA, esquema 8).
+   La app no emite nada: solo anota qué papel se usó.
+   ------------------------------------------------------------ */
+console.log('\nEl documento de cada venta y compra');
+
+const movimientosAntesDelIva = Datos.obtener().movimientos.length;
+const prodIva = DatosNegocio.agregarProducto({ nombre: 'Queso', precio: 1190, costo: 700 });
+
+revisar('Un negocio nuevo trae boleta como documento habitual',
+  DatosNegocio.ajustes().documentoHabitual, 'boleta');
+revisar('Y no es exento de fábrica', DatosNegocio.ajustes().exentoIva, false);
+
+const vSinDecir = DatosNegocio.registrarVenta({ lineas: [{ productoId: prodIva.id, cantidad: 1, precio: 1190 }] });
+revisar('Una venta sin documento elegido toma el habitual', vSinDecir.documento, 'boleta');
+
+const vFactura = DatosNegocio.registrarVenta({ documento: 'factura', lineas: [{ productoId: prodIva.id, cantidad: 1, precio: 1190 }] });
+revisar('Una venta con factura queda con factura', vFactura.documento, 'factura');
+
+const vRara = DatosNegocio.registrarVenta({ documento: 'cualquier-cosa', lineas: [{ productoId: prodIva.id, cantidad: 1, precio: 1190 }] });
+revisar('Un documento inválido no se guarda: cae al habitual', vRara.documento, 'boleta');
+
+DatosNegocio.guardarAjustes({ documentoHabitual: 'sin_documento' });
+revisar('El habitual se puede cambiar', DatosNegocio.ajustes().documentoHabitual, 'sin_documento');
+const vHabitual = DatosNegocio.registrarVenta({ lineas: [{ productoId: prodIva.id, cantidad: 1, precio: 1190 }] });
+revisar('Y la siguiente venta lo usa', vHabitual.documento, 'sin_documento');
+DatosNegocio.guardarAjustes({ documentoHabitual: 'nada-que-ver' });
+revisar('Un habitual inválido no se guarda', DatosNegocio.ajustes().documentoHabitual, 'sin_documento');
+DatosNegocio.guardarAjustes({ documentoHabitual: 'boleta', exentoIva: true });
+revisar('El negocio se puede marcar exento', DatosNegocio.ajustes().exentoIva, true);
+DatosNegocio.guardarAjustes({ exentoIva: false });
+
+const cFactura = DatosNegocio.registrarCompra({ documento: 'factura', monto: 2380, ivaFactura: 381 });
+revisar('Una factura de compra guarda el IVA que dice el papel', [cFactura.documento, cFactura.ivaFactura], ['factura', 381]);
+
+const cSinIva = DatosNegocio.registrarCompra({ documento: 'factura', monto: 1190, ivaFactura: '' });
+revisar('Sin IVA escrito, queda null para que se calcule', cSinIva.ivaFactura, null);
+
+const cBoleta = DatosNegocio.registrarCompra({ documento: 'boleta', monto: 5000, ivaFactura: 798 });
+revisar('Una boleta de compra no guarda IVA aunque se lo manden', cBoleta.ivaFactura, null);
+
+let errorIva = '';
+try { DatosNegocio.registrarCompra({ documento: 'factura', monto: 1000, ivaFactura: 5000 }); }
+catch (e) { errorIva = e.message; }
+revisar('Un IVA mayor que el total se rechaza con una explicación',
+  /mayor que el total/.test(errorIva), true);
+
+const cotIva = DatosNegocio.guardarCotizacion({ lineas: [{ productoId: prodIva.id, cantidad: 1, precio: 1190 }] });
+const deCot = DatosNegocio.convertirEnVenta(cotIva.id, { documento: 'factura' });
+revisar('Una cotización que se vuelve venta respeta el documento elegido', deCot.documento, 'factura');
+
+// Corregir una venta "de antes" (sin tipo anotado).
+const vieja = DatosNegocio.registrarVenta({ lineas: [{ productoId: prodIva.id, cantidad: 1, precio: 1190 }] });
+vieja.documento = null;   // como la dejó la migración 7 → 8
+const totalAntes = Negocio.totalDe(vieja);
+DatosNegocio.cambiarDocumento('venta', vieja.id, 'factura');
+revisar('A una venta de antes se le puede poner su documento', vieja.documento, 'factura');
+revisar('Y su total no cambia', Negocio.totalDe(vieja), totalAntes);
+DatosNegocio.cambiarDocumento('compra', cFactura.id, 'boleta');
+revisar('Una compra que deja de ser factura pierde el IVA escrito', [cFactura.documento, cFactura.ivaFactura], ['boleta', null]);
+let errorDoc = '';
+try { DatosNegocio.cambiarDocumento('venta', vieja.id, '<script>'); } catch (e) { errorDoc = e.message; }
+revisar('Un documento inválido al corregir se rechaza', errorDoc !== '', true);
+
+revisar('Regla 13: nada de esto creó movimientos personales',
+  Datos.obtener().movimientos.length, movimientosAntesDelIva);
+
 /* ------------------------------------------------------------ */
 
 console.log('\n--------------------------------------');
