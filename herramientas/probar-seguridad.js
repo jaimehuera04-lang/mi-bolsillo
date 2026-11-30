@@ -78,7 +78,8 @@ console.log('\n1. Un respaldo manipulado no mete código');
     ajustes: { documentoHabitual: 'factura\' onclick=\'x' },
     // La bitácora (esquema 9): una entrada armada a mano en un respaldo.
     bitacora: [{ id: 'b1"><img>', tipo: 'compra" x="', registroId: 'c1\'><b>',
-      accion: 'anular"><script>', momento: '2026-11-30"><img>', motivo: 'Me equivoqué "feo" <3' }] };
+      accion: 'anular"><script>', momento: '2026-11-30"><img>', motivo: 'Me equivoqué "feo" <3' }],
+    envios: [{ id: 'e1', periodo: '2026-11"><img>', huella: 'abc" onload="x', momento: '2026-12-01"' }] };
   trampa.compromisos = [{ id: 'k1', nombre: 'Isapre', monto: '5000"><img>', hasta: '2027-01-01"', diaDelMes: '5\'' }];
 
   const { estado } = Almacenamiento.importar(JSON.stringify(trampa));
@@ -110,6 +111,9 @@ console.log('\n1. Un respaldo manipulado no mete código');
   revisar('una entrada de bitácora trucha queda sin comillas ni < > en sus campos del programa',
     ['id', 'tipo', 'registroId', 'accion', 'momento'].every(k => !PELIGRO.test(b9[k])),
     JSON.stringify(b9));
+  const e10 = n8.envios[0];
+  revisar('un envío trucho queda sin comillas ni < > (mes, huella y momento)',
+    ['periodo', 'huella', 'momento'].every(k => !PELIGRO.test(e10[k])), JSON.stringify(e10));
   revisar('el motivo que escribió la persona se respeta (lo escapa la pantalla)',
     b9.motivo === 'Me equivoqué "feo" <3', b9.motivo);
 

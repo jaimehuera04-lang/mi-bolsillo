@@ -273,6 +273,14 @@ function main() {
     Migraciones.migrate_8_a_9({ meta: { schemaVersion: 8 }, negocio: { compras: [{ id: 'c', estado: 'anulada' }], retiros: [] } })
       .negocio.compras[0].estado === 'anulada');
 
+  /* --- 6e. Esquema 10: los envíos al contador (G4) --- */
+  const diez = Migraciones.migrate_9_a_10({ meta: { schemaVersion: 9 }, negocio: { ventas: [], compras: [], retiros: [], bitacora: [{ id: 'b' }] } });
+  revisar('El paso 9 a 10 marca el esquema 10 y nace sin envíos',
+    diez.meta.schemaVersion === 10 && JSON.stringify(diez.negocio.envios) === '[]');
+  revisar('Y no toca la bitácora', diez.negocio.bitacora.length === 1);
+  revisar('Envíos que ya venían se conservan',
+    Migraciones.migrate_9_a_10({ meta: { schemaVersion: 9 }, negocio: { envios: [{ periodo: '2026-11' }] } }).negocio.envios.length === 1);
+
   /* --- 7. Regla 7: una transferencia no mueve el patrimonio --- */
   const cuentaA = nuevo.cuentas[0];
   const cuentaB = {

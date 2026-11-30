@@ -230,7 +230,9 @@ const Almacenamiento = (() => {
     // factura o sin_documento. Es un nombre del programa, no texto libre.
     || clave === 'documento' || clave === 'documentoHabitual'
     // La acción de una entrada de la bitácora (esquema 9): crear, anular…
-    || clave === 'accion';
+    || clave === 'accion'
+    // El mes ('AAAA-MM') y la huella (hexadecimal) de un envío (esquema 10).
+    || clave === 'periodo' || clave === 'huella';
   const COLOR_SEGURO = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
   // Montos y fechas van dentro de value="..." en los formularios. Uno de
   // verdad nunca trae comillas ni < >, así que quitárselas no cambia nada.

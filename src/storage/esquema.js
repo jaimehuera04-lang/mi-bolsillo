@@ -10,7 +10,7 @@
 
 const Esquema = (() => {
 
-  const VERSION_ESQUEMA = 9;
+  const VERSION_ESQUEMA = 10;
 
   // La llave ya no lleva el número de versión: la versión vive DENTRO
   // del objeto. Poner "v1" en el nombre invita a crear otra llave en
@@ -227,6 +227,11 @@ const Esquema = (() => {
          en el negocio, con lo que cambió. SOLO CRECE: no se edita ni
          se vacía (regla 19 de CLAUDE.md). Ver core/bitacora.js. */
       bitacora: [],
+
+      /* envios (esquema 10): cada vez que se le mandó un mes al
+         contador, con su huella. Solo crece, como la bitácora.
+         Ver core/cierre.js. */
+      envios: [],
 
       ajustes: {
         folioVenta: 1,

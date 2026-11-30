@@ -326,7 +326,22 @@ const Migraciones = (() => {
     return nuevo;
   }
 
-  /* La cadena. Para agregar el esquema 10, se suma una línea aquí. */
+  /* ------------------------------------------------------------
+     9 → 10: el cierre de mes (Fase 11, G4).
+     El negocio gana "envios": [] (o conserva los que traiga). Nace
+     vacío: ningún mes se dio por mandado antes de existir el registro.
+     ------------------------------------------------------------ */
+  function migrate_9_a_10(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      nuevo.negocio = { ...n, envios: Array.isArray(n.envios) ? n.envios : [] };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 10 };
+    return nuevo;
+  }
+
+  /* La cadena. Para agregar el esquema 11, se suma una línea aquí. */
   const CADENA = {
     1: migrate_1_a_2,
     2: migrate_2_a_3,
@@ -336,6 +351,7 @@ const Migraciones = (() => {
     6: migrate_6_a_7,
     7: migrate_7_a_8,
     8: migrate_8_a_9,
+    9: migrate_9_a_10,
   };
 
   /** Que versión tiene este objeto. El esquema 1 usaba 'versión' suelto. */
@@ -375,5 +391,5 @@ const Migraciones = (() => {
     return { estado: actual, desde, hasta: v, migro: desde !== v };
   }
 
-  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9 };
+  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9, migrate_9_a_10 };
 })();
