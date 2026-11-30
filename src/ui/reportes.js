@@ -429,18 +429,47 @@ const UiReportes = (() => {
       contador:   () => [hojasContador(anio, mes), `${marca}-contador-${Fechas.claveMes(anio, mes)}.xlsx`],
     };
     const [hojas, nombre] = armadores[cual]();
-    entregar(hojas, nombre);
+    // El del contador se COMPARTE: la persona elige a quién (WhatsApp,
+    // correo…). Los demás se bajan, como siempre.
+    entregar(hojas, nombre, cual === 'contador'
+      ? { compartir: true, titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}` }
+      : {});
   }
 
-  async function entregar(hojas, nombre) {
+  const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  async function entregar(hojas, nombre, { compartir = false, titulo = '' } = {}) {
+    let blob;
     try {
       // El armador de planillas llega cuando se pide una. Ver cargador.js.
       await Cargador.traer('excel');
-      descargar(Excel.crear(hojas), nombre);
-      window.App.avisar('Planilla lista.');
+      blob = Excel.crear(hojas);
     } catch (e) {
       window.App.avisar('No se pudo armar la planilla.');
+      return;
     }
+
+    if (compartir) {
+      // El menú de compartir del propio teléfono. La app no elige a quién
+      // ni manda nada sola: abre el menú y la persona decide.
+      const archivo = new File([blob], nombre, { type: TIPO_XLSX });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        try {
+          await navigator.share({ files: [archivo], title: titulo });
+          return;
+        } catch (e) {
+          // Si cerró el menú sin elegir, no pasa nada y no se baja nada.
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      // Un computador, o un navegador sin ese menú: se baja el archivo.
+      descargar(blob, nombre);
+      window.App.avisar('Planilla bajada. Mándasela a tu contador por WhatsApp o por correo.');
+      return;
+    }
+
+    descargar(blob, nombre);
+    window.App.avisar('Planilla lista.');
   }
 
   function descargar(blob, nombre) {
