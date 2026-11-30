@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v35';
+const VERSION = 'mi-bolsillo-v58';
 
 const ARCHIVOS = [
   './',
@@ -32,6 +32,7 @@ const ARCHIVOS = [
   './src/core/avisos.js',
   './src/core/voz.js',
   './src/core/negocio.js',
+  './src/core/iva.js',
   './src/storage/esquema.js',
   './src/storage/migraciones.js',
   './src/storage/almacenamiento.js',
@@ -46,6 +47,8 @@ const ARCHIVOS = [
   './supabase/avisos.sql',
   './src/datos.js',
   './src/datos-negocio.js',
+  './src/ui/iconos.js',
+  './src/ui/marca.js',
   './src/ui/capas.js',
   './src/ui/dialogos.js',
   './src/ui/archivos.js',
@@ -60,6 +63,12 @@ const ARCHIVOS = [
   './src/ui/negocio.js',
   './src/ui/app.js',
   './manifest.json',
+
+  /* La letra de la marca. Un solo archivo "variable" trae todos los
+     gruesos (del 200 al 1000), así que no hacen falta tres. */
+  './fuentes/Nunito.ttf',
+  './iconos/iconos.svg',
+  './iconos/zorro.svg',
   './iconos/icono-192.png',
   './iconos/icono-512.png',
 ];

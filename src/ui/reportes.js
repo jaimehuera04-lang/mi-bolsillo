@@ -48,7 +48,7 @@ const UiReportes = (() => {
         <div class="grafico" id="graficoNegocioTop"></div>
         ${top.length ? `<ul class="lista">${top.map((t, i) => `
           <li class="movimiento">
-            <span class="emoji">${['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'][i]}</span>
+            <span class="emoji">${i < 3 ? Iconos.ico('medalla', ['oro', 'plata', 'bronce'][i]) : i + 1}</span>
             <div class="info">
               <strong>${esc(t.nombre)}</strong>
               <span class="ayuda">${verCantidad(t.unidades)} vendidos</span>
@@ -110,7 +110,7 @@ const UiReportes = (() => {
     }
     const margen = Math.round(r.margen / r.vendido * 100);
     if (r.utilidad < 0) {
-      return `<div class="consejo" style="margin-top:12px"><strong>⚠️ Este mes el negocio perdió plata</strong>
+      return `<div class="consejo" style="margin-top:12px"><strong>${Iconos.ico('alerta')} Este mes el negocio perdió plata</strong>
         Vendiste ${dinero(r.vendido)}, pero entre reponer y los gastos se fueron
         ${dinero(r.costoVendido + r.gastado)}. Mira si hay un gasto que se pueda mover de mes
         o un precio que lleve mucho tiempo sin subir.</div>`;
@@ -186,37 +186,226 @@ const UiReportes = (() => {
         Se arman en tu teléfono: no pasan por ningún servidor.
       </p>
 
+      ${tarjetaContador(anio, mes)}
+
       <div class="tarjeta">
-        <h3>📊 El mes completo</h3>
+        <h3>${Iconos.ico('planilla')} El mes completo</h3>
         <p class="ayuda">${Fechas.nombreMes(anio, mes)}: ventas una por una, gastos, resumen y
            qué se vendió más, con gráficos.</p>
         <button class="boton" data-reporte="mes">Bajar el reporte del mes</button>
       </div>
 
       <div class="tarjeta">
-        <h3>📦 Inventario</h3>
+        <h3>${Iconos.ico('caja')} Inventario</h3>
         <p class="ayuda">Todo lo que tienes, con su stock, lo que vale y qué hay que reponer.</p>
         <button class="boton secundario" data-reporte="inventario">Bajar el inventario</button>
       </div>
 
       <div class="tarjeta">
-        <h3>🧾 Lo que te deben</h3>
+        <h3>${Iconos.ico('recibo')} Lo que te deben</h3>
         <p class="ayuda">Las ventas fiadas sin cobrar, con nombre, fecha y cuánto falta.</p>
         <button class="boton secundario" data-reporte="fiados">Bajar las cuentas por cobrar</button>
       </div>
 
       <div class="tarjeta">
-        <h3>📅 El año</h3>
+        <h3>${Iconos.ico('calendario')} El año</h3>
         <p class="ayuda">Los doce meses, uno por fila: vendido, costo, gastos, ganancia y caja.</p>
         <button class="boton secundario" data-reporte="anual">Bajar el año</button>
       </div>
 
       <div class="tarjeta">
-        <h3>🙋 Clientes y proveedores</h3>
+        <h3>${Iconos.ico('personas')} Clientes y proveedores</h3>
         <p class="ayuda">Tus listas de contactos, para tenerlas fuera de la app también.</p>
         <button class="boton secundario" data-reporte="gente">Bajar los contactos</button>
       </div>`;
   }
+
+  /* ============================================================
+     EL RESUMEN PARA MI CONTADOR (Fase F)
+
+     Lo que el contador necesita para el F29 del mes: ventas y compras
+     ordenadas por documento, con su IVA. Las cuentas son de
+     core/iva.js; acá solo se muestran y se arman en planilla.
+
+     Lo que la app NO hace, y la tarjeta lo dice: no emite boletas ni
+     facturas, no se conecta al SII y no calcula el PPM. El "a pagar"
+     es una estimación (regla 5 de VOZ.md).
+     ============================================================ */
+
+  const periodoDe = (anio, mes) => Fechas.claveMes(anio, mes);
+
+  function tarjetaContador(anio, mes) {
+    const r = Iva.resumenDelMes(DatosNegocio.todo(), periodoDe(anio, mes));
+    const nombreMes = Fechas.nombreMes(anio, mes);
+    const hayAlgo = r.detalleVentas.length || r.detalleCompras.length;
+
+    // Lo que conviene revisar antes de mandarlo. Con números, sin retos.
+    const sinTipo = [
+      ...r.detalleVentas.filter(v => v.documento === 'sin_tipo').map(v => ({ cual: 'venta', ...v })),
+      ...r.detalleCompras.filter(c => c.documento === 'sin_tipo').map(c => ({ cual: 'compra', ...c })),
+    ];
+
+    return `
+      <div class="tarjeta tarjeta-contador">
+        <h3>${Iconos.ico('documento')} Resumen para mi contador</h3>
+        <p class="ayuda">${esc(nombreMes)}: tus ventas y compras ordenadas por documento, con el
+           IVA que trae cada una. Para que tu contador haga el F29 más rápido.</p>
+
+        ${!hayAlgo ? `<p class="ayuda"><strong>No hay ventas ni gastos anotados en ${esc(nombreMes)}.</strong></p>` : r.exento ? `
+          <div class="negocio-detalle">
+            <div><span>Vendido con documento</span><strong>${dinero(r.ventasNetas)}</strong></div>
+          </div>
+          <p class="ayuda">Tu negocio está marcado como exento de IVA, así que no hay débito ni crédito.</p>` : `
+          <div class="negocio-detalle">
+            <div><span>IVA de tus ventas (débito)</span><strong>${dinero(r.debito)}</strong></div>
+            <div><span>IVA de tus compras con factura (crédito)</span><strong>${dinero(r.credito)}</strong></div>
+            ${r.remanente > 0
+              ? `<div><span>Crédito que pasa al mes siguiente</span><strong>${dinero(r.remanente)}</strong></div>`
+              : `<div><span>Estimado a pagar de IVA</span><strong>${dinero(r.aPagar)}</strong></div>`}
+          </div>`}
+
+        ${r.sinDocumento ? `
+          <p class="ayuda">${r.sinDocumento} ${r.sinDocumento === 1 ? 'venta fue' : 'ventas fueron'} sin documento:
+             van en una línea aparte, sin IVA calculado, y tu contador decide cómo tratarlas.</p>` : ''}
+
+        ${sinTipo.length ? `
+          <div class="contador-sin-tipo">
+            <p class="ayuda"><strong>${sinTipo.length} ${sinTipo.length === 1 ? 'registro no tiene' : 'registros no tienen'} tipo de documento anotado.</strong>
+               Son de antes de que la app preguntara. Si sabes cuál fue, elígelo acá; si no,
+               tu contador los verá aparte.</p>
+            ${sinTipo.map(x => `
+              <div class="fila-sin-tipo">
+                <span>${x.cual === 'venta' ? `Venta N° ${esc(x.folio)}` : esc(x.descripcion || 'Gasto')}
+                  · ${esc(Fechas.fechaLegible(x.fecha))} · ${dinero(x.total)}</span>
+                <select data-corregir-documento="${x.cual}" data-id="${esc(x.id)}" aria-label="Documento">
+                  <option value="">Elegir…</option>
+                  ${Iva.DOCUMENTOS.map(d => `<option value="${d}">${Iva.NOMBRES[d]}</option>`).join('')}
+                </select>
+              </div>`).join('')}
+          </div>` : ''}
+
+        <p class="ayuda">Es una estimación: el número final lo calcula tu contador en el F29.
+           La app no emite boletas ni facturas, no se conecta al SII y no calcula el PPM.</p>
+        <button class="boton" data-reporte="contador" ${hayAlgo ? '' : 'disabled'}>
+          ${Iconos.ico('compartir')} Mandárselo a mi contador
+        </button>
+      </div>`;
+  }
+
+  /** La planilla del resumen: tres hojas (Resumen, Ventas, Compras). */
+  function hojasContador(anio, mes) {
+    const r = Iva.resumenDelMes(DatosNegocio.todo(), periodoDe(anio, mes));
+    const p = DatosNegocio.perfil();
+    const nombreMes = Fechas.nombreMes(anio, mes);
+    const N = Iva.NOMBRES;
+    // Una fila de la tabla. Sin IVA calculado, neto e IVA van vacíos y no
+    // en cero: un cero diría "no hubo IVA", y lo cierto es "no se calculó".
+    const fila = (concepto, f, conIva) => [concepto, [f.cantidad, 'numero'],
+      conIva ? f.neto : '', conIva ? f.iva : '', f.total];
+    const lleva = !r.exento;
+
+    const filas = [
+      [[p.nombre || 'Mi negocio', 'titulo'], '', '', '', ''],
+      [[`Resumen para el contador · ${nombreMes}`, 'subtitulo'], '', '', '', ''],
+      [p.rut ? `RUT ${p.rut}` : '', '', '', '', ''],
+      ['', '', '', '', ''],
+      [['Ventas', 'destacado'], ['Cantidad', 'destacado'], ['Neto', 'destacado'], ['IVA', 'destacado'], ['Total', 'destacado']],
+      fila(`Con ${N.boleta.toLowerCase()}`, r.ventas.boleta, lleva),
+      fila(`Con ${N.factura.toLowerCase()}`, r.ventas.factura, lleva),
+      fila(N.sin_documento, r.ventas.sin_documento, false),
+      fila(N.sin_tipo, r.ventas.sin_tipo, false),
+      ['', '', '', '', ''],
+      [['Compras y gastos', 'destacado'], ['Cantidad', 'destacado'], ['Neto', 'destacado'], ['IVA', 'destacado'], ['Total', 'destacado']],
+      fila('Con factura (dan crédito)', r.compras.factura, lleva),
+      fila('Con boleta (no dan crédito)', r.compras.boleta, false),
+      fila(N.sin_documento, r.compras.sin_documento, false),
+      fila(N.sin_tipo, r.compras.sin_tipo, false),
+      ['', '', '', '', ''],
+      ...(r.exento ? [
+        [['Negocio exento de IVA: no hay débito ni crédito.', 'parrafo'], '', '', '', ''],
+        ['Vendido con documento', '', '', '', r.ventasNetas],
+      ] : [
+        ['IVA débito (ventas con boleta y factura)', '', '', '', r.debito],
+        ['IVA crédito (compras con factura)', '', '', '', r.credito],
+        r.remanente > 0
+          ? [['Remanente de crédito (estimado)', 'destacado'], '', '', '', [r.remanente, 'pesosGrande']]
+          : [['IVA a pagar (estimado)', 'destacado'], '', '', '', [r.aPagar, 'pesosGrande']],
+        ['Ventas netas del mes (base del PPM)', '', '', '', r.ventasNetas],
+      ]),
+      ['', '', '', '', ''],
+      [['Hecho con Mi Bolsillo a partir de lo que anotó el negocio. Es una estimación: '
+        + 'el F29 lo calcula el contador. La app no emite documentos, no se conecta al SII '
+        + 'y no calcula el PPM. Las ventas sin documento y sin tipo anotado van aparte y sin IVA calculado.', 'parrafo'],
+        '', '', '', ''],
+    ];
+
+    const resumen = {
+      nombre: 'Resumen',
+      columnas: [
+        { titulo: '', ancho: 42 },
+        { titulo: '', ancho: 11, tipo: 'numero' },
+        { titulo: '', ...COL.pesos() },
+        { titulo: '', ...COL.pesos() },
+        { titulo: '', ...COL.pesos(16) },
+      ],
+      sinEncabezado: true, sinFiltro: true, sinCuadricula: true,
+      filas,
+      // El párrafo final ocupa las cinco columnas.
+      combinar: [`A${filas.length}:E${filas.length}`, 'A1:E1', 'A2:E2'],
+      altoDeFila: { [filas.length - 1]: 64 },   // cuenta desde 0
+    };
+
+    const hojaVentas = {
+      nombre: 'Ventas',
+      columnas: [
+        { titulo: 'N°', ancho: 7, tipo: 'numero' },
+        COL.fecha,
+        { titulo: 'Documento', ancho: 18 },
+        { titulo: 'Neto', ...COL.pesos() },
+        { titulo: 'IVA', ...COL.pesos() },
+        { titulo: 'Total', ...COL.pesos() },
+        { titulo: 'Estado', ancho: 10 },
+      ],
+      filas: r.detalleVentas.map(v => [
+        v.folio, v.fecha, N[v.documento],
+        v.iva || v.neto ? v.neto : '', v.iva || v.neto ? v.iva : '', v.total, v.estado,
+      ]),
+    };
+
+    const hojaCompras = {
+      nombre: 'Compras',
+      columnas: [
+        COL.fecha,
+        { titulo: 'Qué fue', ancho: 30 },
+        { titulo: 'Documento', ancho: 18 },
+        { titulo: 'Neto', ...COL.pesos() },
+        { titulo: 'IVA', ...COL.pesos() },
+        { titulo: 'Total', ...COL.pesos() },
+        { titulo: 'IVA', ancho: 18 },
+      ],
+      filas: r.detalleCompras.map(c => [
+        c.fecha, c.descripcion || 'Gasto del negocio', N[c.documento],
+        c.iva ? c.neto : '', c.iva ? c.iva : '', c.total,
+        c.documento !== 'factura' ? '' : c.ivaEscrito ? 'El de la factura' : 'Calculado (19%)',
+      ]),
+    };
+
+    return [resumen, hojaVentas, hojaCompras];
+  }
+
+  /** Corregir el documento de una venta o compra "sin tipo", desde la tarjeta. */
+  document.addEventListener('change', e => {
+    const s = e.target.closest('[data-corregir-documento]');
+    if (!s || !s.value) return;
+    try {
+      DatosNegocio.cambiarDocumento(s.dataset.corregirDocumento, s.dataset.id, s.value);
+      window.App.avisar('Documento anotado.');
+      // Se redibuja la pantalla de reportes para que el resumen cuadre.
+      if (typeof UiNegocio !== 'undefined') UiNegocio.refrescar();
+    } catch (err) {
+      window.App.avisar(err.message);
+    }
+  });
 
   const COL = {
     fecha:   { titulo: 'Fecha',    ancho: 12, tipo: 'fecha' },
@@ -226,27 +415,61 @@ const UiReportes = (() => {
   function bajarReporte(cual) {
     const { anio, mes } = window.App.mesEnPantalla();
     const p = DatosNegocio.perfil();
-    const marca = String(p.nombre || 'negocio').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24);
+    // "Almacén Doña Rosa" → "almacen-dona-rosa". Primero se le sacan las
+    // tildes a las letras: sin eso la "é" se volvía guion ("almac-n").
+    const marca = String(p.nombre || 'negocio').toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'negocio';
     const armadores = {
       mes:        () => [hojasDelMes(anio, mes), `${marca}-${Fechas.claveMes(anio, mes)}.xlsx`],
       inventario: () => [[hojaInventario()], `${marca}-inventario.xlsx`],
       fiados:     () => [[hojaFiados()], `${marca}-por-cobrar.xlsx`],
       anual:      () => [[hojaAnual(anio)], `${marca}-${anio}.xlsx`],
       gente:      () => [hojasDeGente(), `${marca}-contactos.xlsx`],
+      contador:   () => [hojasContador(anio, mes), `${marca}-contador-${Fechas.claveMes(anio, mes)}.xlsx`],
     };
     const [hojas, nombre] = armadores[cual]();
-    entregar(hojas, nombre);
+    // El del contador se COMPARTE: la persona elige a quién (WhatsApp,
+    // correo…). Los demás se bajan, como siempre.
+    entregar(hojas, nombre, cual === 'contador'
+      ? { compartir: true, titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}` }
+      : {});
   }
 
-  async function entregar(hojas, nombre) {
+  const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  async function entregar(hojas, nombre, { compartir = false, titulo = '' } = {}) {
+    let blob;
     try {
       // El armador de planillas llega cuando se pide una. Ver cargador.js.
       await Cargador.traer('excel');
-      descargar(Excel.crear(hojas), nombre);
-      window.App.avisar('Planilla lista.');
+      blob = Excel.crear(hojas);
     } catch (e) {
       window.App.avisar('No se pudo armar la planilla.');
+      return;
     }
+
+    if (compartir) {
+      // El menú de compartir del propio teléfono. La app no elige a quién
+      // ni manda nada sola: abre el menú y la persona decide.
+      const archivo = new File([blob], nombre, { type: TIPO_XLSX });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        try {
+          await navigator.share({ files: [archivo], title: titulo });
+          return;
+        } catch (e) {
+          // Si cerró el menú sin elegir, no pasa nada y no se baja nada.
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      // Un computador, o un navegador sin ese menú: se baja el archivo.
+      descargar(blob, nombre);
+      window.App.avisar('Planilla bajada. Mándasela a tu contador por WhatsApp o por correo.');
+      return;
+    }
+
+    descargar(blob, nombre);
+    window.App.avisar('Planilla lista.');
   }
 
   function descargar(blob, nombre) {
@@ -557,11 +780,11 @@ const UiReportes = (() => {
       </div>
 
       <div class="fila-botones" style="margin-top:16px">
-        <button class="boton secundario" data-comprobante="copiar">📋 Copiar para WhatsApp</button>
-        <button class="boton secundario" data-comprobante="compartir">📤 Compartir</button>
+        <button class="boton secundario" data-comprobante="copiar">${Iconos.ico('portapapeles')} Copiar para WhatsApp</button>
+        <button class="boton secundario" data-comprobante="compartir">${Iconos.ico('compartir')} Compartir</button>
       </div>
       <button class="boton fantasma" data-comprobante="guardar" style="margin-top:8px">
-        💾 Guardar como archivo
+        ${Iconos.ico('guardar')} Guardar como archivo
       </button>`;
   }
 

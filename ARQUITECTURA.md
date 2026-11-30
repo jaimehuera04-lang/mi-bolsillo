@@ -13,8 +13,8 @@ Así que hay dos listas, y `src/cargador.js` es la frontera:
 
 | Dónde | Qué va | Cuántos |
 |---|---|---|
-| `index.html` | Lo que hace falta para dibujar la primera pantalla. | 33 archivos |
-| `Cargador.GRUPOS` | Negocio (con catálogo y reportes), Excel, OCR y el recorte de fotos. | 7 archivos, 172 KB |
+| `index.html` | Lo que hace falta para dibujar la primera pantalla. | 35 archivos (con los íconos y la marca, Fase B y D) |
+| `Cargador.GRUPOS` | Negocio (con catálogo, reportes y el IVA), Excel, OCR y el recorte de fotos. | 8 archivos |
 
 `Cargador.traer('negocio')` deja el grupo puesto y avisa cuando está listo. Se pide una sola
 vez —la cuenta se lleva **por archivo**, no por grupo— y el ayudante (`sw.js`) los tiene

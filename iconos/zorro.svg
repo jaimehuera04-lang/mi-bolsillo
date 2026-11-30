@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!--
+    El zorro de Mi Bolsillo (marca Jaime Huera · Asesoría contable).
+    No tiene nombre y no habla: aparece en la bienvenida, en el
+    arranque, en las listas vacías y en el ícono de la app.
+
+    Lleva sus colores escritos adentro, a diferencia de iconos.svg:
+    el naranja #F8691A es SOLO del zorro y no se usa en ninguna otra
+    parte de la app. Va siempre como <img src="iconos/zorro.svg">.
+
+    Su cara es blanca, así que sobre un fondo blanco se pierde: va
+    sobre el marino o dentro de un círculo de color (.zorro-marco).
+  -->
+  <!-- orejas, con su interior marino -->
+  <path d="M22 50 C18 30 20 16 28 10 C38 14 48 24 52 34 Z" fill="#F8691A"/>
+  <path d="M98 50 C102 30 100 16 92 10 C82 14 72 24 68 34 Z" fill="#F8691A"/>
+  <path d="M28 40 C27 30 28 22 31 18 C37 22 42 28 44 33 Z" fill="#0B1F3A"/>
+  <path d="M92 40 C93 30 92 22 89 18 C83 22 78 28 76 33 Z" fill="#0B1F3A"/>
+  <!-- la cabeza -->
+  <ellipse cx="60" cy="66" rx="42" ry="38" fill="#F8691A"/>
+  <!-- la máscara blanca de la cara -->
+  <path d="M18 70 C30 70 44 76 52 88 C56 94 58 100 60 104 C62 100 64 94 68 88 C76 76 90 70 102 70 C100 90 82 104 60 104 C38 104 20 90 18 70 Z" fill="#fff"/>
+  <!-- ojos con su brillo -->
+  <circle cx="44" cy="62" r="6.5" fill="#0B1F3A"/>
+  <circle cx="76" cy="62" r="6.5" fill="#0B1F3A"/>
+  <circle cx="46" cy="60" r="2" fill="#fff"/>
+  <circle cx="78" cy="60" r="2" fill="#fff"/>
+  <!-- nariz y sonrisa -->
+  <ellipse cx="60" cy="84" rx="6" ry="4.5" fill="#0B1F3A"/>
+  <path d="M54 92 Q60 97 66 92" fill="none" stroke="#0B1F3A" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

@@ -41,6 +41,35 @@ const DatosNegocio = (() => {
     return Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0;
   };
 
+  /* ---------------- El documento de cada venta y compra ----------------
+     La app NO emite boletas ni facturas ni habla con el SII: solo anota
+     qué documento se usó, para el resumen que va al contador (ver
+     core/iva.js). La misma lista vive allá; está repetida acá porque
+     iva.js llega recién al abrir Negocio y esta puerta existe desde el
+     arranque. */
+  const DOCUMENTOS = ['boleta', 'factura', 'sin_documento'];
+
+  /** El documento pedido si es válido; si no, el habitual del negocio. */
+  function documentoDe(pedido) {
+    if (DOCUMENTOS.includes(pedido)) return pedido;
+    const habitual = neg().ajustes && neg().ajustes.documentoHabitual;
+    return DOCUMENTOS.includes(habitual) ? habitual : 'boleta';
+  }
+
+  /**
+   * El IVA escrito de una factura de compra, o null para que se calcule.
+   * Solo una factura lo lleva. Un IVA mayor que el total es un error de
+   * tipeo, y se dice en vez de guardarlo.
+   */
+  function ivaFacturaDe(documento, escrito, monto) {
+    if (documento !== 'factura') return null;
+    if (escrito === undefined || escrito === null || String(escrito).trim() === '') return null;
+    const iva = entero(escrito);
+    if (iva < 0) throw new Error('El IVA de la factura no puede ser negativo.');
+    if (iva > monto) throw new Error('El IVA no puede ser mayor que el total de la factura. Revisa los dos números.');
+    return iva;
+  }
+
   /* ---------------- Encender y apagar ---------------- */
 
   const estaActivo = () => Boolean(neg().activo);
@@ -84,6 +113,11 @@ const DatosNegocio = (() => {
       a.diasCotizacion = Math.max(1, Math.min(365, entero(datos.diasCotizacion) || 15));
     }
     if (datos.avisarStockBajo !== undefined) a.avisarStockBajo = Boolean(datos.avisarStockBajo);
+    // El IVA (esquema 8): el documento que viene marcado y si es exento.
+    if (datos.documentoHabitual !== undefined && DOCUMENTOS.includes(datos.documentoHabitual)) {
+      a.documentoHabitual = datos.documentoHabitual;
+    }
+    if (datos.exentoIva !== undefined) a.exentoIva = Boolean(datos.exentoIva);
     if (datos.catalogo) {
       if (datos.catalogo.whatsapp !== undefined) a.catalogo.whatsapp = texto(datos.catalogo.whatsapp);
       if (datos.catalogo.mostrarPrecios !== undefined) a.catalogo.mostrarPrecios = Boolean(datos.catalogo.mostrarPrecios);
@@ -445,6 +479,7 @@ const DatosNegocio = (() => {
       lineas,
       descuento: Math.min(entero(datos.descuento), Negocio.sumaDeLineas(lineas)),
       medioPago: texto(datos.medioPago) || (estado === 'fiada' ? 'fiado' : 'efectivo'),
+      documento: documentoDe(datos.documento),
       estado,
       pagado,
       nota: texto(datos.nota),
@@ -530,6 +565,9 @@ const DatosNegocio = (() => {
       : entero(datos.monto);
     if (monto <= 0) throw new Error('¿Cuánto te costó? Escribe un monto mayor que cero.');
 
+    const documento = documentoDe(datos.documento);
+    const ivaFactura = ivaFacturaDe(documento, datos.ivaFactura, monto);
+
     const compra = {
       id: Esquema.nuevoId(),
       folio: siguienteFolio('compra'),
@@ -539,6 +577,8 @@ const DatosNegocio = (() => {
       descripcion: texto(datos.descripcion),
       lineas,
       monto,
+      documento,
+      ivaFactura,
       medioPago: texto(datos.medioPago) || 'efectivo',
       nota: texto(datos.nota),
       adjuntos: Array.isArray(datos.adjuntos) ? datos.adjuntos : [],
@@ -584,6 +624,22 @@ const DatosNegocio = (() => {
     n.compras = n.compras.filter(x => x.id !== id);
     guardar();
     if (typeof Adjuntos !== 'undefined') Adjuntos.borrarDeMovimiento(id);
+  }
+
+  /**
+   * Corrige el documento de una venta o compra ya anotada. Sirve sobre
+   * todo para las de antes del esquema 8, que quedaron "sin tipo
+   * anotado". No toca montos, bodega ni caja: solo qué papel se usó.
+   * En una compra que deja de ser factura, el IVA escrito se borra.
+   */
+  function cambiarDocumento(cual, id, documento, ivaEscrito) {
+    if (!DOCUMENTOS.includes(documento)) throw new Error('Elige boleta, factura o sin documento.');
+    const x = cual === 'venta' ? ventaPorId(id) : cual === 'compra' ? compraPorId(id) : null;
+    if (!x) throw new Error('Ese registro ya no está.');
+    x.documento = documento;
+    if (cual === 'compra') x.ivaFactura = ivaFacturaDe(documento, ivaEscrito, entero(x.monto));
+    guardar();
+    return x;
   }
 
   /* ---------------- Cotizaciones ----------------
@@ -653,6 +709,7 @@ const DatosNegocio = (() => {
       lineas: q.lineas,
       descuento: q.descuento,
       medioPago: extra && extra.medioPago,
+      documento: extra && extra.documento,
       estado: (extra && extra.estado) || 'pagada',
       pagado: extra && extra.pagado,
       nota: `De la cotización N° ${q.folio}`,
@@ -804,6 +861,8 @@ const DatosNegocio = (() => {
     // compras
     compras: () => neg().compras,
     compraPorId, registrarCompra, borrarCompra, comprasDelMes,
+    // el documento de cada venta y compra (IVA, esquema 8)
+    DOCUMENTOS, cambiarDocumento,
 
     // cotizaciones
     cotizaciones: () => neg().cotizaciones,

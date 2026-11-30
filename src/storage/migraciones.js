@@ -254,7 +254,49 @@ const Migraciones = (() => {
     nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 7 };
     return nuevo;
   }
-  /* La cadena. Para agregar el esquema 8, se suma una línea aquí. */
+
+  /* ------------------------------------------------------------
+     7 → 8: el IVA del negocio (Fase F).
+
+     - Cada venta y cada compra gana "documento": boleta, factura o
+       sin documento. Las que ya existían quedan en null, que el
+       resumen llama "sin tipo anotado". NO se les pone "boleta" ni
+       "sin documento" por defecto: sería inventar un dato que la
+       persona nunca dio, y el contador lo leería como cierto.
+     - Cada compra gana "ivaFactura": null (que la app lo calcule) o
+       el IVA que dice la factura, si la persona lo escribe.
+     - Los ajustes del negocio ganan documentoHabitual ('boleta') y
+       exentoIva (false).
+
+     Ningún monto se toca. El respaldo previo lo deja almacenamiento.js
+     antes de correr la cadena, como en toda migración.
+     ------------------------------------------------------------ */
+  function migrate_7_a_8(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      const conDocumento = x => ({ ...x, documento: x.documento !== undefined ? x.documento : null });
+      nuevo.negocio = {
+        ...n,
+        ventas: Array.isArray(n.ventas) ? n.ventas.map(conDocumento) : [],
+        compras: Array.isArray(n.compras)
+          ? n.compras.map(c => ({
+              ...conDocumento(c),
+              ivaFactura: c.ivaFactura !== undefined ? c.ivaFactura : null,
+            }))
+          : [],
+        ajustes: {
+          ...(n.ajustes || {}),
+          documentoHabitual: (n.ajustes && n.ajustes.documentoHabitual) || 'boleta',
+          exentoIva: !!(n.ajustes && n.ajustes.exentoIva),
+        },
+      };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 8 };
+    return nuevo;
+  }
+
+  /* La cadena. Para agregar el esquema 9, se suma una línea aquí. */
   const CADENA = {
     1: migrate_1_a_2,
     2: migrate_2_a_3,
@@ -262,6 +304,7 @@ const Migraciones = (() => {
     4: migrate_4_a_5,
     5: migrate_5_a_6,
     6: migrate_6_a_7,
+    7: migrate_7_a_8,
   };
 
   /** Que versión tiene este objeto. El esquema 1 usaba 'versión' suelto. */
@@ -301,5 +344,5 @@ const Migraciones = (() => {
     return { estado: actual, desde, hasta: v, migro: desde !== v };
   }
 
-  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7 };
+  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8 };
 })();

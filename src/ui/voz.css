@@ -10,10 +10,15 @@
    apareciendo mientras hablas.
    ============================================================ */
 
-/* El botón que abre todo esto. Va arriba del formulario y en
-   morado para que no se confunda con Guardar, que es verde. */
+/* El botón que abre todo esto. Va arriba del formulario y NO puede
+   confundirse con Guardar. Antes era morado porque Guardar era verde;
+   desde la marca nueva Guardar es azul lleno, así que este va en el
+   mismo azul pero "hueco": fondo suave con borde. Se nota que es otra
+   cosa sin salirse de los colores de la marca. */
 .boton-hablar {
-  background: var(--morado);
+  background: var(--marca-suave);
+  color: var(--marca-oscuro);
+  border: 1.5px solid var(--marca);
   margin-bottom: 12px;
   font-size: 16px;
   padding: 15px;
@@ -30,7 +35,7 @@
   gap: 5px; height: 54px; margin-bottom: 14px;
 }
 .voz-onda span {
-  width: 6px; border-radius: 3px; background: var(--morado);
+  width: 6px; border-radius: 3px; background: var(--marca);
   animation: voz-latir 1s ease-in-out infinite;
 }
 .voz-onda span:nth-child(1) { height: 16px; animation-delay: 0s; }
@@ -91,6 +96,6 @@
   font-size: 12.5px; color: var(--texto-suave);
 }
 .voz-evidencia li { padding: 2px 0; }
-.voz-evidencia .de-donde { color: var(--morado); }
+.voz-evidencia .de-donde { color: var(--marca-texto); }
 
 .voz-propuesta .ayuda { margin: 10px 0 0; }

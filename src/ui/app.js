@@ -99,7 +99,7 @@
     // el botón + solo tiene sentido en las pantallas de plata
     $$$('botonAgregar').style.display = ['inicio', 'movimientos', 'negocio'].includes(nombre) ? '' : 'none';
     // En el negocio el + no anota un gasto tuyo: vende.
-    $$$('botonAgregar').textContent = nombre === 'negocio' ? '🏷️' : '+';
+    $$$('botonAgregar').innerHTML = nombre === 'negocio' ? Iconos.ico('etiqueta') : '+';
 
     dibujar();
 
@@ -314,7 +314,7 @@
     $$$('patrimonioInicio').textContent = dinero(total);
     $$$('patrimonioInicio').style.color = total < 0 ? 'var(--rojo)' : 'var(--texto)';
     $$$('detallePatrimonio').textContent = Datos.saldosDeCuentas()
-      .map(c => `${c.icono} ${c.nombre}: ${dinero(c.saldo)}`).join(' · ');
+      .map(c => `${c.nombre}: ${dinero(c.saldo)}`).join(' · ');
 
     // Tasa de ahorro
     const tasa = Math.max(0, r.tasaAhorro);
@@ -335,7 +335,7 @@
       // el mensaje cambia según si el mes está vacío o si de verdad no gastaste nada
       mensajeVacio: r.cantidad === 0
         ? 'Este mes todavía no tiene nada anotado'
-        : 'Sin gastos este mes 🎉',
+        : 'Sin gastos este mes',
     });
     dibujarTendencia();
     Graficos.reglaVisual($$$('graficoRegla'), Datos.reparto503020(vista.anio, vista.mes));
@@ -366,7 +366,7 @@
     $$$('listaTopes').innerHTML = topes.map(t => `
       <div class="linea-progreso">
         <div class="encabezado">
-          <span class="nombre">${t.emoji} ${esc(t.nombre)}</span>
+          <span class="nombre">${Iconos.deEmoji(t.emoji)} ${esc(t.nombre)}</span>
           <span class="cifras" style="${t.excedido ? 'color:var(--rojo);font-weight:700' : ''}">
             ${esc(dinero(t.usado))} de ${esc(dinero(t.tope))}
           </span>
@@ -388,7 +388,7 @@
   function lineaDeMovimiento(m) {
     const nombreCuenta = id => {
       const c = Datos.cuentaPorId(id);
-      return c ? `${c.icono} ${c.nombre}` : 'Cuenta borrada';
+      return c ? c.nombre : 'Cuenta borrada';
     };
 
     // El clip va SIEMPRE, apagado cuando no hay nada: es la única forma
@@ -402,12 +402,12 @@
       <button class="clip ${cuantos ? '' : 'vacio'}" data-adjuntos="${m.id}"
               aria-label="${cuantos
                 ? (cuantos === 1 ? 'Ver el respaldo' : `Ver los ${cuantos} respaldos`)
-                : 'Adjuntar un respaldo'}">📎</button>`;
+                : 'Adjuntar un respaldo'}">${Iconos.ico('clip')}</button>`;
 
     if (m.tipo === 'transferencia') {
       return `
         <li class="movimiento">
-          <span class="emoji">🔄</span>
+          <span class="emoji">${Iconos.ico('mover')}</span>
           <span class="info">
             <span class="nombre">${esc(m.nota || 'Movida entre cuentas')}</span>
             <span class="detalle">${esc(nombreCuenta(m.cuentaOrigen))} → ${esc(nombreCuenta(m.cuentaDestino))}</span>
@@ -422,7 +422,7 @@
     const cuenta = m.tipo === 'ingreso' ? m.cuentaDestino : m.cuentaOrigen;
     return `
       <li class="movimiento">
-        <span class="emoji">${cat.emoji}</span>
+        <span class="emoji">${Iconos.deEmoji(cat.emoji)}</span>
         <span class="info">
           <span class="nombre">${esc(m.nota || cat.nombre)}</span>
           <span class="detalle">${esc(cat.nombre)} · ${esc(nombreCuenta(cuenta))}</span>
@@ -442,7 +442,7 @@
     if (!movs.length) {
       $$$('listaMovimientos').innerHTML = `
         <div class="vacio">
-          <span class="emoji-grande">📝</span>
+          <span class="emoji-grande zorro-marco"><img src="iconos/zorro.svg" alt="" width="56" height="56"></span>
           <p><strong>Todavía no hay nada anotado</strong></p>
           <p class="ayuda">Toca el botón + de abajo a la derecha. Anotar un gasto toma cinco segundos
           y es lo único que necesitas hacer todos los días.</p>
@@ -488,8 +488,8 @@
     if (!metas.length) {
       $$$('listaMetas').innerHTML = `
         <div class="tarjeta vacio">
-          <span class="emoji-grande">🎯</span>
-          <p><strong>Aun no tienes metas</strong></p>
+          <span class="emoji-grande zorro-marco"><img src="iconos/zorro.svg" alt="" width="56" height="56"></span>
+          <p><strong>Aún no tienes metas</strong></p>
           <p class="ayuda">Una buena primera meta es el fondo de emergencia: un mes de tus gastos
           básicos guardado para imprevistos.</p>
         </div>`;
@@ -529,7 +529,7 @@
                 <span style="color:var(--texto-suave)">de ${esc(dinero(m.montoObjetivo))} · ${Math.round(pct)}%</span>
               </div>
               ${lista
-                ? '<p class="ayuda" style="color:var(--verde); font-weight:600">🎉 Meta cumplida. Disfrutalo, te lo ganaste.</p>'
+                ? '<p class="ayuda" style="color:var(--verde); font-weight:600">' + Iconos.ico('estrella') + ' Meta cumplida. Disfrútalo, te lo ganaste.</p>'
                 : `<p class="ayuda">Te faltan ${esc(dinero(falta))}.</p>${ritmo}`}
               <div class="acciones">
                 <button class="boton chico" data-abonar="${m.id}">+ Abonar</button>
@@ -546,7 +546,7 @@
     $$$('listaTecnicas').innerHTML = Datos.TECNICAS.map(t => `
       <details class="tecnica">
         <summary>
-          <span class="emoji">${t.emoji}</span>
+          <span class="emoji">${Iconos.deEmoji(t.emoji)}</span>
           <span>
             ${esc(t.titulo)}
             <div class="ayuda" style="font-weight:400; margin:2px 0 0">${esc(t.resumen)}</div>
@@ -653,7 +653,7 @@
       caja.innerHTML = `
         <h2>Avisos al celular</h2>
         <div class="aviso-sueldo" style="background:var(--verde-suave); color:var(--verde-oscuro)">
-          <span>🔔</span>
+          <span>${Iconos.ico('campana')}</span>
           <div>
             <strong>Encendidos</strong>
             <span>Te voy a avisar con meses de anticipación cuando venga un mes apretado,
@@ -683,7 +683,7 @@
           cuánto guardar. Es lo único que te mando.
         </p>
         <div class="aviso-sueldo alto" style="background:var(--fondo); color:var(--texto)">
-          <span>⚠️</span>
+          <span>${Iconos.ico('alerta')}</span>
           <div><strong>Todavía no se puede</strong><span>${esc(r.texto)}</span></div>
         </div>
         ${accion}`;
@@ -697,7 +697,7 @@
         cuánto guardar para llegar cubierto. <strong>Es lo único que te mando</strong>:
         nada de "no has anotado nada hoy".
       </p>
-      <button class="boton" id="botonEncenderAvisos">🔔 Encender los avisos</button>
+      <button class="boton" id="botonEncenderAvisos">${Iconos.ico('campana')} Encender los avisos</button>
       <p class="ayuda" style="margin-top:10px">
         El teléfono te va a preguntar si aceptas. Los avisos los manda tu propia nube.
       </p>`;
@@ -721,7 +721,7 @@
       <ul class="lista">
         ${lista.map(a => `
           <li class="movimiento">
-            <span class="emoji">🔔</span>
+            <span class="emoji">${Iconos.ico('campana')}</span>
             <div class="info">
               <strong>${esc(a.titulo)}</strong>
               <span class="ayuda">${esc(a.cuerpo)}</span>
@@ -817,9 +817,9 @@
 
     caja.innerHTML = `
       <div class="consejo" style="margin-top:14px">
-        <strong>💡 Con esto, estos gastos te tocan a ti</strong>
+        <strong>${Iconos.ico('ampolleta')} Con esto, estos gastos te tocan a ti</strong>
         ${propios.map(x => `<span class="ayuda" style="display:block">
-          ${esc(x.emoji)} ${esc(x.nombre)} · ${esc(Fechas.NOMBRES_MES[x.mes])}</span>`).join('')}
+          ${Iconos.deEmoji(x.emoji)} ${esc(x.nombre)} · ${esc(Fechas.NOMBRES_MES[x.mes])}</span>`).join('')}
         <button type="button" class="boton fantasma chico" data-sueldo="calendario-chileno">
           Agregarlos a mi año
         </button>
@@ -846,13 +846,13 @@
       const color = c.saldo < 0 ? 'var(--rojo)' : 'var(--texto)';
       return `
         <div class="cuenta" data-cuenta="${c.id}">
-          <span class="emoji">${esc(c.icono)}</span>
+          <span class="emoji">${Iconos.deEmoji(c.icono)}</span>
           <span class="info">
             <span class="nombre">${esc(c.nombre)}</span>
             <span class="detalle">${esc(tipo.nombre)}</span>
           </span>
           <span class="saldo" style="color:${color}">${esc(texto)}</span>
-          <button class="boton fantasma chico" data-editar-cuenta="${c.id}" aria-label="Editar">✏️</button>
+          <button class="boton fantasma chico" data-editar-cuenta="${c.id}" aria-label="Editar">${Iconos.ico('lapiz')}</button>
         </div>`;
     }).join('');
 
@@ -893,7 +893,7 @@
       $$$('ayudaBorrarCuenta').textContent = usados
         ? `Esta cuenta tiene ${usados} ${usados === 1 ? 'movimiento' : 'movimientos'}. Archivarla la saca de los formularios sin borrar tu historial.`
         : 'Esta cuenta no tiene movimientos, así que se puede borrar sin perder nada.';
-      $$$('botonBorrarCuenta').textContent = usados ? '📦 Archivar cuenta' : '🗑️ Borrar cuenta';
+      $$$('botonBorrarCuenta').innerHTML = usados ? Iconos.ico('caja') + ' Archivar cuenta' : Iconos.ico('basura') + ' Borrar cuenta';
     }
 
     abrirHoja('telonCuenta');
@@ -917,7 +917,7 @@
     cerrarHoja('telonCuenta');
     dibujarCuentas();
     dibujarInicioSiVisible();
-    avisar(vista.cuentaEditando ? 'Cuenta actualizada ✅' : 'Cuenta creada ✅');
+    avisar(vista.cuentaEditando ? 'Cuenta actualizada' : 'Cuenta creada');
   }
 
   const dibujarInicioSiVisible = () => { if (vista.pantalla === 'inicio') dibujarInicio(); };
@@ -933,7 +933,7 @@
         const sugerido = ingreso ? Math.round(ingreso * (c.tipo === 'necesidad' ? 0.09 : 0.05) / 1000) * 1000 : 0;
         return `
           <label for="tope-${c.id}" style="display:flex; align-items:center; gap:8px">
-            <span style="font-size:18px">${c.emoji}</span> ${esc(c.nombre)}
+            <span style="font-size:18px">${Iconos.deEmoji(c.emoji)}</span> ${esc(c.nombre)}
           </label>
           <input type="number" id="tope-${c.id}" data-tope="${c.id}" inputmode="numeric" min="0" step="1000"
                  value="${presupuestos[c.id] || ''}"
@@ -953,7 +953,7 @@
 
     $$$('rejillaCategorias').innerHTML = lista.map(c => `
       <button type="button" data-categoria="${c.id}" class="${c.id === vista.categoria ? 'activa' : ''}">
-        <span class="emoji">${c.emoji}</span>
+        <span class="emoji">${Iconos.deEmoji(c.emoji)}</span>
         <span>${esc(c.nombre)}</span>
       </button>`).join('');
   }
@@ -1130,7 +1130,7 @@
     dibujarAdjuntosDelFormulario();
   }
 
-  const EMOJI_ARCHIVO = { imagen: '🖼️', pdf: '📄', hoja: '📊', texto: '📃', desconocido: '📎' };
+  const EMOJI_ARCHIVO = { imagen: Iconos.ico('imagen'), pdf: Iconos.ico('documento'), hoja: Iconos.ico('planilla'), texto: Iconos.ico('documento'), desconocido: Iconos.ico('clip') };
 
   function dibujarAdjuntosDelFormulario() {
     const caja = $$$('adjuntosDelFormulario');
@@ -1138,7 +1138,7 @@
 
     caja.innerHTML = vista.adjuntosPendientes.map(a => `
       <div class="tira-adjunto" data-adjunto="${esc(a.id)}">
-        <span class="miniatura" data-mini="${esc(a.id)}">${EMOJI_ARCHIVO[a.clase] || '📎'}</span>
+        <span class="miniatura" data-mini="${esc(a.id)}">${EMOJI_ARCHIVO[a.clase] || Iconos.ico('clip')}</span>
         <span class="info">
           <span class="nombre">${esc(a.nombre)}</span>
           <span class="detalle">${esc(Archivos.pesoLegible(a.tamano))}</span>
@@ -1262,7 +1262,7 @@
     // contenido; envolverlo otra vez dibujaba una caja dentro de otra.
     caja.hidden = false;
     caja.innerHTML = `
-      <strong>🔎 ${esc(que)}</strong>
+      <strong>${Iconos.ico('lupa')} ${esc(que)}</strong>
       <div class="barra" style="margin-top:8px">
         <span style="width:${Math.max(3, pct)}%; background:var(--verde)"></span>
       </div>`;
@@ -1531,7 +1531,7 @@
     visor.innerHTML = partes.join('') + `
       <button type="button" class="boton secundario" data-agregar-respaldo="${esc(mov.id)}"
               style="margin-top:16px">
-        📎 Agregar otro respaldo
+        ${Iconos.ico('clip')} Agregar otro respaldo
       </button>
       <button type="button" class="boton fantasma chico" data-quitar-respaldos="${esc(mov.id)}"
               style="margin-top:8px">
@@ -1572,7 +1572,7 @@
     dibujarMovimientos();
     // si el visor está abierto, que muestre lo recién agregado
     if ($$$('telonAdjunto').classList.contains('abierto')) await pintarVisor(movimientoId);
-    avisar(fichas.length === 1 ? 'Respaldo guardado 📎' : `${fichas.length} respaldos guardados 📎`);
+    avisar(fichas.length === 1 ? 'Respaldo guardado' : `${fichas.length} respaldos guardados`);
   }
 
   /* ---------------- Leer una cartola completa ---------------- */
@@ -1697,7 +1697,7 @@
     if (r.errores.length) {
       avisar(`${r.anotados.length} anotados · ${r.errores.length} no se pudieron`);
     } else {
-      avisar(`${r.anotados.length} ${r.anotados.length === 1 ? 'movimiento anotado' : 'movimientos anotados'} ✅`);
+      avisar(`${r.anotados.length} ${r.anotados.length === 1 ? 'movimiento anotado' : 'movimientos anotados'}`);
     }
   }
 
@@ -1853,12 +1853,12 @@
     const correo = $$$('campoCorreo').value.trim();
 
     if (!correo) {
-      mostrarErrorCorreo('⚠️ Escribe tu correo para continuar');
+      mostrarErrorCorreo('Escribe tu correo para continuar');
       $$$('campoCorreo').focus();
       return;
     }
     if (!Datos.correoValido(correo)) {
-      mostrarErrorCorreo('⚠️ Ese correo no se ve bien. Revisa que tenga @ y un punto.');
+      mostrarErrorCorreo('Ese correo no se ve bien. Revisa que tenga @ y un punto.');
       $$$('campoCorreo').focus();
       return;
     }
@@ -1887,7 +1887,7 @@
     try {
       await Nube.mandarCodigo(correo);
     } catch (error) {
-      mostrarErrorCorreo('⚠️ ' + error.message);
+      mostrarErrorCorreo(error.message);
       return;
     } finally {
       boton.disabled = false;
@@ -1898,14 +1898,14 @@
     $$$('ayudaCodigo').textContent =
       'Te lo mandamos a ' + correo + '. Llega en menos de un minuto; '
       + 'si no lo ves, revisa la carpeta de spam.';
-    avisar('Código enviado 📬');
+    avisar('Código enviado');
   }
 
   /** Segundo paso: cambiar el código por una sesión. */
   async function entrarConElCodigo(correo) {
     const codigo = $$$('campoCodigo').value.replace(/\D/g, '');
     if (codigo.length < 6) {
-      mostrarErrorCodigo('⚠️ El código son 6 números');
+      mostrarErrorCodigo('El código son 6 números');
       $$$('campoCodigo').focus();
       return;
     }
@@ -1918,7 +1918,7 @@
     try {
       await Nube.entrarConCodigo(correo, codigo);
     } catch (error) {
-      mostrarErrorCodigo('⚠️ ' + error.message);
+      mostrarErrorCodigo(error.message);
       return;
     } finally {
       boton.disabled = false;
@@ -1947,7 +1947,7 @@
     dibujar();
 
     const nombre = Datos.obtener().ajustes.nombre;
-    avisar(nombre ? `Bienvenido, ${nombre} 👋` : 'Bienvenido 👋');
+    avisar(nombre ? `Bienvenido, ${nombre}` : 'Bienvenido');
   }
 
   /** El camino de siempre: sin cuenta, todo en este teléfono. */
@@ -1958,7 +1958,7 @@
     cargarAjustesEnFormulario();
 
     const nombre = Datos.obtener().ajustes.nombre;
-    avisar(nombre ? `Bienvenido, ${nombre} 👋` : 'Bienvenido 👋');
+    avisar(nombre ? `Bienvenido, ${nombre}` : 'Bienvenido');
   }
 
   /**
@@ -2011,7 +2011,7 @@
     const veredicto = await Nube.revisarAlAbrir();
 
     if (veredicto.accion === 'bajar') {
-      if (await traerDeLaNube(true)) avisar('Traído de tu nube ☁️');
+      if (await traerDeLaNube(true)) avisar('Traído de tu nube');
       return;
     }
 
@@ -2027,11 +2027,11 @@
       });
 
       if (quedarseConLaNube) {
-        if (await traerDeLaNube(true)) avisar('Traído de tu nube ☁️');
+        if (await traerDeLaNube(true)) avisar('Traído de tu nube');
       } else {
         // subirAhora se encarga de dejar la marca al día
         await Nube.subirAhora();
-        avisar('Guardado en tu nube ☁️');
+        avisar('Guardado en tu nube');
       }
     }
   }
@@ -2059,14 +2059,14 @@
     cargarAjustesEnFormulario();
     actualizarSaludo();
     dibujar();
-    if (!silencioso) avisar('Datos traídos de la nube ☁️');
+    if (!silencioso) avisar('Datos traídos de la nube');
     return true;
   }
 
   /* ---------------- 11. Tutorial ---------------- */
   const PASOS = [
     {
-      titulo: 'Bienvenido a Mi Bolsillo 👋',
+      titulo: 'Bienvenido a Mi Bolsillo',
       cuerpo: `<p>Esta app hace tres cosas:</p>
         <ul>
           <li><strong>Anota</strong> lo que entra y lo que sale.</li>
@@ -2076,13 +2076,13 @@
         <p>Todo se guarda solo en tu dispositivo. No hay cuenta, ni clave, ni nadie mirando.</p>`,
     },
     {
-      titulo: 'Lo único que tienes que hacer 📝',
+      titulo: 'Lo único que tienes que hacer',
       cuerpo: `<p>Toca el botón <strong>+</strong> verde y anota lo que gastaste. Toma cinco segundos.</p>
         <p>No intentes anotar el mes completo de memoria el primer día. Anota lo de <em>hoy</em>,
         y mañana lo de mañana. En una semana ya vas a ver patrones que hoy no ves.</p>`,
     },
     {
-      titulo: 'Lee tus gráficos 📊',
+      titulo: 'Lee tus gráficos',
       cuerpo: `<ul>
           <li><strong>La dona</strong> te dice en qué se te va la plata. La porción más grande es donde tienes más que ganar si quieres recortar.</li>
           <li><strong>Las barras</strong> comparan mes con mes. Ahí se ve si vas mejorando.</li>
@@ -2090,7 +2090,7 @@
         </ul>`,
     },
     {
-      titulo: 'Ponte una meta 🎯',
+      titulo: 'Ponte una meta',
       cuerpo: `<p>Ahorrar "por si acaso" cuesta. Ahorrar para algo con nombre cuesta mucho menos.</p>
         <p>Si no sabes por dónde partir, la mejor primera meta casi siempre es la misma:
         <strong>un fondo de emergencia</strong> equivalente a un mes de tus gastos básicos.
@@ -2121,7 +2121,7 @@
     const blob = new Blob([Datos.exportar()], { type: 'application/json' });
     descargar(blob, `mi-bolsillo-${Datos.hoyISO()}.json`);
     Datos.marcarRespaldo();
-    avisar('Copia descargada ✅');
+    avisar('Copia descargada');
   }
 
   /* ---------------- 12b. Las planillas de Excel ----------------
@@ -2431,7 +2431,7 @@
       hojaResumenMensual('Resumen mensual', Datos.historialMeses(vista.anio, vista.mes, 12)),
     ];
 
-    entregarPlanilla(hojas, `mi-bolsillo-${Datos.hoyISO()}.xlsx`, 'Planilla descargada 📊');
+    entregarPlanilla(hojas, `mi-bolsillo-${Datos.hoyISO()}.xlsx`, 'Planilla descargada');
   }
 
   /* ---------------- El análisis de un mes ---------------- */
@@ -2572,7 +2572,7 @@
 
     const claveMes = `${anio}-${String(mes + 1).padStart(2, '0')}`;
     entregarPlanilla(hojas, `mi-bolsillo-analisis-${claveMes}.xlsx`,
-      `Análisis de ${nombre} descargado 📊`);
+      `Análisis de ${nombre} descargado`);
   }
 
   /**
@@ -2669,8 +2669,8 @@
         ocultarRegistro();
         dibujar();
         avisar(r.migro
-          ? 'Datos restaurados y actualizados al formato nuevo ✅'
-          : 'Datos restaurados ✅');
+          ? 'Datos restaurados y actualizados al formato nuevo'
+          : 'Datos restaurados');
       } catch (e) {
         // el mensaje viene del validador y ya está escrito para una persona
         avisar(e.message || 'Ese archivo no se pudo leer');
@@ -2692,7 +2692,7 @@
   window.addEventListener('appinstalled', () => {
     $$$('avisoInstalar').classList.remove('visible');
     promesaInstalacion = null;
-    avisar('Listo, ya la tienes instalada 🎉');
+    avisar('Listo, ya la tienes instalada');
   });
 
   /* ---------------- 14. Eventos ---------------- */
@@ -2723,7 +2723,7 @@
       }
 
       if (!r.ok) {
-        mostrarError('⚠️ ' + r.mensaje);
+        mostrarError(r.mensaje);
         // si lo único que falta es la tabla, le mostramos el SQL acá mismo
         if (r.faltaTabla) {
           $$$('zonaSql').hidden = false;
@@ -2748,7 +2748,7 @@
       const campo = $$$(id);
       try {
         await navigator.clipboard.writeText(campo.value);
-        avisar(comoSeLlama + ' copiada ✅');
+        avisar(comoSeLlama + ' copiada');
       } catch (_) {
         campo.select();
         campo.setSelectionRange(0, 99999);   // en iPhone hace falta el rango
@@ -2763,7 +2763,7 @@
       const sql = $$$('bloqueSql').textContent;
       try {
         await navigator.clipboard.writeText(sql);
-        avisar('SQL copiado ✅');
+        avisar('SQL copiado');
       } catch (_) {
         // en algunos navegadores no se puede copiar solo: lo seleccionamos
         // para que baste con tocar "copiar"
@@ -2783,7 +2783,7 @@
       const sql = $$$('bloqueSqlAvisos').textContent;
       try {
         await navigator.clipboard.writeText(sql);
-        avisar('SQL copiado ✅');
+        avisar('SQL copiado');
       } catch (_) {
         const rango = document.createRange();
         rango.selectNodeContents($$$('bloqueSqlAvisos'));
@@ -2812,10 +2812,10 @@
       boton.disabled = true;
       try {
         await Nube.mandarCodigo($$$('campoCorreo').value.trim());
-        avisar('Te mandamos otro código 📬');
+        avisar('Te mandamos otro código');
         mostrarErrorCodigo('');
       } catch (error) {
-        mostrarErrorCodigo('⚠️ ' + error.message);
+        mostrarErrorCodigo(error.message);
       } finally {
         boton.disabled = false;
       }
@@ -2845,7 +2845,7 @@
 
     $$$('botonSubirNube').addEventListener('click', async () => {
       const ok = await Nube.subirAhora();
-      avisar(ok ? 'Guardado en tu nube ☁️' : (Nube.errorActual() || 'No se pudo subir ahora'));
+      avisar(ok ? 'Guardado en tu nube' : (Nube.errorActual() || 'No se pudo subir ahora'));
     });
 
     $$$('botonBajarNube').addEventListener('click', async () => {
@@ -2973,9 +2973,9 @@
       const [a, m] = ($$$('campoFecha').value || Datos.hoyISO()).split('-').map(Number);
       vista.anio = a; vista.mes = m - 1;
       dibujar();
-      avisar(t === 'gasto' ? 'Gasto anotado ✅'
-           : t === 'ingreso' ? 'Ingreso anotado ✅'
-           : 'Plata movida entre tus cuentas ✅');
+      avisar(t === 'gasto' ? 'Gasto anotado'
+           : t === 'ingreso' ? 'Ingreso anotado'
+           : 'Plata movida entre tus cuentas');
     });
 
     /* ---- Respaldos: adjuntar y leer ----
@@ -3149,7 +3149,7 @@
       }
       cerrarHoja('telonMeta');
       dibujarMetas();
-      avisar('Meta creada 🎯');
+      avisar('Meta creada');
     });
 
     $$$('listaMetas').addEventListener('click', async e => {
@@ -3167,7 +3167,7 @@
         if (monto !== null) {
           Datos.abonarMeta(abonar.dataset.abonar, monto);
           dibujarMetas();
-          avisar('Abono registrado 🐷');
+          avisar('Abono registrado');
         }
       }
       if (retirar) {
@@ -3288,7 +3288,7 @@
       guardarTopesDesdeFormulario();
       actualizarSaludo();
       dibujarEditorTopes();
-      avisar('Guardado ✅');
+      avisar('Guardado');
     });
 
     // los topes se guardan solos al salir del campo
@@ -3336,7 +3336,7 @@
         if (!seguro) return;
         try { Datos.archivarCuenta(id); }
         catch (error) { avisar(error.message); return; }
-        avisar('Cuenta archivada 📦');
+        avisar('Cuenta archivada');
       } else {
         const seguro = await Dialogos.confirmar({
           titulo: '¿Borrar esta cuenta?',
@@ -3375,7 +3375,7 @@
       Datos.cargarEjemplo();
       cargarAjustesEnFormulario();
       irA('inicio');
-      avisar('Datos de ejemplo cargados 🧪');
+      avisar('Datos de ejemplo cargados');
     });
 
     $$$('botonTutorial').addEventListener('click', abrirTutorial);

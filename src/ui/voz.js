@@ -226,7 +226,7 @@ const UiVoz = (() => {
     if (estado === 'nada') {
       caja.innerHTML = `
         <div class="vacio">
-          <div style="font-size:38px">🎤</div>
+          <div style="font-size:38px">${Iconos.ico('microfono')}</div>
           <strong>No te escuché</strong>
           <p>Puede ser el ruido, o que el micrófono no alcanzó a prenderse.</p>
         </div>
@@ -261,9 +261,9 @@ const UiVoz = (() => {
               ${esc(Dinero.formatear(p.monto))}
             </div>
             <div class="voz-detalle">
-              <span>${p.tipo === 'ingreso' ? '⬆️ Entró' : '⬇️ Salió'}${p.tipoHeredado ? ' (como lo anterior)' : ''}</span>
-              <span>${esc(Categorias.porId(p.categoria || 'otro').emoji)} ${esc(Categorias.porId(p.categoria || 'otro').nombre)}</span>
-              <span>📅 ${esc(Fechas.fechaLegible(p.fecha))}${p.fechaHeredada ? ' (como lo anterior)' : ''}</span>
+              <span>${p.tipo === 'ingreso' ? Iconos.ico('sube') + ' Entró' : Iconos.ico('baja') + ' Salió'}${p.tipoHeredado ? ' (como lo anterior)' : ''}</span>
+              <span>${Iconos.deEmoji(Categorias.porId(p.categoria || 'otro').emoji)} ${esc(Categorias.porId(p.categoria || 'otro').nombre)}</span>
+              <span>${Iconos.ico('calendario')} ${esc(Fechas.fechaLegible(p.fecha))}${p.fechaHeredada ? ' (como lo anterior)' : ''}</span>
             </div>
             ${p.evidencia.length ? `
               <ul class="voz-evidencia">

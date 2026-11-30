@@ -105,9 +105,9 @@
   display: flex; flex-direction: column; gap: 2px; text-align: left;
   transition: transform .1s ease, border-color .1s ease;
 }
-.boton-producto:active    { transform: scale(.94); border-color: var(--verde); }
+.boton-producto:active    { transform: scale(.94); border-color: var(--marca); }
 .boton-producto .nombre   { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
-.boton-producto .variante { font-size: 11px; color: var(--verde); font-weight: 600; }
+.boton-producto .variante { font-size: 11px; color: var(--marca-texto); font-weight: 600; }
 .boton-producto .precio   { font-size: 14px; font-weight: 700; margin-top: 2px; }
 .boton-producto .stock    { font-size: 10.5px; color: var(--texto-suave); }
 /* Sin stock no se bloquea, solo se atenúa: en el mesón a veces hay que
@@ -148,7 +148,7 @@
   font-weight: 600; font-size: 14px; cursor: pointer;
 }
 .interruptor input {
-  width: 20px; height: 20px; margin: 0; flex: 0 0 20px; accent-color: var(--verde);
+  width: 20px; height: 20px; margin: 0; flex: 0 0 20px; accent-color: var(--marca);
 }
 
 .separador { border: 0; border-top: 1px solid var(--borde); margin: 20px 0 14px; }
@@ -207,3 +207,20 @@
    se dibuja dentro de un marco de teléfono angosto, pero @media mide la
    VENTANA, no el marco: cuatro columnas se veían apretadas justo en la
    pantalla donde había espacio de sobra. Tres, siempre. */
+
+/* ---------- El resumen para el contador (Fase F) ---------- */
+/* La tarjeta lleva el borde del azul de la marca: es la que se manda. */
+.tarjeta-contador { border-left: 4px solid var(--marca); }
+/* Una cifra por fila: los rótulos del IVA son largos y en dos columnas
+   quedaban partidos en tres líneas. */
+.tarjeta-contador .negocio-detalle { grid-template-columns: 1fr; margin: 10px 0 4px; }
+/* Las ventas y compras de antes, sin tipo anotado, para corregir. */
+.contador-sin-tipo {
+  background: var(--fondo); border-radius: 12px;
+  padding: 10px 12px; margin: 10px 0;
+}
+.fila-sin-tipo {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 0; border-top: 1px solid var(--borde); font-size: 12.5px;
+}
+.fila-sin-tipo select { width: auto; margin: 0; padding: 6px 8px; font-size: 13px; }

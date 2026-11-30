@@ -201,6 +201,51 @@ function main() {
     Migraciones.migrate_6_a_7({ meta: { schemaVersion: 6 }, ajustes: {} })
       .ajustes.dedicoA === '');
 
+  /* --- 6c. Esquema 8: el IVA del negocio (Fase F) ---
+     Un negocio de esquema 7 con ventas y compras de antes. Tienen que
+     quedar "sin tipo anotado" (null), NO como boleta: la app no puede
+     inventar qué documento se usó. Y ningún peso se puede mover. */
+  const siete = {
+    meta: { schemaVersion: 7 },
+    ajustes: { nombre: 'Jaime' },
+    negocio: {
+      activo: true,
+      ventas: [
+        { id: 'v1', folio: 1, fecha: '2026-10-01', lineas: [{ cantidad: 2, precio: 1990 }], descuento: 0, estado: 'pagada', pagado: 3980 },
+        { id: 'v2', folio: 2, fecha: '2026-10-02', lineas: [{ cantidad: 1, precio: 5000 }], descuento: 500, estado: 'fiada', pagado: 1000 },
+      ],
+      compras: [
+        { id: 'c1', folio: 1, fecha: '2026-10-01', monto: 119000, categoria: 'mercaderia', lineas: [] },
+      ],
+      ajustes: { folioVenta: 3, folioCompra: 2, catalogo: { whatsapp: '' } },
+    },
+  };
+  const ocho = Migraciones.migrate_7_a_8(siete);
+  revisar('El paso 7 a 8 marca el esquema 8', ocho.meta.schemaVersion === 8);
+  revisar('Las ventas de antes quedan sin tipo anotado (null), no inventadas',
+    ocho.negocio.ventas.every(v => v.documento === null));
+  revisar('Las compras de antes también, y su IVA queda para calcular',
+    ocho.negocio.compras.every(c => c.documento === null && c.ivaFactura === null));
+  revisar('Ningún monto de venta ni de compra cambia',
+    JSON.stringify(ocho.negocio.ventas.map(v => [v.lineas, v.descuento, v.pagado, v.estado]))
+      === JSON.stringify(siete.negocio.ventas.map(v => [v.lineas, v.descuento, v.pagado, v.estado]))
+    && ocho.negocio.compras[0].monto === 119000);
+  revisar('El documento habitual nace en boleta y el negocio no es exento',
+    ocho.negocio.ajustes.documentoHabitual === 'boleta' && ocho.negocio.ajustes.exentoIva === false);
+  revisar('Los ajustes que ya tenía el negocio se quedan',
+    ocho.negocio.ajustes.folioVenta === 3 && ocho.negocio.ajustes.folioCompra === 2
+    && ocho.negocio.ajustes.catalogo.whatsapp === '');
+  revisar('El objeto de esquema 7 no se tocó (la migración no muta)',
+    siete.negocio.ventas[0].documento === undefined && siete.meta.schemaVersion === 7);
+  revisar('Correrla dos veces no cambia nada más',
+    JSON.stringify(Migraciones.migrate_7_a_8(ocho).negocio) === JSON.stringify(ocho.negocio));
+  revisar('Una venta que ya traía documento lo conserva',
+    Migraciones.migrate_7_a_8({ meta: { schemaVersion: 7 }, negocio: {
+      ventas: [{ id: 'x', documento: 'factura' }], compras: [], ajustes: {} } })
+      .negocio.ventas[0].documento === 'factura');
+  revisar('Un estado sin negocio pasa igual',
+    Migraciones.migrate_7_a_8({ meta: { schemaVersion: 7 } }).meta.schemaVersion === 8);
+
   /* --- 7. Regla 7: una transferencia no mueve el patrimonio --- */
   const cuentaA = nuevo.cuentas[0];
   const cuentaB = {

@@ -45,6 +45,8 @@ const UiNegocio = (() => {
     clienteVenta: null,
     empleadoVenta: null,
     descuentoVenta: 0,
+    // El documento de la venta en curso; null = el habitual del negocio.
+    documentoVenta: null,
     // Igual para la cotización que se está armando.
     carritoCotizacion: [],
     cotizacionEditando: null,
@@ -110,24 +112,24 @@ const UiNegocio = (() => {
           <h3>Para mirar hoy</h3>
           ${avisos.map(a => `
             <div class="aviso-negocio nivel-${a.nivel}">
-              <span class="icono">${a.icono}</span>
+              <span class="icono">${Iconos.deEmoji(a.icono)}</span>
               <div><strong>${esc(a.titulo)}</strong><span>${esc(a.detalle)}</span></div>
             </div>`).join('')}
         </div>` : ''}
 
-      <button class="boton grande" data-negocio="vender">🏷️ Vender</button>
+      <button class="boton grande" data-negocio="vender">${Iconos.ico('etiqueta')} Vender</button>
 
       <div class="rejilla-negocio">
         ${accesos().map(a => `
           <button class="ficha-negocio" data-seccion="${a.id}">
-            <span class="icono">${a.icono}</span>
+            <span class="icono">${Iconos.deEmoji(a.icono)}</span>
             <span class="nombre">${a.nombre}</span>
             <span class="dato">${esc(a.dato)}</span>
           </button>`).join('')}
       </div>
 
       <div class="consejo" style="margin-top:6px">
-        <strong>🌉 La plata del negocio no es tu plata</strong>
+        <strong>${Iconos.ico('puente')} La plata del negocio no es tu plata</strong>
         Lo que vende el negocio no aparece en tus movimientos ni en tu sueldo libre.
         Recién cuando te pagas a ti mismo, con <em>Pagarme</em>, esa plata entra a tu bolsillo.
         Así no te gastas lo que necesitas para reponer.
@@ -210,9 +212,18 @@ const UiNegocio = (() => {
            placeholder="${esc(pista)}" value="${esc(vista.buscar)}"
            autocomplete="off" autocorrect="off" spellcheck="false">`;
 
+  /* El documento de una venta o compra (IVA, esquema 8). Los nombres y
+     la lista salen de core/iva.js, que llega en el mismo grupo que este
+     archivo. Lo que no se reconoce se muestra como "Sin tipo anotado":
+     nunca se pinta el valor guardado tal cual. */
+  const opcionesDocumento = elegido => Iva.DOCUMENTOS
+    .map(d => `<option value="${d}" ${d === elegido ? 'selected' : ''}>${Iva.NOMBRES[d]}</option>`)
+    .join('');
+  const nombreDocumento = documento => Iva.NOMBRES[Iva.tipoDe(documento)];
+
   const vacio = (emoji, titulo, texto) => `
     <div class="vacio">
-      <div style="font-size:38px">${emoji}</div>
+      <div style="font-size:38px">${Iconos.deEmoji(emoji)}</div>
       <strong>${esc(titulo)}</strong>
       <p>${esc(texto)}</p>
     </div>`;
@@ -246,7 +257,7 @@ const UiNegocio = (() => {
     const foto = (p.fotos || [])[0];
     return `
       <li class="movimiento" data-producto="${p.id}">
-        <span class="emoji ${foto ? 'con-foto' : ''}" data-foto="${foto ? esc(foto.id) : ''}">${foto ? '' : '📦'}</span>
+        <span class="emoji ${foto ? 'con-foto' : ''}" data-foto="${foto ? esc(foto.id) : ''}">${foto ? '' : Iconos.ico('caja')}</span>
         <div class="info">
           <strong>${esc(p.nombre)}</strong>
           <span class="ayuda">
@@ -272,10 +283,10 @@ const UiNegocio = (() => {
     const fiados = DatosNegocio.fiadosPendientes();
 
     return cabecera(`Ventas de ${Fechas.nombreMes(anio, mes)}`, `
-      <button class="boton" data-negocio="vender">🏷️ Vender ahora</button>
+      <button class="boton" data-negocio="vender">${Iconos.ico('etiqueta')} Vender ahora</button>
       ${fiados.length ? `
         <div class="aviso-negocio nivel-medio" style="margin-top:12px">
-          <span class="icono">🧾</span>
+          <span class="icono">${Iconos.ico('recibo')}</span>
           <div>
             <strong>Te deben ${dinero(fiados.reduce((t, v) => t + DatosNegocio.saldoPendienteDe(v), 0))}</strong>
             <span>De ${fiados.length} ${fiados.length === 1 ? 'venta fiada' : 'ventas fiadas'}. Tócalas para abonar.</span>
@@ -294,11 +305,11 @@ const UiNegocio = (() => {
     const cuantos = (v.lineas || []).length;
     return `
       <li class="movimiento" data-venta="${v.id}">
-        <span class="emoji">${v.estado === 'anulada' ? '🚫' : (debe > 0 ? '🕓' : '✅')}</span>
+        <span class="emoji">${Iconos.ico(v.estado === 'anulada' ? 'prohibido' : (debe > 0 ? 'reloj' : 'check'))}</span>
         <div class="info">
           <strong>N° ${v.folio}${cliente ? ` · ${esc(cliente)}` : ''}</strong>
           <span class="ayuda">
-            ${Fechas.fechaLegible(v.fecha)} · ${cuantos} ${cuantos === 1 ? 'producto' : 'productos'}
+            ${Fechas.fechaLegible(v.fecha)} · ${nombreDocumento(v.documento)} · ${cuantos} ${cuantos === 1 ? 'producto' : 'productos'}
             ${v.estado === 'anulada' ? ' · anulada' : (debe > 0 ? ` · debe ${dinero(debe)}` : '')}
           </span>
         </div>
@@ -336,10 +347,10 @@ const UiNegocio = (() => {
     const prov = DatosNegocio.nombreDeFicha('proveedores', c.proveedorId);
     return `
       <li class="movimiento" data-compra="${c.id}">
-        <span class="emoji">${(c.lineas || []).length ? '📥' : '💸'}</span>
+        <span class="emoji">${Iconos.ico((c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
         <div class="info">
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
-          <span class="ayuda">${Fechas.fechaLegible(c.fecha)}${prov ? ` · ${esc(prov)}` : ''}</span>
+          <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}</span>
         </div>
         <div class="monto"><strong class="rojo">${dinero(c.monto)}</strong></div>
       </li>`;
@@ -375,7 +386,7 @@ const UiNegocio = (() => {
     const emoji = { borrador: '✏️', enviada: '🕓', aceptada: '✅', rechazada: '❌', vencida: '⌛' }[estado];
     return `
       <li class="movimiento" data-cotizacion="${q.id}">
-        <span class="emoji">${emoji}</span>
+        <span class="emoji">${Iconos.deEmoji(emoji)}</span>
         <div class="info">
           <strong>N° ${q.folio}${cliente ? ` · ${esc(cliente)}` : ''}</strong>
           <span class="ayuda">${NOMBRE_ESTADO[estado]} · ${Fechas.fechaLegible(q.fecha)}</span>
@@ -395,7 +406,7 @@ const UiNegocio = (() => {
       ${buscador('Buscar por nombre o teléfono…')}`)
       + (todas.length ? `<ul class="lista">${todas.map(f => `
         <li class="movimiento" data-ficha="${f.id}" data-lista="${lista}">
-          <span class="emoji">${icono}</span>
+          <span class="emoji">${Iconos.deEmoji(icono)}</span>
           <div class="info">
             <strong>${esc(f.nombre)}${f.activo === false ? ' · inactivo' : ''}</strong>
             <span class="ayuda">${esc(f.telefono || f.rut || f.rol || 'Sin más datos')}</span>
@@ -415,7 +426,7 @@ const UiNegocio = (() => {
 
     return cabecera('Pagarme a mí mismo', `
       <div class="consejo" style="margin-bottom:14px">
-        <strong>🌉 Este es el único puente</strong>
+        <strong>${Iconos.ico('puente')} Este es el único puente</strong>
         Mientras la plata esté en el negocio no es tuya: la necesitas para reponer.
         Cuando te la pasas, entra a tus movimientos como ingreso y recién ahí
         cuenta para tu sueldo libre.
@@ -424,10 +435,10 @@ const UiNegocio = (() => {
         <div><span>Hay en caja</span><strong class="${r.caja < 0 ? 'rojo' : ''}">${dinero(r.caja)}</strong></div>
         <div><span>Te pagaste este mes</span><strong>${dinero(r.retirado)}</strong></div>
       </div>
-      <button class="boton" data-form="retiro">💸 Pasarme plata a mi bolsillo</button>`)
+      <button class="boton" data-form="retiro">${Iconos.ico('billetes-salen')} Pasarme plata a mi bolsillo</button>`)
       + (lista.length ? `<ul class="lista">${lista.map(x => `
         <li class="movimiento" data-retiro="${x.id}">
-          <span class="emoji">🌉</span>
+          <span class="emoji">${Iconos.ico('puente')}</span>
           <div class="info">
             <strong>${esc(x.concepto)}</strong>
             <span class="ayuda">${Fechas.fechaLegible(x.fecha)} · a ${esc(nombreDeCuenta(x.cuentaDestino))}</span>
@@ -452,6 +463,7 @@ const UiNegocio = (() => {
     vista.clienteVenta = null;
     vista.empleadoVenta = null;
     vista.descuentoVenta = 0;
+    vista.documentoVenta = null;
     pintarVender();
     window.App.abrirHoja('telonNegocioVender');
   }
@@ -513,6 +525,13 @@ const UiNegocio = (() => {
               `<option value="${e.id}" ${vista.empleadoVenta === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}
           </select>` : ''}
 
+        <!-- Solo anota qué papel se usó, para el resumen del contador.
+             La app NO emite la boleta ni la factura. -->
+        <label for="documentoVenta">¿Con qué documento?</label>
+        <select id="documentoVenta">
+          ${opcionesDocumento(vista.documentoVenta || DatosNegocio.ajustes().documentoHabitual)}
+        </select>
+
         <label for="medioPagoVenta">¿Cómo te pagaron?</label>
         <select id="medioPagoVenta">
           <option value="efectivo">💵 Efectivo</option>
@@ -522,8 +541,8 @@ const UiNegocio = (() => {
         </select>
 
         <div class="fila-botones" style="margin-top:16px">
-          <button class="boton secundario" data-cobrar="fiada">🕓 Queda fiado</button>
-          <button class="boton" data-cobrar="pagada">✅ Cobrar ${dinero(total)}</button>
+          <button class="boton secundario" data-cobrar="fiada">${Iconos.ico('reloj')} Queda fiado</button>
+          <button class="boton" data-cobrar="pagada">${Iconos.ico('check')} Cobrar ${dinero(total)}</button>
         </div>
         <hr class="separador">` : `
         <p class="ayuda">Toca lo que te están comprando. Puedes tocar varias veces para sumar unidades.</p>`}
@@ -623,6 +642,7 @@ const UiNegocio = (() => {
         lineas: vista.carrito,
         descuento: vista.descuentoVenta,
         medioPago: valorDe('medioPagoVenta') || 'efectivo',
+        documento: valorDe('documentoVenta'),
         estado,
         pagado,
       });
@@ -743,7 +763,7 @@ const UiNegocio = (() => {
         <!-- Fotos: sin "accept", porque en iPhone poner extensiones raras
              esconde la Fototeca y parece que la app no dejara subir la foto. -->
         <label>Fotos</label>
-        <button type="button" class="boton secundario" id="botonFotoProducto">📷 Agregar una foto</button>
+        <button type="button" class="boton secundario" id="botonFotoProducto">${Iconos.ico('camara')} Agregar una foto</button>
         <div class="tiras-adjuntos" id="fotosDelProducto"></div>
         <p class="ayuda">Las fotos se quedan en este aparato. La app puede recortarlas y aclararlas por ti.</p>
 
@@ -753,7 +773,7 @@ const UiNegocio = (() => {
           <p class="ayuda">Talla, color o sabor. Cada una lleva su propio precio y su propio stock.</p>
           ${p.variantes.length ? `<ul class="lista">${p.variantes.map(v => `
             <li class="movimiento" data-variante-de="${p.id}" data-variante-id="${v.id}">
-              <span class="emoji">🏷️</span>
+              <span class="emoji">${Iconos.ico('etiqueta')}</span>
               <div class="info">
                 <strong>${esc(v.nombre)}</strong>
                 <span class="ayuda">Quedan ${verCantidad(DatosNegocio.stockDe(p.id, v.id))}</span>
@@ -888,7 +908,7 @@ const UiNegocio = (() => {
              lees primero, los campos de abajo se llenan solos. -->
         <div class="zona-respaldo">
           <button type="button" class="boton secundario" id="botonLeerFactura">
-            📄 Leer la factura o boleta
+            ${Iconos.ico('documento')} Leer la factura o boleta
           </button>
           <p class="ayuda">Se queda en tu teléfono. La app te muestra de qué línea sacó cada dato.</p>
           <div id="lecturaCompra"></div>
@@ -925,6 +945,17 @@ const UiNegocio = (() => {
           <option value="transporte">🚚 Transporte y despacho</option>
           <option value="otro">📦 Otro</option>
         </select>
+
+        <!-- Para el resumen del contador. Solo la factura de compra da
+             crédito de IVA; la app no se conecta al SII. -->
+        <label for="cDocumento">¿Qué documento te dieron?</label>
+        <select id="cDocumento">${opcionesDocumento('factura')}</select>
+        <div id="zonaIvaCompra">
+          <label for="cIva">IVA que dice la factura (opcional)</label>
+          <input type="number" id="cIva" inputmode="numeric" min="0" step="1" placeholder="Lo calcula la app">
+          <p class="ayuda">Si lo dejas vacío, la app saca el 19% que viene dentro del monto.
+             Escríbelo solo si la factura dice otro número.</p>
+        </div>
 
         <hr class="separador">
         <p class="ayuda">Si compraste productos para vender, agrégalos acá y entran solos a la bodega
@@ -984,7 +1015,7 @@ const UiNegocio = (() => {
         </div>
         ${q && !q.ventaId ? `
           <button type="button" class="boton" style="margin-top:10px" data-convertir="${q.id}">
-            ✅ El cliente aceptó: convertir en venta
+            ${Iconos.ico('check')} El cliente aceptó: convertir en venta
           </button>` : ''}
       </form>`;
   }
@@ -999,7 +1030,7 @@ const UiNegocio = (() => {
     return tituloForm('Pagarme a mí mismo') + `
       <form id="formNegocio" data-guardar="retiro">
         <div class="consejo" style="margin-bottom:14px">
-          <strong>🌉 Esto cruza el puente</strong>
+          <strong>${Iconos.ico('puente')} Esto cruza el puente</strong>
           Esta plata deja de ser del negocio y pasa a ser tuya. Va a aparecer en tus
           movimientos como un ingreso y va a subir tu sueldo libre del mes.
         </div>
@@ -1108,6 +1139,15 @@ const UiNegocio = (() => {
         <label for="aDias">Una cotización vale por</label>
         <input type="number" id="aDias" inputmode="numeric" min="1" max="365" value="${a.diasCotizacion}">
         <p class="ayuda">Días. Pasado ese plazo la app la marca como vencida sola.</p>
+
+        <label for="aDocumento">Al vender, viene marcado</label>
+        <select id="aDocumento">${opcionesDocumento(a.documentoHabitual)}</select>
+        <p class="ayuda">Lo puedes cambiar en cada venta. La app solo anota qué documento usaste:
+           no emite boletas ni facturas.</p>
+        <label class="interruptor">
+          <input type="checkbox" id="aExento" ${a.exentoIva ? 'checked' : ''}>
+          <span>Mi negocio vende exento de IVA</span>
+        </label>
         <button class="boton secundario" id="guardarAjustesNegocio">Guardar</button>
       </div>
 
@@ -1122,7 +1162,7 @@ const UiNegocio = (() => {
       </div>
 
       <div class="tarjeta">
-        <h3>✨ Las funciones que otras apps cobran como "con IA"</h3>
+        <h3>${Iconos.ico('chispa')} Las funciones que otras apps cobran como "con IA"</h3>
         <p class="ayuda">
           Acá las hace tu propio teléfono, sin mandar tus datos a ninguna parte y sin pagar nada al mes:
         </p>
@@ -1308,7 +1348,7 @@ const UiNegocio = (() => {
       const caja = document.querySelector('.total-venta .grande strong');
       if (caja) caja.textContent = dinero(total);
       const boton = document.querySelector('[data-cobrar="pagada"]');
-      if (boton) boton.textContent = `✅ Cobrar ${dinero(total)}`;
+      if (boton) boton.innerHTML = `${Iconos.ico('check')} Cobrar ${esc(dinero(total))}`;
     }
   }
 
@@ -1327,6 +1367,12 @@ const UiNegocio = (() => {
     }
     if (e.target.id === 'clienteVenta')   vista.clienteVenta = e.target.value || null;
     if (e.target.id === 'empleadoVenta')  vista.empleadoVenta = e.target.value || null;
+    if (e.target.id === 'documentoVenta') vista.documentoVenta = e.target.value || null;
+    // El IVA escrito solo tiene sentido en una factura de compra.
+    if (e.target.id === 'cDocumento') {
+      const zona = $$$('zonaIvaCompra');
+      if (zona) zona.hidden = e.target.value !== 'factura';
+    }
   }
 
   /** Redibuja la lista de la sección sin tocar el buscador. */
@@ -1463,6 +1509,8 @@ const UiNegocio = (() => {
       fecha: txt('cFecha'),
       proveedorId: txt('cProveedor') || null,
       categoria: txt('cCategoria'),
+      documento: txt('cDocumento'),
+      ivaFactura: txt('cIva'),
       lineas: leerLineas('lineasCompra'),
       // La factura que se leyó (o se adjuntó sin leer) queda colgada
       // del gasto, para poder mirarla después.
@@ -1584,7 +1632,7 @@ const UiNegocio = (() => {
   }
 
   const avisoDeLectura = texto =>
-    `<div class="consejo lectura" style="margin-top:10px"><strong>📄 Lectura</strong>${esc(texto)}</div>`;
+    `<div class="consejo lectura" style="margin-top:10px"><strong>${Iconos.ico('documento')} Lectura</strong>${esc(texto)}</div>`;
 
   function aplicarLecturaDeFactura(p) {
     const caja = $$$('lecturaCompra');
@@ -1601,7 +1649,7 @@ const UiNegocio = (() => {
 
     caja.innerHTML = `
       <div class="consejo lectura" style="margin-top:10px">
-        <strong>📄 Esto entendimos del papel</strong>
+        <strong>${Iconos.ico('documento')} Esto entendimos del papel</strong>
         ${(p.evidencia || []).map(e =>
           `<span class="ayuda" style="display:block">· ${esc(e.linea)}</span>`).join('')}
         <button type="button" class="boton fantasma chico" id="deshacerLecturaCompra">
@@ -1659,7 +1707,7 @@ const UiNegocio = (() => {
     const todas = [...yaGuardadas, ...vista.fotosPendientes];
 
     caja.innerHTML = todas.map(f =>
-      `<span class="tira-adjunto" data-adjunto="${esc(f.id)}">📷 ${esc(f.nombre)}</span>`).join('');
+      `<span class="tira-adjunto" data-adjunto="${esc(f.id)}">${Iconos.ico('camara')} ${esc(f.nombre)}</span>`).join('');
     todas.forEach(f => pintarMiniatura(f.id));
   }
 
@@ -1903,6 +1951,8 @@ const UiNegocio = (() => {
     DatosNegocio.guardarAjustes({
       avisarStockBajo: marcado('aStockBajo'),
       diasCotizacion: num('aDias'),
+      documentoHabitual: txt('aDocumento'),
+      exentoIva: marcado('aExento'),
     });
     avisar('Guardado.');
     dibujar();

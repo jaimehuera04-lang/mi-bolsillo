@@ -8,7 +8,7 @@ abre una sin querer. Eso es lo que hay acá.
 node herramientas/probar-seguridad.js
 ```
 
-Corre las 53 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
+Corre las 61 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
 
 ---
 
@@ -122,4 +122,7 @@ más que cualquier cosa del código.
    `Adjuntos.urlParaVer()`, que le declara al navegador un tipo que no se ejecuta. Un `blob:`
    abierto en una pestaña corre dentro de la app, y el tipo lo puso quien mandó el archivo.
 6. **La llave `service_role`, la privada de los avisos y `CRON_SECRETO` nunca entran al repositorio.**
-7. **Antes de publicar:** `node herramientas/probar-seguridad.js`.
+7. **El botón de asesoría no manda nada de la persona.** `src/ui/marca.js` solo acepta un enlace
+   `https://wa.me/...` sin nada agregado, y nunca un número a la vista: el repositorio es
+   público. El saludo que aparece escrito se configura en WhatsApp Business, no en la app.
+8. **Antes de publicar:** `node herramientas/probar-seguridad.js`.

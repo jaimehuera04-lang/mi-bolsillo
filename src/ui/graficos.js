@@ -32,7 +32,7 @@ const Graficos = (() => {
   function dona(contenedor, datos, opciones = {}) {
     const total = datos.reduce((a, d) => a + d.monto, 0);
     if (!total) {
-      contenedor.innerHTML = vacio(opciones.mensajeVacio || 'Sin gastos este mes 🎉');
+      contenedor.innerHTML = vacio(opciones.mensajeVacio || 'Sin gastos este mes');
       return;
     }
     datos = datos.map(d => ({

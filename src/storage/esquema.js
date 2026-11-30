@@ -10,7 +10,7 @@
 
 const Esquema = (() => {
 
-  const VERSION_ESQUEMA = 7;
+  const VERSION_ESQUEMA = 8;
 
   // La llave ya no lleva el número de versión: la versión vive DENTRO
   // del objeto. Poner "v1" en el nombre invita a crear otra llave en
@@ -228,6 +228,11 @@ const Esquema = (() => {
         folioCotizacion: 1,
         folioCompra: 1,
         diasCotizacion: 15,      // cuánto vale una cotización antes de vencer
+        // El IVA (esquema 8). El documento que viene marcado al vender y
+        // comprar, y si el negocio vende exento. La app NO emite boletas
+        // ni facturas: solo anota qué documento se usó. Ver core/iva.js.
+        documentoHabitual: 'boleta',
+        exentoIva: false,
         avisarStockBajo: true,
         catalogo: {
           whatsapp: '',
