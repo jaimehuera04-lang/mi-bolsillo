@@ -45,6 +45,8 @@ const UiNegocio = (() => {
     clienteVenta: null,
     empleadoVenta: null,
     descuentoVenta: 0,
+    // El documento de la venta en curso; null = el habitual del negocio.
+    documentoVenta: null,
     // Igual para la cotización que se está armando.
     carritoCotizacion: [],
     cotizacionEditando: null,
@@ -210,6 +212,15 @@ const UiNegocio = (() => {
            placeholder="${esc(pista)}" value="${esc(vista.buscar)}"
            autocomplete="off" autocorrect="off" spellcheck="false">`;
 
+  /* El documento de una venta o compra (IVA, esquema 8). Los nombres y
+     la lista salen de core/iva.js, que llega en el mismo grupo que este
+     archivo. Lo que no se reconoce se muestra como "Sin tipo anotado":
+     nunca se pinta el valor guardado tal cual. */
+  const opcionesDocumento = elegido => Iva.DOCUMENTOS
+    .map(d => `<option value="${d}" ${d === elegido ? 'selected' : ''}>${Iva.NOMBRES[d]}</option>`)
+    .join('');
+  const nombreDocumento = documento => Iva.NOMBRES[Iva.tipoDe(documento)];
+
   const vacio = (emoji, titulo, texto) => `
     <div class="vacio">
       <div style="font-size:38px">${Iconos.deEmoji(emoji)}</div>
@@ -298,7 +309,7 @@ const UiNegocio = (() => {
         <div class="info">
           <strong>N° ${v.folio}${cliente ? ` · ${esc(cliente)}` : ''}</strong>
           <span class="ayuda">
-            ${Fechas.fechaLegible(v.fecha)} · ${cuantos} ${cuantos === 1 ? 'producto' : 'productos'}
+            ${Fechas.fechaLegible(v.fecha)} · ${nombreDocumento(v.documento)} · ${cuantos} ${cuantos === 1 ? 'producto' : 'productos'}
             ${v.estado === 'anulada' ? ' · anulada' : (debe > 0 ? ` · debe ${dinero(debe)}` : '')}
           </span>
         </div>
@@ -339,7 +350,7 @@ const UiNegocio = (() => {
         <span class="emoji">${Iconos.ico((c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
         <div class="info">
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
-          <span class="ayuda">${Fechas.fechaLegible(c.fecha)}${prov ? ` · ${esc(prov)}` : ''}</span>
+          <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}</span>
         </div>
         <div class="monto"><strong class="rojo">${dinero(c.monto)}</strong></div>
       </li>`;
@@ -452,6 +463,7 @@ const UiNegocio = (() => {
     vista.clienteVenta = null;
     vista.empleadoVenta = null;
     vista.descuentoVenta = 0;
+    vista.documentoVenta = null;
     pintarVender();
     window.App.abrirHoja('telonNegocioVender');
   }
@@ -512,6 +524,13 @@ const UiNegocio = (() => {
             ${DatosNegocio.empleados().map(e =>
               `<option value="${e.id}" ${vista.empleadoVenta === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}
           </select>` : ''}
+
+        <!-- Solo anota qué papel se usó, para el resumen del contador.
+             La app NO emite la boleta ni la factura. -->
+        <label for="documentoVenta">¿Con qué documento?</label>
+        <select id="documentoVenta">
+          ${opcionesDocumento(vista.documentoVenta || DatosNegocio.ajustes().documentoHabitual)}
+        </select>
 
         <label for="medioPagoVenta">¿Cómo te pagaron?</label>
         <select id="medioPagoVenta">
@@ -623,6 +642,7 @@ const UiNegocio = (() => {
         lineas: vista.carrito,
         descuento: vista.descuentoVenta,
         medioPago: valorDe('medioPagoVenta') || 'efectivo',
+        documento: valorDe('documentoVenta'),
         estado,
         pagado,
       });
@@ -926,6 +946,17 @@ const UiNegocio = (() => {
           <option value="otro">📦 Otro</option>
         </select>
 
+        <!-- Para el resumen del contador. Solo la factura de compra da
+             crédito de IVA; la app no se conecta al SII. -->
+        <label for="cDocumento">¿Qué documento te dieron?</label>
+        <select id="cDocumento">${opcionesDocumento('factura')}</select>
+        <div id="zonaIvaCompra">
+          <label for="cIva">IVA que dice la factura (opcional)</label>
+          <input type="number" id="cIva" inputmode="numeric" min="0" step="1" placeholder="Lo calcula la app">
+          <p class="ayuda">Si lo dejas vacío, la app saca el 19% que viene dentro del monto.
+             Escríbelo solo si la factura dice otro número.</p>
+        </div>
+
         <hr class="separador">
         <p class="ayuda">Si compraste productos para vender, agrégalos acá y entran solos a la bodega
            (y actualizan lo que te cuestan hoy).</p>
@@ -1108,6 +1139,15 @@ const UiNegocio = (() => {
         <label for="aDias">Una cotización vale por</label>
         <input type="number" id="aDias" inputmode="numeric" min="1" max="365" value="${a.diasCotizacion}">
         <p class="ayuda">Días. Pasado ese plazo la app la marca como vencida sola.</p>
+
+        <label for="aDocumento">Al vender, viene marcado</label>
+        <select id="aDocumento">${opcionesDocumento(a.documentoHabitual)}</select>
+        <p class="ayuda">Lo puedes cambiar en cada venta. La app solo anota qué documento usaste:
+           no emite boletas ni facturas.</p>
+        <label class="interruptor">
+          <input type="checkbox" id="aExento" ${a.exentoIva ? 'checked' : ''}>
+          <span>Mi negocio vende exento de IVA</span>
+        </label>
         <button class="boton secundario" id="guardarAjustesNegocio">Guardar</button>
       </div>
 
@@ -1327,6 +1367,12 @@ const UiNegocio = (() => {
     }
     if (e.target.id === 'clienteVenta')   vista.clienteVenta = e.target.value || null;
     if (e.target.id === 'empleadoVenta')  vista.empleadoVenta = e.target.value || null;
+    if (e.target.id === 'documentoVenta') vista.documentoVenta = e.target.value || null;
+    // El IVA escrito solo tiene sentido en una factura de compra.
+    if (e.target.id === 'cDocumento') {
+      const zona = $$$('zonaIvaCompra');
+      if (zona) zona.hidden = e.target.value !== 'factura';
+    }
   }
 
   /** Redibuja la lista de la sección sin tocar el buscador. */
@@ -1463,6 +1509,8 @@ const UiNegocio = (() => {
       fecha: txt('cFecha'),
       proveedorId: txt('cProveedor') || null,
       categoria: txt('cCategoria'),
+      documento: txt('cDocumento'),
+      ivaFactura: txt('cIva'),
       lineas: leerLineas('lineasCompra'),
       // La factura que se leyó (o se adjuntó sin leer) queda colgada
       // del gasto, para poder mirarla después.
@@ -1903,6 +1951,8 @@ const UiNegocio = (() => {
     DatosNegocio.guardarAjustes({
       avisarStockBajo: marcado('aStockBajo'),
       diasCotizacion: num('aDias'),
+      documentoHabitual: txt('aDocumento'),
+      exentoIva: marcado('aExento'),
     });
     avisar('Guardado.');
     dibujar();
