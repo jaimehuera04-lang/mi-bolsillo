@@ -99,7 +99,7 @@
     // el botón + solo tiene sentido en las pantallas de plata
     $$$('botonAgregar').style.display = ['inicio', 'movimientos', 'negocio'].includes(nombre) ? '' : 'none';
     // En el negocio el + no anota un gasto tuyo: vende.
-    $$$('botonAgregar').textContent = nombre === 'negocio' ? '🏷️' : '+';
+    $$$('botonAgregar').innerHTML = nombre === 'negocio' ? Iconos.ico('etiqueta') : '+';
 
     dibujar();
 
@@ -402,12 +402,12 @@
       <button class="clip ${cuantos ? '' : 'vacio'}" data-adjuntos="${m.id}"
               aria-label="${cuantos
                 ? (cuantos === 1 ? 'Ver el respaldo' : `Ver los ${cuantos} respaldos`)
-                : 'Adjuntar un respaldo'}">📎</button>`;
+                : 'Adjuntar un respaldo'}">${Iconos.ico('clip')}</button>`;
 
     if (m.tipo === 'transferencia') {
       return `
         <li class="movimiento">
-          <span class="emoji">🔄</span>
+          <span class="emoji">${Iconos.ico('mover')}</span>
           <span class="info">
             <span class="nombre">${esc(m.nota || 'Movida entre cuentas')}</span>
             <span class="detalle">${esc(nombreCuenta(m.cuentaOrigen))} → ${esc(nombreCuenta(m.cuentaDestino))}</span>
@@ -442,7 +442,7 @@
     if (!movs.length) {
       $$$('listaMovimientos').innerHTML = `
         <div class="vacio">
-          <span class="emoji-grande">📝</span>
+          <span class="emoji-grande">${Iconos.ico('lista')}</span>
           <p><strong>Todavía no hay nada anotado</strong></p>
           <p class="ayuda">Toca el botón + de abajo a la derecha. Anotar un gasto toma cinco segundos
           y es lo único que necesitas hacer todos los días.</p>
@@ -488,7 +488,7 @@
     if (!metas.length) {
       $$$('listaMetas').innerHTML = `
         <div class="tarjeta vacio">
-          <span class="emoji-grande">🎯</span>
+          <span class="emoji-grande">${Iconos.ico('diana')}</span>
           <p><strong>Aun no tienes metas</strong></p>
           <p class="ayuda">Una buena primera meta es el fondo de emergencia: un mes de tus gastos
           básicos guardado para imprevistos.</p>
@@ -529,7 +529,7 @@
                 <span style="color:var(--texto-suave)">de ${esc(dinero(m.montoObjetivo))} · ${Math.round(pct)}%</span>
               </div>
               ${lista
-                ? '<p class="ayuda" style="color:var(--verde); font-weight:600">🎉 Meta cumplida. Disfrutalo, te lo ganaste.</p>'
+                ? '<p class="ayuda" style="color:var(--verde); font-weight:600">' + Iconos.ico('estrella') + ' Meta cumplida. Disfrútalo, te lo ganaste.</p>'
                 : `<p class="ayuda">Te faltan ${esc(dinero(falta))}.</p>${ritmo}`}
               <div class="acciones">
                 <button class="boton chico" data-abonar="${m.id}">+ Abonar</button>
@@ -653,7 +653,7 @@
       caja.innerHTML = `
         <h2>Avisos al celular</h2>
         <div class="aviso-sueldo" style="background:var(--verde-suave); color:var(--verde-oscuro)">
-          <span>🔔</span>
+          <span>${Iconos.ico('campana')}</span>
           <div>
             <strong>Encendidos</strong>
             <span>Te voy a avisar con meses de anticipación cuando venga un mes apretado,
@@ -683,7 +683,7 @@
           cuánto guardar. Es lo único que te mando.
         </p>
         <div class="aviso-sueldo alto" style="background:var(--fondo); color:var(--texto)">
-          <span>⚠️</span>
+          <span>${Iconos.ico('alerta')}</span>
           <div><strong>Todavía no se puede</strong><span>${esc(r.texto)}</span></div>
         </div>
         ${accion}`;
@@ -697,7 +697,7 @@
         cuánto guardar para llegar cubierto. <strong>Es lo único que te mando</strong>:
         nada de "no has anotado nada hoy".
       </p>
-      <button class="boton" id="botonEncenderAvisos">🔔 Encender los avisos</button>
+      <button class="boton" id="botonEncenderAvisos">${Iconos.ico('campana')} Encender los avisos</button>
       <p class="ayuda" style="margin-top:10px">
         El teléfono te va a preguntar si aceptas. Los avisos los manda tu propia nube.
       </p>`;
@@ -721,7 +721,7 @@
       <ul class="lista">
         ${lista.map(a => `
           <li class="movimiento">
-            <span class="emoji">🔔</span>
+            <span class="emoji">${Iconos.ico('campana')}</span>
             <div class="info">
               <strong>${esc(a.titulo)}</strong>
               <span class="ayuda">${esc(a.cuerpo)}</span>
@@ -817,7 +817,7 @@
 
     caja.innerHTML = `
       <div class="consejo" style="margin-top:14px">
-        <strong>💡 Con esto, estos gastos te tocan a ti</strong>
+        <strong>${Iconos.ico('ampolleta')} Con esto, estos gastos te tocan a ti</strong>
         ${propios.map(x => `<span class="ayuda" style="display:block">
           ${esc(x.emoji)} ${esc(x.nombre)} · ${esc(Fechas.NOMBRES_MES[x.mes])}</span>`).join('')}
         <button type="button" class="boton fantasma chico" data-sueldo="calendario-chileno">
@@ -852,7 +852,7 @@
             <span class="detalle">${esc(tipo.nombre)}</span>
           </span>
           <span class="saldo" style="color:${color}">${esc(texto)}</span>
-          <button class="boton fantasma chico" data-editar-cuenta="${c.id}" aria-label="Editar">✏️</button>
+          <button class="boton fantasma chico" data-editar-cuenta="${c.id}" aria-label="Editar">${Iconos.ico('lapiz')}</button>
         </div>`;
     }).join('');
 
@@ -893,7 +893,7 @@
       $$$('ayudaBorrarCuenta').textContent = usados
         ? `Esta cuenta tiene ${usados} ${usados === 1 ? 'movimiento' : 'movimientos'}. Archivarla la saca de los formularios sin borrar tu historial.`
         : 'Esta cuenta no tiene movimientos, así que se puede borrar sin perder nada.';
-      $$$('botonBorrarCuenta').textContent = usados ? '📦 Archivar cuenta' : '🗑️ Borrar cuenta';
+      $$$('botonBorrarCuenta').innerHTML = usados ? Iconos.ico('caja') + ' Archivar cuenta' : Iconos.ico('basura') + ' Borrar cuenta';
     }
 
     abrirHoja('telonCuenta');
@@ -1130,7 +1130,7 @@
     dibujarAdjuntosDelFormulario();
   }
 
-  const EMOJI_ARCHIVO = { imagen: '🖼️', pdf: '📄', hoja: '📊', texto: '📃', desconocido: '📎' };
+  const EMOJI_ARCHIVO = { imagen: Iconos.ico('imagen'), pdf: Iconos.ico('documento'), hoja: Iconos.ico('planilla'), texto: Iconos.ico('documento'), desconocido: Iconos.ico('clip') };
 
   function dibujarAdjuntosDelFormulario() {
     const caja = $$$('adjuntosDelFormulario');
@@ -1138,7 +1138,7 @@
 
     caja.innerHTML = vista.adjuntosPendientes.map(a => `
       <div class="tira-adjunto" data-adjunto="${esc(a.id)}">
-        <span class="miniatura" data-mini="${esc(a.id)}">${EMOJI_ARCHIVO[a.clase] || '📎'}</span>
+        <span class="miniatura" data-mini="${esc(a.id)}">${EMOJI_ARCHIVO[a.clase] || Iconos.ico('clip')}</span>
         <span class="info">
           <span class="nombre">${esc(a.nombre)}</span>
           <span class="detalle">${esc(Archivos.pesoLegible(a.tamano))}</span>
@@ -1262,7 +1262,7 @@
     // contenido; envolverlo otra vez dibujaba una caja dentro de otra.
     caja.hidden = false;
     caja.innerHTML = `
-      <strong>🔎 ${esc(que)}</strong>
+      <strong>${Iconos.ico('lupa')} ${esc(que)}</strong>
       <div class="barra" style="margin-top:8px">
         <span style="width:${Math.max(3, pct)}%; background:var(--verde)"></span>
       </div>`;
@@ -1531,7 +1531,7 @@
     visor.innerHTML = partes.join('') + `
       <button type="button" class="boton secundario" data-agregar-respaldo="${esc(mov.id)}"
               style="margin-top:16px">
-        📎 Agregar otro respaldo
+        ${Iconos.ico('clip')} Agregar otro respaldo
       </button>
       <button type="button" class="boton fantasma chico" data-quitar-respaldos="${esc(mov.id)}"
               style="margin-top:8px">

@@ -98,7 +98,7 @@ const UiSueldo = (() => {
 
         ${s.libre < 0 ? `
           <div class="aviso-sueldo alto">
-            <span>⚠️</span>
+            <span>${Iconos.ico('alerta')}</span>
             <div>
               <strong>Este mes no cierra</strong>
               <span>Te faltan ${dinero(Math.abs(s.libre))} para cubrir lo que ya comprometiste.</span>
@@ -114,13 +114,13 @@ const UiSueldo = (() => {
            Abajo a la derecha los cubría justo encima. -->
       <div class="fila-acciones-sueldo">
         <button class="boton-accion" data-sueldo="simulador">
-          <span class="icono">🧮</span><span>¿Y si lo pago<br>en cuotas?</span>
+          <span class="icono">${Iconos.ico('calculadora')}</span><span>¿Y si lo pago<br>en cuotas?</span>
         </button>
         <button class="boton-accion" data-sueldo="proyeccion">
-          <span class="icono">📅</span><span>Mis próximos<br>12 meses</span>
+          <span class="icono">${Iconos.ico('calendario')}</span><span>Mis próximos<br>12 meses</span>
         </button>
         <button class="boton-accion" data-sueldo="compromisos">
-          <span class="icono">🔗</span><span>Lo que ya<br>prometí</span>
+          <span class="icono">${Iconos.ico('enlace')}</span><span>Lo que ya<br>prometí</span>
         </button>
       </div>
 
@@ -128,7 +128,7 @@ const UiSueldo = (() => {
 
       ${liberacion ? `
         <div class="tarjeta liberacion" data-sueldo="liberacion">
-          <div class="liberacion-icono">🔓</div>
+          <div class="liberacion-icono">${Iconos.ico('candado-abierto')}</div>
           <div>
             <strong>Terminas de deber el ${fechaLarga(liberacion.fecha)}</strong>
             <span class="ayuda">
@@ -181,7 +181,7 @@ const UiSueldo = (() => {
     return `
       <div class="tarjeta aviso-anticipado" data-sueldo="marzo">
         <div class="aviso-cabecera">
-          <span class="icono">${m.libre < 0 ? '🔴' : '🟡'}</span>
+          <span class="icono">${Iconos.ico('punto', m.libre < 0 ? 'rojo' : 'amarillo')}</span>
           <div>
             <strong>${esc(Fechas.nombreMes(m.anio, m.mes))} viene apretado</strong>
             <span class="ayuda">
@@ -195,7 +195,7 @@ const UiSueldo = (() => {
         ${porQue ? `<p class="ayuda">${esc(porQue)}</p>` : ''}
         ${m.guardarPorMes > 0 ? `
           <div class="consejo">
-            <strong>💡 Qué puedes hacer desde hoy</strong>
+            <strong>${Iconos.ico('ampolleta')} Qué puedes hacer desde hoy</strong>
             Guardar <strong>${dinero(m.guardarPorMes)} al mes</strong> durante estos
             ${m.mesesDeAviso} ${m.mesesDeAviso === 1 ? 'mes' : 'meses'} y llegas cubierto.
           </div>` : ''}
@@ -259,7 +259,7 @@ const UiSueldo = (() => {
         <div class="tarjeta-titulo"><h3>Lo que esperas que entre</h3><strong class="verde">${dinero(s.ingreso)}</strong></div>
         ${d.ingresos.length ? `<ul class="lista">${d.ingresos.map(i => `
           <li class="movimiento">
-            <span class="emoji">💼</span>
+            <span class="emoji">${Iconos.ico('maletin')}</span>
             <div class="info"><strong>${esc(i.nombre)}</strong>
               <span class="ayuda">El ${Fechas.aFecha(i.fecha).getDate()}</span></div>
             <div class="monto verde">${dinero(i.monto)}</div>
@@ -320,12 +320,12 @@ const UiSueldo = (() => {
     return cabecera('Lo que ya prometí') + `
       <div class="tarjeta">
         <div class="tarjeta-titulo">
-          <h3>💼 Lo que espero recibir</h3>
+          <h3>${Iconos.ico('maletin')} Lo que espero recibir</h3>
           <button class="boton fantasma chico" data-sueldo="form-ingreso">+ Agregar</button>
         </div>
         ${ingresos.length ? `<ul class="lista">${ingresos.map(i => `
           <li class="movimiento" data-ingreso="${i.id}">
-            <span class="emoji">💼</span>
+            <span class="emoji">${Iconos.ico('maletin')}</span>
             <div class="info"><strong>${esc(i.nombre)}</strong>
               <span class="ayuda">Cada mes, el ${i.diaDelMes}${i.activo === false ? ' · pausado' : ''}</span></div>
             <div class="monto verde">${dinero(i.monto)}</div>
@@ -335,7 +335,7 @@ const UiSueldo = (() => {
 
       <div class="tarjeta">
         <div class="tarjeta-titulo">
-          <h3>🔁 Todos los meses</h3>
+          <h3>${Iconos.ico('repetir')} Todos los meses</h3>
           <button class="boton fantasma chico" data-sueldo="form-fijo">+ Agregar</button>
         </div>
         ${fijos.length ? `<ul class="lista">${fijos.map(c => `
@@ -353,12 +353,12 @@ const UiSueldo = (() => {
 
       <div class="tarjeta">
         <div class="tarjeta-titulo">
-          <h3>💳 Compras en cuotas</h3>
+          <h3>${Iconos.ico('tarjeta')} Compras en cuotas</h3>
           <button class="boton fantasma chico" data-sueldo="form-cuotas">+ Agregar</button>
         </div>
         ${compras.length ? `<ul class="lista">${compras.map(c => `
           <li class="movimiento" data-compra="${c.compraId}">
-            <span class="emoji">💳</span>
+            <span class="emoji">${Iconos.ico('tarjeta')}</span>
             <div class="info"><strong>${esc(c.nombre)}</strong>
               <span class="ayuda">
                 ${c.pagadas} de ${c.cuantas} pagadas · termina en ${MESES_CORTOS[Fechas.aFecha(c.ultima).getMonth()]} ${Fechas.aFecha(c.ultima).getFullYear()}
@@ -380,12 +380,12 @@ const UiSueldo = (() => {
 
       <div class="tarjeta">
         <div class="tarjeta-titulo">
-          <h3>📅 Los que vienen una vez al año</h3>
+          <h3>${Iconos.ico('calendario')} Los que vienen una vez al año</h3>
           <button class="boton fantasma chico" data-sueldo="form-estacional">+ Agregar</button>
         </div>
         ${estacionales.length ? `<ul class="lista">${estacionales.map(e => `
           <li class="movimiento" data-estacional="${e.id}">
-            <span class="emoji">${esc(e.emoji || '📅')}</span>
+            <span class="emoji">${Iconos.deEmoji(e.emoji || '📅')}</span>
             <div class="info"><strong>${esc(e.nombre)}</strong>
               <span class="ayuda">Cada ${Fechas.NOMBRES_MES[e.mes]}, el ${e.dia}</span></div>
             <div class="monto">${dinero(e.monto)}</div>
@@ -418,14 +418,14 @@ const UiSueldo = (() => {
 
       ${enRojo.length ? `
         <div class="aviso-sueldo alto" style="margin-bottom:12px">
-          <span>⚠️</span>
+          <span>${Iconos.ico('alerta')}</span>
           <div>
             <strong>${enRojo.length} ${enRojo.length === 1 ? 'mes no cierra' : 'meses no cierran'}</strong>
             <span>${enRojo.map(m => Fechas.NOMBRES_MES[m.mes]).join(', ')}</span>
           </div>
         </div>` : `
         <div class="consejo" style="margin-bottom:12px">
-          <strong>✅ Los doce meses cierran</strong>
+          <strong>${Iconos.ico('check', 'verde')} Los doce meses cierran</strong>
           El más apretado es ${Fechas.nombreMes(apretado.anio, apretado.mes)}, con
           ${dinero(apretado.libre)} libres.
         </div>`}
@@ -434,7 +434,7 @@ const UiSueldo = (() => {
         ${meses.map(m => `
           <li class="movimiento mes-proyectado ${m.libre < 0 ? 'en-rojo' : ''}"
               data-ver-mes="${m.anio}-${m.mes}">
-            <span class="emoji">${m.libre < 0 ? '🔴' : (m.clave === apretado.clave ? '🟡' : '🟢')}</span>
+            <span class="emoji">${Iconos.ico('punto', m.libre < 0 ? 'rojo' : (m.clave === apretado.clave ? 'amarillo' : 'verde'))}</span>
             <div class="info">
               <strong>${esc(Fechas.nombreMes(m.anio, m.mes))}</strong>
               <span class="ayuda">
@@ -584,7 +584,7 @@ const UiSueldo = (() => {
     return `
       <div class="tarjeta ${r.alcanza ? 'cabe' : 'no-cabe'}">
         <div class="veredicto">
-          <span class="icono">${r.alcanza ? '✅' : (r.metesMesesEnRojo > 0 ? '🔴' : '🟡')}</span>
+          <span class="icono">${r.alcanza ? Iconos.ico('check', 'verde') : Iconos.ico('punto', r.metesMesesEnRojo > 0 ? 'rojo' : 'amarillo')}</span>
           <div>
             <strong>${veredicto(r)}</strong>
             <span class="ayuda">${explicacion(r)}</span>
@@ -609,7 +609,7 @@ const UiSueldo = (() => {
             if (cambio === 0 && m.libre >= 0) return '';
             return `
               <li class="movimiento ${m.libre < 0 ? 'en-rojo' : ''}">
-                <span class="emoji">${m.libre < 0 ? '🔴' : '·'}</span>
+                <span class="emoji">${m.libre < 0 ? Iconos.ico('punto', 'rojo') : '·'}</span>
                 <div class="info">
                   <strong>${esc(Fechas.nombreMes(m.anio, m.mes))}</strong>
                   <span class="ayuda">${cambio > 0 ? `Te quedaban ${dinero(a.libre)}` : 'Sin cambios'}</span>
@@ -690,7 +690,7 @@ const UiSueldo = (() => {
       ${avisos.length ? avisos.map(m => `
         <div class="tarjeta">
           <div class="aviso-cabecera">
-            <span class="icono">${m.libre < 0 ? '🔴' : '🟡'}</span>
+            <span class="icono">${Iconos.ico('punto', m.libre < 0 ? 'rojo' : 'amarillo')}</span>
             <div>
               <strong>${esc(Fechas.nombreMes(m.anio, m.mes))}</strong>
               <span class="ayuda">
@@ -704,14 +704,14 @@ const UiSueldo = (() => {
             <ul class="lista">
               ${m.detalle.estacionales.map(e => `
                 <li class="movimiento">
-                  <span class="emoji">${esc(e.emoji || '📅')}</span>
+                  <span class="emoji">${Iconos.deEmoji(e.emoji || '📅')}</span>
                   <div class="info"><strong>${esc(e.nombre)}</strong></div>
                   <div class="monto">${dinero(e.montoDelMes)}</div>
                 </li>`).join('')}
             </ul>` : ''}
           ${m.guardarPorMes > 0 ? `
             <div class="consejo">
-              <strong>💡 Desde hoy</strong>
+              <strong>${Iconos.ico('ampolleta')} Desde hoy</strong>
               Guarda <strong>${dinero(m.guardarPorMes)} cada mes</strong> durante estos
               ${m.mesesDeAviso} ${m.mesesDeAviso === 1 ? 'mes' : 'meses'} y llegas cubierto.
               <button class="boton fantasma chico" data-sueldo="meta-para-mes"
@@ -721,7 +721,7 @@ const UiSueldo = (() => {
             </div>` : ''}
         </div>`).join('') : `
         <div class="vacio">
-          <div style="font-size:38px">🟢</div>
+          <div style="font-size:38px">${Iconos.ico('check', 'verde')}</div>
           <strong>No veo meses complicados por delante</strong>
           <p>Con lo que tienes anotado, los próximos doce meses cierran parejo.</p>
         </div>`}`;
@@ -736,7 +736,7 @@ const UiSueldo = (() => {
     if (!l) {
       return cabecera('Fecha de liberación') + `
         <div class="vacio">
-          <div style="font-size:38px">🔓</div>
+          <div style="font-size:38px">${Iconos.ico('candado-abierto')}</div>
           <strong>No debes nada en cuotas</strong>
           <p>Cuando tengas una compra en cuotas anotada, acá vas a ver el día exacto
              en que terminas de pagarla.</p>
