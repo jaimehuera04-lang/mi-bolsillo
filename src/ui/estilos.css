@@ -163,6 +163,25 @@ html, body {
    de la bienvenida aparecían desde el principio. */
 [hidden] { display: none !important; }
 
+/* ---------- Los íconos propios (iconos/iconos.svg) ----------
+   Miden lo mismo que la letra que los rodea (1.15em), así que un
+   ícono dentro de un rótulo chico sale chico y dentro de un .icono
+   de 21px sale de 21px, sin tocar nada más. Toman el color del
+   texto: por eso los dibujos no traen color propio. */
+.ico {
+  width: 1.15em; height: 1.15em;
+  vertical-align: -.2em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ico.grande { width: 1.6em; height: 1.6em; vertical-align: middle; }
+/* Para cuando el ícono va antes del texto de un botón o un rótulo. */
+.con-ico { display: inline-flex; align-items: center; gap: .45em; }
+
 /* La letra de la marca, Nunito, vive en /fuentes y no en Google Fonts:
    así no sale ni una petición a otro dominio y abre sin internet.
    Es un archivo "variable": uno solo sirve para todos los gruesos.
