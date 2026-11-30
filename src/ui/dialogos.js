@@ -35,7 +35,7 @@ const Dialogos = (() => {
    * Dibuja una ventana y devuelve una promesa que se resuelve
    * cuando el usuario elige. Es la base de las dos de abajo.
    */
-  function abrir({ titulo, texto, campo, aceptar, cancelar, peligro }) {
+  function abrir({ titulo, texto, campo, aceptar, cancelar, peligro, alAceptar }) {
     return new Promise(resolver => {
       const telon = document.createElement('div');
       telon.className = 'telon-dialogo';
@@ -84,6 +84,13 @@ const Dialogos = (() => {
       }
 
       function aceptado() {
+        // `alAceptar` corre DENTRO del toque, antes de cerrar. Safari en el
+        // iPhone solo abre el menú de compartir (y deja bajar archivos) si
+        // se pide en el mismo instante del toque: un momento después, ya
+        // no cuenta como toque y lo rechaza en silencio.
+        if (!campo && typeof alAceptar === 'function') {
+          try { alAceptar(); } catch (e) { /* lo maneja quien lo pasó */ }
+        }
         if (!campo) return cerrar(true);
         // Un texto vacío no cierra: es el motivo que va a leer el contador.
         if (campo.tipo === 'texto') {
@@ -122,8 +129,8 @@ const Dialogos = (() => {
 
   return {
     /** Pregunta de si o no. Devuelve true o false. */
-    confirmar: ({ titulo, texto = '', aceptar = 'Sí', cancelar = 'Cancelar', peligro = false }) =>
-      abrir({ titulo, texto, aceptar, cancelar, peligro }),
+    confirmar: ({ titulo, texto = '', aceptar = 'Sí', cancelar = 'Cancelar', peligro = false, alAceptar = null }) =>
+      abrir({ titulo, texto, aceptar, cancelar, peligro, alAceptar }),
 
     /** Aviso de una sola salida. Devuelve true cuando cierran. */
     avisar: ({ titulo, texto = '', aceptar = 'Entendido' }) =>

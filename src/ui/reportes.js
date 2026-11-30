@@ -621,6 +621,27 @@ const UiReportes = (() => {
     };
   }
 
+  /**
+   * Abre el menú de compartir con el paquete. TIENE que llamarse dentro
+   * del toque (ver alAceptar en dialogos.js). Devuelve una promesa con
+   * 'mandado', 'cancelado' (cerró el menú sin elegir), 'bajado' (no hay
+   * menú de compartir, como en un computador: se bajó en el mismo toque)
+   * o 'fallo' (el teléfono no dejó compartirlo).
+   */
+  function mandarAhora(archivo, paquete, titulo) {
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [archivo] })) {
+      try {
+        return navigator.share({ files: [archivo], title: titulo })
+          .then(() => 'mandado', e => (e && e.name === 'AbortError' ? 'cancelado' : 'fallo'));
+      } catch (e) {
+        return Promise.resolve('fallo');
+      }
+    }
+    if (navigator.share) return Promise.resolve('fallo');   // hay menú, pero no acepta este archivo
+    descargar(paquete.blob, paquete.nombre);
+    return Promise.resolve('bajado');
+  }
+
   /** El mes queda marcado como enviado, con su huella (G4). */
   function anotarEnvio(envio) {
     if (!envio) return;
@@ -655,6 +676,8 @@ const UiReportes = (() => {
         return;
       }
       const mb = paquete.blob.size / (1024 * 1024);
+      const archivo = new File([paquete.blob], paquete.nombre, { type: 'application/zip' });
+      let intento = null;
       // Regla 12: los respaldos salen solo si la persona lo decide, y
       // sabiendo qué va adentro.
       const seguro = await Dialogos.confirmar({
@@ -674,23 +697,30 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
              + (mb > 20 ? '\n\nEs un paquete grande: por WhatsApp llega igual, pero por correo puede que no.' : '')
              + '\n\nLas fotos salen de tu teléfono solo con este envío.',
         aceptar: 'Mandar', cancelar: 'Todavía no',
+        // El menú de compartir se pide DENTRO del toque de "Mandar". En el
+        // iPhone, si se pide un instante después (al cerrar la ventana),
+        // Safari lo rechaza en silencio y el archivo quedaba "bajado" a
+        // escondidas, visible recién al salir de la app.
+        alAceptar: () => { intento = mandarAhora(archivo, paquete, titulo); },
       });
-      if (!seguro) return;
-      const archivo = new File([paquete.blob], paquete.nombre, { type: 'application/zip' });
-      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
-        try {
-          await navigator.share({ files: [archivo], title: titulo });
-          anotarEnvio(envio);
-          return;
-        } catch (e) {
-          // Si cerró el menú sin elegir, no pasa nada y no se baja nada.
-          if (e && e.name === 'AbortError') return;
-        }
+      if (!seguro || !intento) return;
+      const resultado = await intento;
+      if (resultado === 'mandado' || resultado === 'bajado') {
+        anotarEnvio(envio);
+        if (resultado === 'bajado') window.App.avisar('Paquete bajado. Mándaselo a tu contador por WhatsApp o por correo.');
+        return;
       }
-      // Un computador, o un navegador sin ese menú: se baja el archivo.
-      descargar(paquete.blob, paquete.nombre);
-      anotarEnvio(envio);
-      window.App.avisar('Paquete bajado. Mándaselo a tu contador por WhatsApp o por correo.');
+      if (resultado === 'cancelado') return;
+      // El teléfono no dejó compartirlo. Se ofrece guardarlo con OTRO toque
+      // (bajar un archivo también tiene que salir de un toque en el iPhone).
+      const guardar = await Dialogos.confirmar({
+        titulo: 'No se pudo abrir el menú de compartir',
+        texto: 'Tu teléfono no dejó compartir el paquete desde acá. Puedes guardarlo y '
+             + 'mandárselo a tu contador desde WhatsApp o desde Archivos.',
+        aceptar: 'Guardar el paquete', cancelar: 'Ahora no',
+        alAceptar: () => descargar(paquete.blob, paquete.nombre),
+      });
+      if (guardar) anotarEnvio(envio);
       return;
     }
 
