@@ -385,6 +385,20 @@ input.con-error:focus { outline-color: var(--rojo); }
 .cifra.gasto { background: var(--rojo-suave); }
 .cifra .rotulo { font-size: 12px; color: var(--texto-suave); display: flex; align-items: center; gap: 5px; }
 .cifra .valor { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+/* "Te queda este mes" en Inicio: lo que ya pasó. Va con letra más chica
+   y en una sola fila con su rótulo, para que no compita con el sueldo
+   libre, que es la cifra de la app. El verde y el rojo se quedan:
+   siguen diciendo si el mes va a favor o en contra. */
+.tarjeta-mes .resumen-saldo {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; text-align: left; padding: 0;
+}
+.tarjeta-mes .resumen-saldo .etiqueta { font-size: 14px; font-weight: 700; color: var(--texto); }
+.tarjeta-mes .resumen-saldo .monto { font-size: 22px; margin: 0; white-space: nowrap; }
+.tarjeta-mes .par-cifras { margin-top: 10px; gap: 8px; }
+.tarjeta-mes .cifra { padding: 9px 11px; }
+.tarjeta-mes .cifra .valor { font-size: 16px; }
 .cifra.ingreso .valor { color: var(--verde-oscuro); }
 .cifra.gasto .valor { color: var(--rojo); }
 
