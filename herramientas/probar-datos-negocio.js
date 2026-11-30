@@ -436,6 +436,18 @@ DatosNegocio.adjuntar('compra', gastoSinPapel.id, []);
 revisar('Adjuntar nada no anota nada', DatosNegocio.bitacora().length, antesVacio);
 revisarQueSeQueje('Adjuntar a algo que no existe se rechaza',
   () => DatosNegocio.adjuntar('compra', 'no-existe', [{ id: 'adj-3', nombre: 'x' }]));
+console.log('\nEl envío del mes al contador');
+const H = 'a'.repeat(64);
+const e1 = DatosNegocio.registrarEnvio({ periodo: '2026-11', huella: H, ventas: 3, compras: 2 });
+revisar('Queda con su mes, su huella y su número', [e1.periodo, e1.huella, e1.numero], ['2026-11', H, 1]);
+const e2 = DatosNegocio.registrarEnvio({ periodo: '2026-11', huella: 'b'.repeat(64), ventas: 3, compras: 2 });
+revisar('Mandar la corrección es el envío 2, sin borrar el 1', [e2.numero, DatosNegocio.envios().length], [2, 2]);
+revisarQueSeQueje('Una huella que no es SHA-256 se rechaza',
+  () => DatosNegocio.registrarEnvio({ periodo: '2026-11', huella: 'abc' }));
+revisarQueSeQueje('Un mes que no se entiende se rechaza',
+  () => DatosNegocio.registrarEnvio({ periodo: 'noviembre', huella: H }));
+const copiaEnvios = DatosNegocio.envios(); copiaEnvios.length = 0;
+revisar('Vaciar la copia no borra los envíos', DatosNegocio.envios().length, 2);
 revisar('Los respaldos de un gasto cuentan como vivos (no los barre el arranque)',
   Datos.idsDeAdjuntosVivos().has('adj-1'), true);
 

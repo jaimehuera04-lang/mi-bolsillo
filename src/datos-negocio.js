@@ -722,6 +722,30 @@ const DatosNegocio = (() => {
     return x;
   }
 
+  /* ---------------- El cierre de mes (G4) ----------------
+     Cada vez que se le manda un mes al contador queda un envío con su
+     huella (core/cierre.js la calcula; acá solo se guarda). La lista
+     solo crece: mandar la corrección de un mes es un envío más.      */
+
+  function registrarEnvio({ periodo, huella, ventas, compras }) {
+    if (!/^\d{4}-\d{2}$/.test(String(periodo))) throw new Error('El mes del envío no se entiende.');
+    if (!/^[0-9a-f]{64}$/.test(String(huella))) throw new Error('La huella del envío no se entiende.');
+    const n = neg();
+    if (!Array.isArray(n.envios)) n.envios = [];
+    const envio = {
+      id: Esquema.nuevoId(),
+      periodo: String(periodo),
+      momento: new Date().toISOString(),
+      huella: String(huella),
+      numero: n.envios.filter(e => e.periodo === periodo).length + 1,
+      ventas: entero(ventas),
+      compras: entero(compras),
+    };
+    n.envios = [...n.envios, envio];
+    guardar();
+    return envio;
+  }
+
   /**
    * Corrige el documento de una venta o compra ya anotada. Sirve sobre
    * todo para las de antes del esquema 8, que quedaron "sin tipo
@@ -993,6 +1017,8 @@ const DatosNegocio = (() => {
     compraPorId, registrarCompra, anularCompra, comprasDelMes,
     // el documento de cada venta y compra (IVA, esquema 8)
     DOCUMENTOS, cambiarDocumento, adjuntar,
+    // el cierre de mes (G4): se registra y se lee; no se edita
+    registrarEnvio, envios: () => [...(neg().envios || [])],
 
     // cotizaciones
     cotizaciones: () => neg().cotizaciones,
