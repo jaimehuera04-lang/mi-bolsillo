@@ -140,6 +140,7 @@ const DatosNegocio = (() => {
       a.documentoHabitual = datos.documentoHabitual;
     }
     if (datos.exentoIva !== undefined) a.exentoIva = Boolean(datos.exentoIva);
+    if (datos.diaF29 !== undefined) a.diaF29 = Number(datos.diaF29) === 12 ? 12 : 20;
     if (datos.catalogo) {
       if (datos.catalogo.whatsapp !== undefined) a.catalogo.whatsapp = texto(datos.catalogo.whatsapp);
       if (datos.catalogo.mostrarPrecios !== undefined) a.catalogo.mostrarPrecios = Boolean(datos.catalogo.mostrarPrecios);
@@ -717,9 +718,61 @@ const DatosNegocio = (() => {
         archivos: nuevas.map(f => String(f.nombre || 'archivo').slice(0, 80)),
       },
     });
+    cerrarPendientesDe(x.id);   // G5: llegó el papel que pedía el contador
     guardar();
     if (typeof Adjuntos !== 'undefined') nuevas.forEach(f => Adjuntos.asignarMovimiento(f.id, x.id));
     return x;
+  }
+
+  /* ---------------- Los pendientes del contador (G5) ----------------
+     Lo que pidió el contador, anotado por el emprendedor (el contador no
+     entra a la app). Si va amarrado a una venta o gasto, se cierra solo
+     cuando ese registro recibe su papel (ver adjuntar). No se borran:
+     quedan resueltos, con su fecha.                                   */
+
+  function anotarPendiente({ texto: que, cual, registroId }) {
+    const t = texto(que).slice(0, 200);
+    if (!t) throw new Error('¿Qué te pidió tu contador? Escríbelo en una línea.');
+    let amarre = null;
+    if (registroId) {
+      if (cual !== 'venta' && cual !== 'compra') throw new Error('Ese pendiente no se entiende.');
+      const x = cual === 'venta' ? ventaPorId(registroId) : compraPorId(registroId);
+      if (!x) throw new Error('Ese registro ya no está.');
+      amarre = { cual, registroId: x.id };
+    }
+    const n = neg();
+    if (!Array.isArray(n.pendientes)) n.pendientes = [];
+    const p = {
+      id: Esquema.nuevoId(),
+      texto: t,
+      ...(amarre || {}),
+      estado: 'abierto',
+      creado: Fechas.hoyISO(),
+      resuelto: null,
+      comoSeResolvio: null,
+    };
+    n.pendientes = [...n.pendientes, p];
+    guardar();
+    return p;
+  }
+
+  /** Marca un pendiente como resuelto. `como`: 'a mano' o 'se adjuntó el papel'. */
+  function resolverPendiente(id, como) {
+    const p = (neg().pendientes || []).find(x => x.id === id);
+    if (!p) throw new Error('Ese pendiente ya no está.');
+    if (p.estado === 'resuelto') return p;
+    p.estado = 'resuelto';
+    p.resuelto = Fechas.hoyISO();
+    p.comoSeResolvio = como === 'papel' ? 'papel' : 'a mano';
+    guardar();
+    return p;
+  }
+
+  /** Los pendientes abiertos amarrados a ese registro se cierran: llegó el papel. */
+  function cerrarPendientesDe(registroId) {
+    (neg().pendientes || [])
+      .filter(p => p.estado === 'abierto' && p.registroId === registroId)
+      .forEach(p => { p.estado = 'resuelto'; p.resuelto = Fechas.hoyISO(); p.comoSeResolvio = 'papel'; });
   }
 
   /* ---------------- El cierre de mes (G4) ----------------
@@ -1019,6 +1072,8 @@ const DatosNegocio = (() => {
     DOCUMENTOS, cambiarDocumento, adjuntar,
     // el cierre de mes (G4): se registra y se lee; no se edita
     registrarEnvio, envios: () => [...(neg().envios || [])],
+    // los pendientes del contador (G5)
+    anotarPendiente, resolverPendiente, pendientes: () => [...(neg().pendientes || [])],
 
     // cotizaciones
     cotizaciones: () => neg().cotizaciones,

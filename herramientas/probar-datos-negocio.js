@@ -448,6 +448,26 @@ revisarQueSeQueje('Un mes que no se entiende se rechaza',
   () => DatosNegocio.registrarEnvio({ periodo: 'noviembre', huella: H }));
 const copiaEnvios = DatosNegocio.envios(); copiaEnvios.length = 0;
 revisar('Vaciar la copia no borra los envíos', DatosNegocio.envios().length, 2);
+console.log('\nLos pendientes del contador');
+const gastoPedido = DatosNegocio.registrarCompra({ descripcion: 'Luz', documento: 'factura', monto: 45000 });
+const p1 = DatosNegocio.anotarPendiente({ texto: 'Me falta la factura de la luz', cual: 'compra', registroId: gastoPedido.id });
+const p2 = DatosNegocio.anotarPendiente({ texto: 'Mandar la cartola de noviembre' });
+revisar('Un pendiente nace abierto', [p1.estado, p2.estado], ['abierto', 'abierto']);
+revisarQueSeQueje('Sin texto no hay pendiente', () => DatosNegocio.anotarPendiente({ texto: '  ' }));
+revisarQueSeQueje('Amarrado a algo que no existe se rechaza',
+  () => DatosNegocio.anotarPendiente({ texto: 'x', cual: 'compra', registroId: 'no-existe' }));
+DatosNegocio.adjuntar('compra', gastoPedido.id, [{ id: 'adj-luz', nombre: 'luz.pdf', tipo: 'application/pdf' }]);
+const p1d = DatosNegocio.pendientes().find(p => p.id === p1.id);
+revisar('Al adjuntar el papel, el pendiente amarrado se cierra solo', [p1d.estado, p1d.comoSeResolvio], ['resuelto', 'papel']);
+revisar('El que no está amarrado sigue abierto', DatosNegocio.pendientes().find(p => p.id === p2.id).estado, 'abierto');
+DatosNegocio.resolverPendiente(p2.id);
+revisar('Y se cierra a mano', DatosNegocio.pendientes().find(p => p.id === p2.id).comoSeResolvio, 'a mano');
+revisar('Los resueltos no se borran', DatosNegocio.pendientes().length >= 2, true);
+DatosNegocio.guardarAjustes({ diaF29: 12 });
+revisar('El día del F29 se puede cambiar a 12', DatosNegocio.ajustes().diaF29, 12);
+DatosNegocio.guardarAjustes({ diaF29: 7 });
+revisar('Un día que no es 12 vuelve a 20', DatosNegocio.ajustes().diaF29, 20);
+
 revisar('Los respaldos de un gasto cuentan como vivos (no los barre el arranque)',
   Datos.idsDeAdjuntosVivos().has('adj-1'), true);
 
