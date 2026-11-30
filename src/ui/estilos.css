@@ -255,7 +255,7 @@ p  { margin: 0 0 10px; }
 }
 
 .bienvenida-marca { text-align: center; margin-bottom: 20px; }
-.bienvenida-emoji { font-size: 46px; display: block; line-height: 1; margin-bottom: 8px; }
+.bienvenida-emoji { font-size: 46px; display: block; line-height: 1; margin-bottom: 8px; color: var(--marca); }
 .bienvenida-marca h1 { font-size: 26px; margin: 0 0 6px; }
 .bienvenida-bajada { font-size: 14.5px; color: var(--texto-suave); margin: 0; }
 

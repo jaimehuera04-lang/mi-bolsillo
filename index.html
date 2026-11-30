@@ -91,7 +91,7 @@
 
   <!-- Pantalla de arranque. La saca app.js cuando termina de cargar. -->
   <div id="arranque">
-    <span class="simbolo">💚</span>
+    <span class="simbolo"><svg width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#bolsillo"></use></svg></span>
     <span class="nombre">Mi Bolsillo</span>
   </div>
 
@@ -102,7 +102,7 @@
   <div class="bienvenida" id="bienvenida" hidden>
     <div class="bienvenida-caja">
       <div class="bienvenida-marca">
-        <span class="bienvenida-emoji">💚</span>
+        <span class="bienvenida-emoji"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#bolsillo"></use></svg></span>
         <h1>Mi Bolsillo</h1>
         <p class="bienvenida-bajada">
           Ordena tus gastos, mira en qué se te va la plata y aprende a ahorrar.
@@ -144,7 +144,7 @@
       <!-- Nota de privacidad cuando NO hay nube: todo vive en el teléfono -->
       <div class="bienvenida-nota" id="notaSoloTelefono">
         <p>
-          <strong>🔒 Se guarda solo en este teléfono.</strong>
+          <strong><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#candado"></use></svg> Se guarda solo en este teléfono.</strong>
           No hay contraseña ni servidor: tu correo y tus datos no salen de aquí,
           nadie más los ve y no viajan a internet.
         </p>
@@ -158,7 +158,7 @@
       <!-- Nota de privacidad cuando SÍ hay nube -->
       <div class="bienvenida-nota" id="notaConNube" hidden>
         <p>
-          <strong>☁️ Tus datos te siguen.</strong>
+          <strong><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#nube"></use></svg> Tus datos te siguen.</strong>
           Se guardan en este teléfono y también en tu propia nube. Si cambias de
           celular, entras con tu correo y está todo. No hay contraseña que recordar:
           te mandamos un código de 6 números cada vez.
@@ -197,7 +197,7 @@
           <!-- El análisis del mes vive acá, junto al mes al que pertenece -->
           <button id="botonAnalisisMes" class="analisis"
                   aria-label="Descargar el análisis de este mes"
-                  title="Descargar el análisis de este mes en Excel">📊</button>
+                  title="Descargar el análisis de este mes en Excel"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#planilla"></use></svg></button>
         </div>
       </div>
     </div>
@@ -210,7 +210,7 @@
   <main class="pantalla activa" id="pantalla-inicio">
 
     <div class="aviso-instalar" id="avisoInstalar">
-      <span style="font-size:22px">📲</span>
+      <span style="font-size:22px"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#instalar"></use></svg></span>
       <div style="flex:1">
         <strong>Instálala en tu celular</strong>
         <div class="ayuda">Se abre como una app normal y funciona sin internet.</div>
@@ -234,17 +234,17 @@
       </div>
       <div class="par-cifras">
         <div class="cifra ingreso">
-          <div class="rotulo">⬆️ Entró</div>
+          <div class="rotulo"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#sube"></use></svg> Entró</div>
           <div class="valor" id="totalIngresos">$0</div>
         </div>
         <div class="cifra gasto">
-          <div class="rotulo">⬇️ Salió</div>
+          <div class="rotulo"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#baja"></use></svg> Salió</div>
           <div class="valor" id="totalGastos">$0</div>
         </div>
       </div>
       <div class="par-cifras" style="margin-top:12px">
         <div class="cifra" style="grid-column:1 / -1">
-          <div class="rotulo">💰 Lo que tienes hoy en total</div>
+          <div class="rotulo"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#billetes"></use></svg> Lo que tienes hoy en total</div>
           <div class="valor" id="patrimonioInicio">$0</div>
           <p class="ayuda" id="detallePatrimonio" style="margin:4px 0 0"></p>
         </div>
@@ -252,7 +252,7 @@
       <div style="margin-top:14px">
         <div class="linea-progreso" style="margin-bottom:0">
           <div class="encabezado">
-            <span class="nombre">🐷 Tasa de ahorro</span>
+            <span class="nombre"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#alcancia"></use></svg> Tasa de ahorro</span>
             <span class="cifras" id="textoTasaAhorro">0%</span>
           </div>
           <div class="barra"><span id="barraTasaAhorro" style="width:0%; background:var(--verde)"></span></div>
@@ -309,7 +309,7 @@
 
     <!-- Píldora educativa -->
     <div class="consejo" style="margin-bottom:14px">
-      <strong>💡 Para tener en cuenta</strong>
+      <strong><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#ampolleta"></use></svg> Para tener en cuenta</strong>
       <span id="pildoraDia"></span>
     </div>
   </main>
@@ -327,7 +327,7 @@
         </select>
       </div>
       <button type="button" class="boton secundario" id="botonCartola" style="margin-bottom:14px">
-        📄 Leer una cartola del banco
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#documento"></use></svg> Leer una cartola del banco
       </button>
       <!-- Solo extensiones que el iPhone reconoce sin dudar; una rara de
            más y el selector deja de ofrecer la mitad de las opciones. -->
@@ -343,7 +343,7 @@
   <!-- ================= 3. METAS ================= -->
   <main class="pantalla" id="pantalla-metas">
     <div class="consejo" style="margin-bottom:14px">
-      <strong>🎯 Por qué sirven las metas</strong>
+      <strong><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#diana"></use></svg> Por qué sirven las metas</strong>
       Ahorrar "por si acaso" cuesta. Ahorrar para algo con nombre y fecha cuesta mucho menos:
       tu cabeza deja de ver la plata guardada como algo que te falta y empieza a verla como algo que avanza.
     </div>
@@ -363,7 +363,7 @@
     <div id="listaTecnicas"></div>
 
     <div class="tarjeta" style="margin-top:6px">
-      <h3>🧮 Calculadora: ¿cuánto junto?</h3>
+      <h3><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#calculadora"></use></svg> Calculadora: ¿cuánto junto?</h3>
       <p class="ayuda">Mira lo que pasa si guardas un monto fijo cada mes.</p>
       <label for="calcMonto">Guardo cada mes</label>
       <input type="number" id="calcMonto" value="50000" min="0" step="1" inputmode="numeric">
@@ -396,7 +396,7 @@
       <!-- La foto. Sin "accept" a propósito: en iPhone poner extensiones
            esconde la Fototeca y parece que la app no dejara subir la foto. -->
       <div class="perfil-foto">
-        <button type="button" class="avatar grande" id="avatarAjustes" aria-label="Cambiar mi foto">🙂</button>
+        <button type="button" class="avatar grande" id="avatarAjustes" aria-label="Cambiar mi foto"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#persona"></use></svg></button>
         <div class="perfil-foto-texto">
           <button type="button" class="boton secundario chico" id="botonPonerFoto">Cambiar la foto</button>
           <button type="button" class="boton fantasma chico" id="botonQuitarFoto" hidden>Quitarla</button>
@@ -441,17 +441,17 @@
 
       <label class="interruptor">
         <input type="checkbox" id="perfilAuto">
-        <span>🚗 Tengo auto</span>
+        <span><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#auto"></use></svg> Tengo auto</span>
       </label>
       <p class="ayuda">Permiso de circulación, revisión técnica y seguro.</p>
 
       <label class="interruptor">
         <input type="checkbox" id="perfilCasa">
-        <span>🏠 La casa donde vivo es propia</span>
+        <span><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#casa"></use></svg> La casa donde vivo es propia</span>
       </label>
       <p class="ayuda">Contribuciones, cuatro veces al año.</p>
 
-      <label for="perfilHijos">🎒 Hijos en el colegio</label>
+      <label for="perfilHijos"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#mochila"></use></svg> Hijos en el colegio</label>
       <input type="number" id="perfilHijos" min="0" max="12" step="1" value="0" inputmode="numeric">
       <p class="ayuda">Matrícula, útiles y uniformes. Marzo es el mes más caro del año.</p>
 
@@ -545,7 +545,7 @@ create policy "cada quien actualiza lo suyo"
   on public.estados for update
   using (auth.uid() = usuario_id)
   with check (auth.uid() = usuario_id);</pre>
-        <button class="boton secundario" id="botonCopiarSql">📋 Copiar el SQL</button>
+        <button class="boton secundario" id="botonCopiarSql"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#portapapeles"></use></svg> Copiar el SQL</button>
         <p class="ayuda">
           Las tres reglas del final son lo que impide que otra persona lea tus gastos.
           No las borres.
@@ -577,8 +577,8 @@ create policy "cada quien actualiza lo suyo"
 
       <div id="zonaNubeConSesion" hidden>
         <div class="fila-botones" style="margin-top:14px">
-          <button class="boton secundario" id="botonSubirNube">☁️ Subir ahora</button>
-          <button class="boton secundario" id="botonBajarNube">⬇️ Traer de la nube</button>
+          <button class="boton secundario" id="botonSubirNube"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#nube"></use></svg> Subir ahora</button>
+          <button class="boton secundario" id="botonBajarNube"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#descargar"></use></svg> Traer de la nube</button>
         </div>
         <button class="boton fantasma" id="botonSalirNube" style="width:100%; margin-top:8px">
           Cerrar sesión en este dispositivo
@@ -592,7 +592,7 @@ create policy "cada quien actualiza lo suyo"
            que quieras usar la app en otro aparato. -->
       <details class="tecnica" id="otroDispositivo" style="margin-top:14px" hidden>
         <summary>
-          <span class="emoji">💻</span>
+          <span class="emoji"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#computador"></use></svg></span>
           Usarla en otro aparato
           <span class="flecha">&#9654;</span>
         </summary>
@@ -606,12 +606,12 @@ create policy "cada quien actualiza lo suyo"
           <label for="verUrlNube">Dirección del proyecto</label>
           <input type="text" id="verUrlNube" readonly>
           <button class="boton secundario chico" id="copiarUrlNube"
-                  style="width:100%; margin-top:6px">📋 Copiar la dirección</button>
+                  style="width:100%; margin-top:6px"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#portapapeles"></use></svg> Copiar la dirección</button>
 
           <label for="verLlaveNube">Llave pública</label>
           <input type="text" id="verLlaveNube" readonly>
           <button class="boton secundario chico" id="copiarLlaveNube"
-                  style="width:100%; margin-top:6px">📋 Copiar la llave</button>
+                  style="width:100%; margin-top:6px"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#portapapeles"></use></svg> Copiar la llave</button>
 
           <p class="ayuda">
             Esta llave es pública: va dentro de la app y cualquiera que la abra puede verla.
@@ -644,8 +644,8 @@ create policy "cada quien actualiza lo suyo"
         solos si cambias de celular. Descarga una copia de vez en cuando.
       </p>
       <div class="fila-botones" style="margin-top:12px">
-        <button class="boton secundario" id="botonExportar">⬇️ Descargar</button>
-        <button class="boton secundario" id="botonImportar">⬆️ Restaurar</button>
+        <button class="boton secundario" id="botonExportar"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#descargar"></use></svg> Descargar</button>
+        <button class="boton secundario" id="botonImportar"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#subir"></use></svg> Restaurar</button>
       </div>
       <input type="file" id="archivoImportar" accept="application/json,.json" hidden>
       <p class="ayuda" id="pesoRespaldos"></p>
@@ -659,7 +659,7 @@ create policy "cada quien actualiza lo suyo"
         cuentas o mandársela al contador.
       </p>
       <button class="boton secundario" id="botonExcel" style="margin-top:12px">
-        📊 Descargar en Excel
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#planilla"></use></svg> Descargar en Excel
       </button>
       <p class="ayuda">
         Es una foto para mirar, no una copia de seguridad: la app no puede volver a leer este
@@ -670,12 +670,12 @@ create policy "cada quien actualiza lo suyo"
     <section class="tarjeta">
       <h2>Otras opciones</h2>
       <button class="boton secundario" id="botonEjemplo" style="margin-bottom:10px">
-        🧪 Cargar datos de ejemplo
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#matraz"></use></svg> Cargar datos de ejemplo
       </button>
       <button class="boton secundario" id="botonTutorial" style="margin-bottom:10px">
-        📖 Ver el tutorial otra vez
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#libro"></use></svg> Ver el tutorial otra vez
       </button>
-      <button class="boton peligro" id="botonBorrarTodo">🗑️ Borrar todos mis datos</button>
+      <button class="boton peligro" id="botonBorrarTodo"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#basura"></use></svg> Borrar todos mis datos</button>
     </section>
 
     <p class="ayuda" style="text-align:center">Mi Bolsillo · versión 2.0</p>
@@ -700,7 +700,7 @@ create policy "cada quien actualiza lo suyo"
       <!-- Se toca y lleva a Ajustes, que es donde se edita. Un avatar
            que no hace nada al tocarlo es una foto pegada, no un perfil. -->
       <button class="menu-cabecera" id="menuPerfil" data-ir="ajustes">
-        <span class="avatar" id="menuAvatar" aria-hidden="true">🙂</span>
+        <span class="avatar" id="menuAvatar" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#persona"></use></svg></span>
         <span class="menu-quien">
           <strong id="menuNombre">Mi Bolsillo</strong>
           <!-- A qué se dedica. Se esconde si está vacío: una línea en
@@ -708,16 +708,16 @@ create policy "cada quien actualiza lo suyo"
           <span class="menu-dedico" id="menuDedico" hidden></span>
           <span id="menuQuien">Tu plata, ordenada</span>
         </span>
-        <span class="menu-editar" aria-hidden="true">✏️</span>
+        <span class="menu-editar" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#lapiz"></use></svg></span>
       </button>
 
-      <button class="activa" data-pantalla="inicio"><span class="icono">📊</span>Inicio</button>
-      <button data-pantalla="movimientos"><span class="icono">📝</span>Movimientos</button>
-      <button data-pantalla="metas"><span class="icono">🎯</span>Metas</button>
-      <button data-pantalla="aprender"><span class="icono">💡</span>Aprender</button>
+      <button class="activa" data-pantalla="inicio"><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#inicio"></use></svg></span>Inicio</button>
+      <button data-pantalla="movimientos"><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#lista"></use></svg></span>Movimientos</button>
+      <button data-pantalla="metas"><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#diana"></use></svg></span>Metas</button>
+      <button data-pantalla="aprender"><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#ampolleta"></use></svg></span>Aprender</button>
       <!-- Nace escondido. Lo muestra app.js si el negocio está encendido. -->
-      <button data-pantalla="negocio" hidden><span class="icono">🏪</span>Negocio</button>
-      <button data-pantalla="ajustes"><span class="icono">⚙️</span>Ajustes</button>
+      <button data-pantalla="negocio" hidden><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#tienda"></use></svg></span>Negocio</button>
+      <button data-pantalla="ajustes"><span class="icono"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#engranaje"></use></svg></span>Ajustes</button>
 
       <p class="menu-pie">Desliza desde el borde izquierdo para abrirlo.</p>
     </nav>
@@ -733,16 +733,16 @@ create policy "cada quien actualiza lo suyo"
       </div>
 
       <div class="interruptor-tipo">
-        <button type="button" id="tipoGasto"   class="activo gasto">⬇️ Gasto</button>
-        <button type="button" id="tipoIngreso" class="ingreso">⬆️ Ingreso</button>
-        <button type="button" id="tipoTransferencia" class="transferencia">🔄 Mover</button>
+        <button type="button" id="tipoGasto"   class="activo gasto"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#baja"></use></svg> Gasto</button>
+        <button type="button" id="tipoIngreso" class="ingreso"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#sube"></use></svg> Ingreso</button>
+        <button type="button" id="tipoTransferencia" class="transferencia"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#mover"></use></svg> Mover</button>
       </div>
 
       <!-- Hablar va antes que todo: es la forma más rápida de anotar,
            y de eso se trata. Lo esconde app.js si el teléfono no sabe
            dictar, para no ofrecer un botón que no va a hacer nada. -->
       <button type="button" class="boton boton-hablar" id="botonHablar" data-voz="abrir" hidden>
-        🎤 Decirlo hablando
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#microfono"></use></svg> Decirlo hablando
       </button>
 
       <!-- El respaldo va PRIMERO a propósito: si adjuntas el comprobante
@@ -750,10 +750,10 @@ create policy "cada quien actualiza lo suyo"
       <div class="zona-respaldo">
         <div class="fila-botones">
           <button type="button" class="boton secundario" id="botonAdjuntar">
-            📎 Adjuntar
+            <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#clip"></use></svg> Adjuntar
           </button>
           <button type="button" class="boton secundario" id="botonPegarTexto">
-            📋 Pegar texto
+            <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#portapapeles"></use></svg> Pegar texto
           </button>
         </div>
         <!-- Sin "accept": en el iPhone, poner una lista larga de extensiones
@@ -882,7 +882,7 @@ create policy "cada quien actualiza lo suyo"
 
       <div id="zonaBorrarCuenta" hidden style="margin-top:18px">
         <p class="ayuda" id="ayudaBorrarCuenta"></p>
-        <button class="boton secundario" id="botonBorrarCuenta">📦 Archivar cuenta</button>
+        <button class="boton secundario" id="botonBorrarCuenta"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#caja"></use></svg> Archivar cuenta</button>
       </div>
     </div>
   </div>
@@ -923,7 +923,7 @@ create policy "cada quien actualiza lo suyo"
   <div class="telon" id="telonTutorial">
     <div class="hoja">
       <div class="hoja-agarradera"></div>
-      <h2 id="tutorialTitulo">Bienvenido 👋</h2>
+      <h2 id="tutorialTitulo">Bienvenido</h2>
       <div id="tutorialCuerpo" style="font-size:14.5px"></div>
       <div class="fila-botones" style="margin-top:18px">
         <button class="boton secundario" id="tutorialAtras">Atrás</button>
@@ -958,7 +958,7 @@ create policy "cada quien actualiza lo suyo"
         si lo corres dos veces tampoco pasa nada.
       </p>
 
-      <button type="button" class="boton" id="botonCopiarSqlAvisos">📋 Copiar el SQL</button>
+      <button type="button" class="boton" id="botonCopiarSqlAvisos"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#portapapeles"></use></svg> Copiar el SQL</button>
       <a class="boton secundario" id="enlaceSqlSupabase" target="_blank" rel="noopener"
          style="display:block;text-align:center;margin-top:8px">Abrir mi Supabase</a>
       <p class="ayuda">
