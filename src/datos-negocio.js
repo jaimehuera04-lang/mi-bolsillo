@@ -56,6 +56,28 @@ const DatosNegocio = (() => {
     return DOCUMENTOS.includes(habitual) ? habitual : 'boleta';
   }
 
+  /* ---------------- La bitácora (regla 19) ----------------
+     Toda función de esta puerta que crea, cambia o anula algo con
+     plata lo anota acá, en el mismo acto. Está en la PUERTA y no en
+     la pantalla a propósito: así ninguna pantalla puede olvidarse.
+     Las cuentas de la bitácora son de core/bitacora.js.            */
+
+  function anotar(tipo, registroId, accion, { antes, despues, motivo, resumen } = {}) {
+    const n = neg();
+    n.bitacora = Bitacora.agregar(n.bitacora, Bitacora.entrada({
+      id: Esquema.nuevoId(),
+      momento: new Date().toISOString(),
+      tipo, registroId, accion, antes, despues, motivo, resumen,
+    }));
+  }
+
+  /** Anular pide un motivo: es lo que va a leer el contador. */
+  function motivoDe(motivo) {
+    const t = texto(motivo);
+    if (!t) throw new Error('Escribe por qué lo anulas. Es lo que va a leer tu contador.');
+    return t.slice(0, Bitacora.LARGO_MOTIVO);
+  }
+
   /**
    * El IVA escrito de una factura de compra, o null para que se calcule.
    * Solo una factura lo lleva. Un IVA mayor que el total es un error de
@@ -118,6 +140,7 @@ const DatosNegocio = (() => {
       a.documentoHabitual = datos.documentoHabitual;
     }
     if (datos.exentoIva !== undefined) a.exentoIva = Boolean(datos.exentoIva);
+    if (datos.diaF29 !== undefined) a.diaF29 = Number(datos.diaF29) === 12 ? 12 : 20;
     if (datos.catalogo) {
       if (datos.catalogo.whatsapp !== undefined) a.catalogo.whatsapp = texto(datos.catalogo.whatsapp);
       if (datos.catalogo.mostrarPrecios !== undefined) a.catalogo.mostrarPrecios = Boolean(datos.catalogo.mostrarPrecios);
@@ -326,7 +349,12 @@ const DatosNegocio = (() => {
     if (!p.controlaStock) throw new Error('Este producto no lleva existencias. Enciéndele el control de stock si quieres contarlo.');
     const delta = cantidad(cuanto);
     if (delta === 0) throw new Error('Escribe cuántas unidades entraron o salieron.');
+    const antes = Negocio.stockDe(neg(), productoId, varianteId || null);
     anotarStock(productoId, varianteId, delta, motivo || 'ajuste', null, fecha);
+    anotar('stock', llaveStock(productoId, varianteId), 'ajuste', {
+      antes: { existencias: antes }, despues: { existencias: cantidad(antes + delta) },
+      motivo: texto(motivo), resumen: { producto: p.nombre },
+    });
     guardar();
   }
 
@@ -343,9 +371,16 @@ const DatosNegocio = (() => {
     const delta = cantidad(hay) - actual;
     if (delta === 0) return 0;
     anotarStock(productoId, varianteId, delta, 'conteo', null, fecha);
+    anotar('stock', llaveStock(productoId, varianteId), 'conteo', {
+      antes: { existencias: actual }, despues: { existencias: cantidad(hay) },
+      resumen: { producto: p.nombre },
+    });
     guardar();
     return delta;
   }
+
+  /** El registro de bitácora de una existencia: producto, o producto y variante. */
+  const llaveStock = (productoId, varianteId) => varianteId ? `${productoId}::${varianteId}` : String(productoId);
 
   /* ---------------- Gente: clientes, proveedores y empleados ----------------
      Los tres tienen la misma forma, así que comparten el mismo par de
@@ -487,6 +522,9 @@ const DatosNegocio = (() => {
       creado: new Date().toISOString(),
     };
     neg().ventas.push(venta);
+    anotar('venta', venta.id, 'crear', {
+      resumen: { folio: venta.folio, total },
+    });
 
     // Y sale de la bodega. Solo lo que lleva existencias: un servicio no.
     lineas.forEach(l => {
@@ -516,8 +554,13 @@ const DatosNegocio = (() => {
     const abono = entero(monto);
     if (abono <= 0) throw new Error('El abono tiene que ser mayor que cero.');
     const total = Negocio.totalDe(v);
+    const antes = { pagado: entero(v.pagado), estado: v.estado };
     v.pagado = Math.min(total, entero(v.pagado) + abono);
     if (v.pagado >= total) v.estado = 'pagada';
+    anotar('venta', v.id, 'abonar', {
+      ...Bitacora.diferencias(antes, { pagado: v.pagado, estado: v.estado }),
+      resumen: { folio: v.folio, abono },
+    });
     guardar();
     return v;
   }
@@ -526,14 +569,23 @@ const DatosNegocio = (() => {
    * Anular no borra: deja la venta a la vista, marcada, y devuelve la
    * mercadería a la bodega. Borrarla dejaría un hueco en los folios y
    * ninguna forma de explicar qué pasó con esa venta que alguien vio.
+   * Pide un motivo, que queda en la bitácora (regla 19).
    */
-  function anularVenta(id) {
+  function anularVenta(id, motivo) {
     const v = ventaPorId(id);
     if (!v) return null;
     if (v.estado === 'anulada') return v;
+    const porQue = motivoDe(motivo);
+    const antes = { estado: v.estado, pagado: entero(v.pagado) };
     v.estado = 'anulada';
     v.pagado = 0;
     v.anulada = Fechas.hoyISO();
+    v.motivoAnulacion = porQue;
+    anotar('venta', v.id, 'anular', {
+      ...Bitacora.diferencias(antes, { estado: v.estado, pagado: 0 }),
+      motivo: porQue,
+      resumen: { folio: v.folio, total: Negocio.totalDe(v), documento: v.documento },
+    });
     v.lineas.forEach(l => {
       const p = productoPorId(l.productoId);
       if (p && p.controlaStock) {
@@ -582,9 +634,13 @@ const DatosNegocio = (() => {
       medioPago: texto(datos.medioPago) || 'efectivo',
       nota: texto(datos.nota),
       adjuntos: Array.isArray(datos.adjuntos) ? datos.adjuntos : [],
+      estado: 'vigente',
       creado: new Date().toISOString(),
     };
     neg().compras.push(compra);
+    anotar('compra', compra.id, 'crear', {
+      resumen: { folio: compra.folio, total: monto },
+    });
 
     lineas.forEach(l => {
       const p = productoPorId(l.productoId);
@@ -612,18 +668,135 @@ const DatosNegocio = (() => {
 
   const compraPorId = id => neg().compras.find(c => c.id === id) || null;
 
-  /** Borrar una compra devuelve a la bodega lo que había entrado con ella. */
-  function borrarCompra(id) {
+  /**
+   * Un gasto ya NO se borra: se anula con un motivo (regla 19). Queda a
+   * la vista, tachado, deja de contar en la caja y en el IVA, y lo que
+   * había entrado a la bodega con él vuelve a salir. Su respaldo (la
+   * foto de la factura) se queda: también es parte del registro.
+   * Anular dos veces no hace nada la segunda.
+   */
+  function anularCompra(id, motivo) {
     const c = compraPorId(id);
-    if (!c) return;
+    if (!c) return null;
+    if (c.estado === 'anulada') return c;
+    const porQue = motivoDe(motivo);
     (c.lineas || []).forEach(l => {
       const p = productoPorId(l.productoId);
-      if (p && p.controlaStock) anotarStock(l.productoId, l.varianteId, -l.cantidad, 'correccion', c.id);
+      if (p && p.controlaStock) anotarStock(l.productoId, l.varianteId, -l.cantidad, 'anulacion', c.id);
     });
-    const n = neg();
-    n.compras = n.compras.filter(x => x.id !== id);
+    const antes = { estado: c.estado || 'vigente' };
+    c.estado = 'anulada';
+    c.anulada = Fechas.hoyISO();
+    c.motivoAnulacion = porQue;
+    anotar('compra', c.id, 'anular', {
+      ...Bitacora.diferencias(antes, { estado: 'anulada' }),
+      motivo: porQue,
+      resumen: { folio: c.folio, total: entero(c.monto), documento: c.documento },
+    });
     guardar();
-    if (typeof Adjuntos !== 'undefined') Adjuntos.borrarDeMovimiento(id);
+    return c;
+  }
+
+  /**
+   * Le cuelga uno o más respaldos (foto o PDF) a una venta o un gasto ya
+   * anotado. Se puede también si está anulado: el papel es parte del
+   * registro. Los respaldos no se quitan después (regla 19): si fue el
+   * equivocado, se adjunta el correcto y los dos quedan anotados.
+   * La bitácora guarda solo el nombre del archivo, no el archivo.
+   */
+  function adjuntar(cual, id, fichas) {
+    const x = cual === 'venta' ? ventaPorId(id) : cual === 'compra' ? compraPorId(id) : null;
+    if (!x) throw new Error('Ese registro ya no está.');
+    const nuevas = (Array.isArray(fichas) ? fichas : []).filter(f => f && f.id);
+    if (!nuevas.length) return x;
+    if (!Array.isArray(x.adjuntos)) x.adjuntos = [];
+    x.adjuntos.push(...nuevas);
+    anotar(cual, x.id, 'adjuntar', {
+      resumen: {
+        folio: x.folio,
+        total: cual === 'venta' ? Negocio.totalDe(x) : entero(x.monto),
+        archivos: nuevas.map(f => String(f.nombre || 'archivo').slice(0, 80)),
+      },
+    });
+    cerrarPendientesDe(x.id);   // G5: llegó el papel que pedía el contador
+    guardar();
+    if (typeof Adjuntos !== 'undefined') nuevas.forEach(f => Adjuntos.asignarMovimiento(f.id, x.id));
+    return x;
+  }
+
+  /* ---------------- Los pendientes del contador (G5) ----------------
+     Lo que pidió el contador, anotado por el emprendedor (el contador no
+     entra a la app). Si va amarrado a una venta o gasto, se cierra solo
+     cuando ese registro recibe su papel (ver adjuntar). No se borran:
+     quedan resueltos, con su fecha.                                   */
+
+  function anotarPendiente({ texto: que, cual, registroId }) {
+    const t = texto(que).slice(0, 200);
+    if (!t) throw new Error('¿Qué te pidió tu contador? Escríbelo en una línea.');
+    let amarre = null;
+    if (registroId) {
+      if (cual !== 'venta' && cual !== 'compra') throw new Error('Ese pendiente no se entiende.');
+      const x = cual === 'venta' ? ventaPorId(registroId) : compraPorId(registroId);
+      if (!x) throw new Error('Ese registro ya no está.');
+      amarre = { cual, registroId: x.id };
+    }
+    const n = neg();
+    if (!Array.isArray(n.pendientes)) n.pendientes = [];
+    const p = {
+      id: Esquema.nuevoId(),
+      texto: t,
+      ...(amarre || {}),
+      estado: 'abierto',
+      creado: Fechas.hoyISO(),
+      resuelto: null,
+      comoSeResolvio: null,
+    };
+    n.pendientes = [...n.pendientes, p];
+    guardar();
+    return p;
+  }
+
+  /** Marca un pendiente como resuelto. `como`: 'a mano' o 'se adjuntó el papel'. */
+  function resolverPendiente(id, como) {
+    const p = (neg().pendientes || []).find(x => x.id === id);
+    if (!p) throw new Error('Ese pendiente ya no está.');
+    if (p.estado === 'resuelto') return p;
+    p.estado = 'resuelto';
+    p.resuelto = Fechas.hoyISO();
+    p.comoSeResolvio = como === 'papel' ? 'papel' : 'a mano';
+    guardar();
+    return p;
+  }
+
+  /** Los pendientes abiertos amarrados a ese registro se cierran: llegó el papel. */
+  function cerrarPendientesDe(registroId) {
+    (neg().pendientes || [])
+      .filter(p => p.estado === 'abierto' && p.registroId === registroId)
+      .forEach(p => { p.estado = 'resuelto'; p.resuelto = Fechas.hoyISO(); p.comoSeResolvio = 'papel'; });
+  }
+
+  /* ---------------- El cierre de mes (G4) ----------------
+     Cada vez que se le manda un mes al contador queda un envío con su
+     huella (core/cierre.js la calcula; acá solo se guarda). La lista
+     solo crece: mandar la corrección de un mes es un envío más.      */
+
+  function registrarEnvio({ periodo, huella, ventas, compras }) {
+    if (!/^\d{4}-\d{2}$/.test(String(periodo))) throw new Error('El mes del envío no se entiende.');
+    if (!/^[0-9a-f]{64}$/.test(String(huella))) throw new Error('La huella del envío no se entiende.');
+    const n = neg();
+    if (!Array.isArray(n.envios)) n.envios = [];
+    const envio = {
+      id: Esquema.nuevoId(),
+      periodo: String(periodo),
+      momento: new Date().toISOString(),
+      huella: String(huella),
+      numero: n.envios.filter(e => e.periodo === periodo).length + 1,
+      ventas: entero(ventas),
+      compras: entero(compras),
+    };
+    n.envios = [...n.envios, envio];
+    guardar();
+    return envio;
   }
 
   /**
@@ -636,8 +809,23 @@ const DatosNegocio = (() => {
     if (!DOCUMENTOS.includes(documento)) throw new Error('Elige boleta, factura o sin documento.');
     const x = cual === 'venta' ? ventaPorId(id) : cual === 'compra' ? compraPorId(id) : null;
     if (!x) throw new Error('Ese registro ya no está.');
+    // El IVA nuevo se calcula ANTES de tocar nada: si es inválido, el
+    // registro queda como estaba y la bitácora no anota un cambio a medias.
+    const ivaNuevo = cual === 'compra' ? ivaFacturaDe(documento, ivaEscrito, entero(x.monto)) : undefined;
+    const antes = cual === 'compra'
+      ? { documento: x.documento === undefined ? null : x.documento, ivaFactura: x.ivaFactura === undefined ? null : x.ivaFactura }
+      : { documento: x.documento === undefined ? null : x.documento };
     x.documento = documento;
-    if (cual === 'compra') x.ivaFactura = ivaFacturaDe(documento, ivaEscrito, entero(x.monto));
+    if (cual === 'compra') x.ivaFactura = ivaNuevo;
+    const despues = cual === 'compra' ? { documento, ivaFactura: ivaNuevo } : { documento };
+    const dif = Bitacora.diferencias(antes, despues);
+    // Elegir el mismo documento que ya tenía no es un cambio: no se anota.
+    if (Bitacora.hayCambios(dif)) {
+      anotar(cual, x.id, 'documento', {
+        ...dif,
+        resumen: { folio: x.folio, total: cual === 'venta' ? Negocio.totalDe(x) : entero(x.monto) },
+      });
+    }
     guardar();
     return x;
   }
@@ -770,21 +958,40 @@ const DatosNegocio = (() => {
       concepto: texto_,
       cuentaDestino,
       movimientoId: mov.id,
+      estado: 'vigente',
       creado: new Date().toISOString(),
     };
     neg().retiros.push(retiro);
+    anotar('retiro', retiro.id, 'crear', { resumen: { total: valor } });
     guardar();
     return retiro;
   }
 
-  /** Deshace el retiro y su ingreso personal en el mismo acto. */
-  function borrarRetiro(id) {
-    const n = neg();
-    const r = n.retiros.find(x => x.id === id);
-    if (!r) return;
-    n.retiros = n.retiros.filter(x => x.id !== id);
+  /**
+   * Un retiro ya NO se borra: se anula con un motivo (regla 19). El
+   * retiro queda a la vista, tachado, y deja de sumar en la caja.
+   *
+   * El ingreso personal que había creado SÍ se borra: es tu plata, no
+   * la del negocio, y la regla 19 habla del negocio. Si quedara, tu
+   * sueldo libre contaría una plata que nunca te pasaste (regla 13).
+   */
+  function anularRetiro(id, motivo) {
+    const r = neg().retiros.find(x => x.id === id);
+    if (!r) return null;
+    if (r.estado === 'anulada') return r;
+    const porQue = motivoDe(motivo);
+    const antes = { estado: r.estado || 'vigente' };
     if (r.movimientoId) Datos.borrarMovimiento(r.movimientoId);
+    r.estado = 'anulada';
+    r.anulado = Fechas.hoyISO();
+    r.motivoAnulacion = porQue;
+    anotar('retiro', r.id, 'anular', {
+      ...Bitacora.diferencias(antes, { estado: 'anulada' }),
+      motivo: porQue,
+      resumen: { total: entero(r.monto) },
+    });
     guardar();
+    return r;
   }
 
   /* ---------------- Consultas ----------------
@@ -860,9 +1067,13 @@ const DatosNegocio = (() => {
 
     // compras
     compras: () => neg().compras,
-    compraPorId, registrarCompra, borrarCompra, comprasDelMes,
+    compraPorId, registrarCompra, anularCompra, comprasDelMes,
     // el documento de cada venta y compra (IVA, esquema 8)
-    DOCUMENTOS, cambiarDocumento,
+    DOCUMENTOS, cambiarDocumento, adjuntar,
+    // el cierre de mes (G4): se registra y se lee; no se edita
+    registrarEnvio, envios: () => [...(neg().envios || [])],
+    // los pendientes del contador (G5)
+    anotarPendiente, resolverPendiente, pendientes: () => [...(neg().pendientes || [])],
 
     // cotizaciones
     cotizaciones: () => neg().cotizaciones,
@@ -871,7 +1082,11 @@ const DatosNegocio = (() => {
 
     // el puente
     retiros: () => neg().retiros,
-    registrarRetiro, borrarRetiro,
+    registrarRetiro, anularRetiro,
+    // la bitácora (regla 19): solo se lee desde afuera
+    bitacora: () => [...(neg().bitacora || [])],   // una copia: desde afuera no se toca
+    historialDe: id => Bitacora.historialDe(neg().bitacora, id),
+    bitacoraDelMes: periodo => Bitacora.delMes(neg().bitacora, periodo),
 
     // consultas
     resumenDelMes, historialMeses, alertas, masVendidos, ventasAgrupadas,

@@ -54,6 +54,8 @@ const UiNegocio = (() => {
     fotosPendientes: [],
     // A qué producto le estamos poniendo una foto.
     fotoPara: null,
+    // A qué venta o gasto va el respaldo que se está eligiendo (G3).
+    respaldoPara: null,
   };
 
   /* ============================================================
@@ -107,6 +109,8 @@ const UiNegocio = (() => {
           </p>` : ''}
       </div>
 
+      ${tarjetaFechasSii()}
+
       ${avisos.length ? `
         <div class="tarjeta">
           <h3>Para mirar hoy</h3>
@@ -159,6 +163,11 @@ const UiNegocio = (() => {
       { id: 'catalogo',    icono: '🌐', nombre: 'Mi catálogo',
         dato: `${DatosNegocio.productos().filter(p => p.enCatalogo !== false).length} publicados` },
       { id: 'estadisticas', icono: '📈', nombre: 'Estadísticas', dato: 'Cómo vas' },
+      { id: 'pendientes',  icono: '📋', nombre: 'Pendientes',
+        dato: (() => { const a = DatosNegocio.pendientes().filter(p => p.estado === 'abierto').length;
+          return a ? `${a} ${a === 1 ? 'abierto' : 'abiertos'}` : 'Al día'; })() },
+      { id: 'bitacora',    icono: '📓', nombre: 'Bitácora',
+        dato: `${DatosNegocio.bitacoraDelMes(Fechas.claveMes(anio, mes)).length} este mes` },
       { id: 'reportes',    icono: '📊', nombre: 'Reportes',    dato: 'Bajar planilla' },
       { id: 'retiros',     icono: '🌉', nombre: 'Pagarme',     dato: 'A mi bolsillo' },
       { id: 'ajustes',     icono: '⚙️', nombre: 'Mi negocio',  dato: 'Datos y ajustes' },
@@ -181,7 +190,7 @@ const UiNegocio = (() => {
     if (!caja || !vista.seccion) return;
     const pintores = {
       productos, ventas, gastos, cotizaciones, catalogo,
-      estadisticas, reportes, retiros,
+      estadisticas, reportes, retiros, bitacora, pendientes,
       clientes:    () => fichas('clientes',    'Clientes',    '🙋', 'al cliente'),
       proveedores: () => fichas('proveedores', 'Proveedores', '🚚', 'al proveedor'),
       empleados:   () => fichas('empleados',   'Mi equipo',   '👥', 'a la persona'),
@@ -220,6 +229,14 @@ const UiNegocio = (() => {
     .map(d => `<option value="${d}" ${d === elegido ? 'selected' : ''}>${Iva.NOMBRES[d]}</option>`)
     .join('');
   const nombreDocumento = documento => Iva.NOMBRES[Iva.tipoDe(documento)];
+
+  /* El clip de cada venta y gasto (G3). Apagado si no tiene papel;
+     con un número si tiene. Tocarlo adjunta un respaldo nuevo. */
+  function botonRespaldo(cual, x) {
+    const n = (x.adjuntos || []).length;
+    return `<button type="button" class="clip-respaldo ${n ? 'con' : ''}" data-respaldo="${cual}" data-id="${esc(x.id)}"
+      aria-label="${n ? `Tiene ${n} ${n === 1 ? 'respaldo' : 'respaldos'}. Adjuntar otro` : 'Adjuntar el respaldo'}">${Iconos.ico('clip')}${n ? `<span>${n}</span>` : ''}</button>`;
+  }
 
   const vacio = (emoji, titulo, texto) => `
     <div class="vacio">
@@ -313,6 +330,7 @@ const UiNegocio = (() => {
             ${v.estado === 'anulada' ? ' · anulada' : (debe > 0 ? ` · debe ${dinero(debe)}` : '')}
           </span>
         </div>
+        ${botonRespaldo('venta', v)}
         <div class="monto">
           <strong class="${v.estado === 'anulada' ? 'tachado' : 'verde'}">${dinero(total)}</strong>
         </div>
@@ -325,7 +343,8 @@ const UiNegocio = (() => {
     const { anio, mes } = window.App.mesEnPantalla();
     const lista = DatosNegocio.comprasDelMes(anio, mes)
       .filter(c => calza(`${c.descripcion} ${DatosNegocio.nombreDeFicha('proveedores', c.proveedorId)}`));
-    const total = lista.reduce((t, c) => t + c.monto, 0);
+    // Los anulados siguen en la lista (regla 19), pero no suman.
+    const total = lista.filter(c => c.estado !== 'anulada').reduce((t, c) => t + c.monto, 0);
 
     return cabecera(`Gastos de ${Fechas.nombreMes(anio, mes)}`, `
       <button class="boton" data-form="compra">+ Anotar un gasto o compra</button>
@@ -345,14 +364,16 @@ const UiNegocio = (() => {
 
   function lineaDeCompra(c) {
     const prov = DatosNegocio.nombreDeFicha('proveedores', c.proveedorId);
+    const anulada = c.estado === 'anulada';
     return `
-      <li class="movimiento" data-compra="${c.id}">
-        <span class="emoji">${Iconos.ico((c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
+      <li class="movimiento ${anulada ? 'anulado' : ''}" data-compra="${c.id}">
+        <span class="emoji">${Iconos.ico(anulada ? 'prohibido' : (c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
         <div class="info">
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
-          <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}</span>
+          <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}${anulada ? ' · anulado' : ''}</span>
         </div>
-        <div class="monto"><strong class="rojo">${dinero(c.monto)}</strong></div>
+        ${botonRespaldo('compra', c)}
+        <div class="monto"><strong class="${anulada ? 'tachado' : 'rojo'}">${dinero(c.monto)}</strong></div>
       </li>`;
   }
 
@@ -417,6 +438,170 @@ const UiNegocio = (() => {
           `Agrega ${comoSeLlama.replace(/^a[l]? /, '')} y vas a poder ponerle nombre a cada venta.`));
   }
 
+  /* ---------------- La bitácora (regla 19) ----------------
+     Todo lo que se anotó, anuló o corrigió en el mes, lo más nuevo
+     arriba. Solo se lee: no hay botón para editar ni para borrar. */
+
+  const ICONO_ACCION = {
+    crear: 'lapiz', abonar: 'billetes', anular: 'prohibido',
+    documento: 'recibo', conteo: 'caja', ajuste: 'caja',
+  };
+
+  function tituloDeEntrada(e) {
+    const r = e.resumen || {};
+    if (e.tipo === 'venta') return r.folio ? `Venta N° ${r.folio}` : 'Venta';
+    if (e.tipo === 'compra') return r.folio ? `Gasto N° ${r.folio}` : 'Gasto';
+    if (e.tipo === 'retiro') return 'Pago a mí mismo';
+    return r.producto || 'Bodega';
+  }
+
+  function bitacora() {
+    const { anio, mes } = window.App.mesEnPantalla();
+    const lista = DatosNegocio.bitacoraDelMes(Fechas.claveMes(anio, mes));
+    return cabecera(`Bitácora de ${Fechas.nombreMes(anio, mes)}`, `
+      <p class="ayuda" style="margin:0 0 12px">
+        Todo lo que se anotó, se anuló o se corrigió en el negocio, con su fecha y su hora.
+        No se puede editar ni borrar: es lo que le permite a tu contador confiar en tus números.
+      </p>`)
+      + (lista.length ? `<ul class="lista lista-bitacora">${lista.map(e => `
+        <li class="movimiento">
+          <span class="emoji">${Iconos.ico(ICONO_ACCION[e.accion] || 'cuaderno')}</span>
+          <div class="info">
+            <strong>${esc(tituloDeEntrada(e))}</strong>
+            <span class="ayuda">${esc(describirEntrada(e))}</span>
+          </div>
+          ${e.resumen && e.resumen.total ? `<div class="monto"><span class="ayuda">${dinero(e.resumen.total)}</span></div>` : ''}
+        </li>`).join('')}</ul>` : vacio(
+          '📓', 'Sin cambios este mes',
+          'Cada venta, gasto o corrección que anotes va a quedar acá, con su fecha y su hora.'));
+  }
+
+  /* ---------------- Las fechas del SII (G5) ----------------
+     Cuándo vence el F29 que toca declarar este mes, y si el mes ya se
+     le mandó al contador. En marzo y abril, además, la renta. */
+
+  const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+  /** "lunes 21 de diciembre": la fecha de un vencimiento, como se dice. */
+  function fechaConDia(iso) {
+    const [a, m, d] = iso.split('-').map(Number);
+    const f = new Date(a, m - 1, d);
+    return `${DIAS_SEMANA[f.getDay()]} ${d} de ${Fechas.NOMBRES_MES[m - 1]}`;
+  }
+
+  /** Lo que se muestra del F29 que vence este mes. Lo usa también reportes.js. */
+  function estadoF29(hoy) {
+    const dia = DatosNegocio.ajustes().diaF29;
+    let periodo = FechasSii.periodoQueVence(hoy);
+    let vence = FechasSii.vencimientoF29(periodo, dia, Feriados.LISTA);
+    // Si el de este mes ya venció, lo que importa es el próximo: el del
+    // mes en curso, que vence el mes que viene.
+    if (FechasSii.diasEntre(hoy, vence) < 0) {
+      periodo = hoy.slice(0, 7);
+      vence = FechasSii.vencimientoF29(periodo, dia, Feriados.LISTA);
+    }
+    const faltan = FechasSii.diasEntre(hoy, vence);
+    const [a, m] = periodo.split('-').map(Number);
+    const enviado = typeof Cierre !== 'undefined' && Cierre.ultimoEnvio(DatosNegocio.envios(), periodo);
+    return { periodo, vence, faltan, enviado, nombreMes: Fechas.nombreMes(a, m - 1) };
+  }
+
+  function tarjetaFechasSii() {
+    const hoy = Fechas.hoyISO();
+    const e = estadoF29(hoy);
+    const cuando = e.faltan === 0 ? 'hoy' : e.faltan === 1 ? 'mañana' : e.faltan > 0 ? `en ${e.faltan} días` : '';
+    return `
+      <div class="tarjeta tarjeta-sii">
+        <h3>${Iconos.ico('calendario')} Fechas del SII</h3>
+        <p class="ayuda" style="margin:0">
+          ${e.faltan >= 0
+            ? `El F29 de ${esc(e.nombreMes)} vence el <strong>${esc(fechaConDia(e.vence))}</strong> (${cuando}).`
+            : `El F29 de ${esc(e.nombreMes)} venció el ${esc(fechaConDia(e.vence))}.`}
+          ${e.enviado ? ' Ese mes ya se lo mandaste a tu contador.' : e.faltan >= 0 ? ' Ese mes todavía no se lo mandas a tu contador.' : ''}
+        </p>
+        ${FechasSii.esTiempoDeRenta(hoy) ? `
+          <p class="ayuda" style="margin:6px 0 0">En abril se declara la renta (F22). El día exacto te lo dice tu contador.</p>` : ''}
+      </div>`;
+  }
+
+  /* ---------------- Los pendientes del contador (G5) ----------------
+     Lo que pidió el contador. Lo anota el emprendedor (el contador no
+     entra a la app). Si va amarrado a un gasto o venta, se cierra solo
+     al adjuntarle su papel.                                        */
+
+  function nombreDelAmarre(p) {
+    if (!p.registroId) return '';
+    const x = p.cual === 'venta' ? DatosNegocio.ventaPorId(p.registroId) : DatosNegocio.compraPorId(p.registroId);
+    if (!x) return '';
+    return p.cual === 'venta' ? `Venta N° ${x.folio}` : (x.descripcion || `Gasto N° ${x.folio}`);
+  }
+
+  function pendientes() {
+    const lista = DatosNegocio.pendientes().slice()
+      .sort((a, b) => (a.estado === b.estado ? (a.creado < b.creado ? 1 : -1) : a.estado === 'abierto' ? -1 : 1));
+    return cabecera('Lo que pidió tu contador', `
+      <button class="boton" data-form="pendiente">+ Anotar lo que pidió</button>
+      <p class="ayuda" style="margin:10px 0 0">
+        Si es el papel de un gasto o una venta, amárralo a ese registro: el pendiente se cierra
+        solo cuando le adjuntes la foto o el PDF.
+      </p>`)
+      + (lista.length ? `<ul class="lista lista-bitacora">${lista.map(p => `
+        <li class="movimiento ${p.estado === 'resuelto' ? 'anulado' : ''}" ${p.estado === 'abierto' ? `data-pendiente="${esc(p.id)}"` : ''}>
+          <span class="emoji">${Iconos.ico(p.estado === 'resuelto' ? 'check' : 'portapapeles', p.estado === 'resuelto' ? 'verde' : '')}</span>
+          <div class="info">
+            <strong>${esc(p.texto)}</strong>
+            <span class="ayuda">${[nombreDelAmarre(p), p.estado === 'resuelto'
+              ? `Resuelto ${Fechas.fechaLegible(p.resuelto).toLowerCase()}${p.comoSeResolvio === 'papel' ? ' (llegó el papel)' : ''}`
+              : `Desde ${Fechas.fechaLegible(p.creado).toLowerCase()}`].filter(Boolean).map(esc).join(' · ')}</span>
+          </div>
+        </li>`).join('')}</ul>` : vacio(
+          '📋', 'Nada pendiente',
+          'Cuando tu contador te pida algo, anótalo acá y no se te pierde entre los mensajes.'));
+  }
+
+  function formPendiente() {
+    const { anio, mes } = window.App.mesEnPantalla();
+    const gastos = DatosNegocio.comprasDelMes(anio, mes).filter(c => c.estado !== 'anulada');
+    const ventas = DatosNegocio.ventasDelMes(anio, mes).filter(v => v.estado !== 'anulada');
+    return tituloForm('Lo que pidió tu contador') + `
+      <form id="formNegocio" data-guardar="pendiente">
+        <label for="pTexto">¿Qué te pidió?</label>
+        <input type="text" id="pTexto" maxlength="200" required autocomplete="off"
+               placeholder="Me falta la factura del 12">
+        <label for="pAmarre">¿Es el papel de algo anotado? (opcional)</label>
+        <select id="pAmarre">
+          <option value="">No, es otra cosa</option>
+          ${gastos.map(c => `<option value="compra:${esc(c.id)}">Gasto: ${esc(c.descripcion || 'N° ' + c.folio)} · ${dinero(c.monto)}</option>`).join('')}
+          ${ventas.map(v => `<option value="venta:${esc(v.id)}">Venta N° ${v.folio} · ${dinero(DatosNegocio.totalDe(v))}</option>`).join('')}
+        </select>
+        <p class="ayuda">Si lo amarras, se cierra solo cuando le adjuntes el papel.</p>
+        <button type="submit" class="boton" style="margin-top:18px">Anotar</button>
+      </form>`;
+  }
+
+  function guardarPendiente() {
+    const [cual, registroId] = (txt('pAmarre') || ':').split(':');
+    DatosNegocio.anotarPendiente({ texto: txt('pTexto'), cual: cual || undefined, registroId: registroId || undefined });
+    avisar('Anotado. Queda en Pendientes hasta que se resuelva.');
+  }
+
+  async function abrirPendiente(id) {
+    const p = DatosNegocio.pendientes().find(x => x.id === id);
+    if (!p) return;
+    const listo = await Dialogos.confirmar({
+      titulo: p.texto,
+      texto: p.registroId
+        ? `Va amarrado a: ${nombreDelAmarre(p)}. Se cierra solo cuando le adjuntes el papel. Si ya lo resolviste de otra forma, márcalo acá.`
+        : '¿Ya le mandaste esto a tu contador?',
+      aceptar: 'Ya está resuelto', cancelar: 'Todavía no',
+    });
+    if (!listo) return;
+    DatosNegocio.resolverPendiente(id);
+    avisar('Resuelto.');
+    dibujar();
+    pintarSeccion();
+  }
+
   /* ---------------- Pagarme (el puente) ---------------- */
 
   function retiros() {
@@ -437,13 +622,13 @@ const UiNegocio = (() => {
       </div>
       <button class="boton" data-form="retiro">${Iconos.ico('billetes-salen')} Pasarme plata a mi bolsillo</button>`)
       + (lista.length ? `<ul class="lista">${lista.map(x => `
-        <li class="movimiento" data-retiro="${x.id}">
-          <span class="emoji">${Iconos.ico('puente')}</span>
+        <li class="movimiento ${x.estado === 'anulada' ? 'anulado' : ''}" data-retiro="${x.id}">
+          <span class="emoji">${Iconos.ico(x.estado === 'anulada' ? 'prohibido' : 'puente')}</span>
           <div class="info">
             <strong>${esc(x.concepto)}</strong>
-            <span class="ayuda">${Fechas.fechaLegible(x.fecha)} · a ${esc(nombreDeCuenta(x.cuentaDestino))}</span>
+            <span class="ayuda">${Fechas.fechaLegible(x.fecha)} · a ${esc(nombreDeCuenta(x.cuentaDestino))}${x.estado === 'anulada' ? ' · anulado' : ''}</span>
           </div>
-          <div class="monto"><strong class="verde">${dinero(x.monto)}</strong></div>
+          <div class="monto"><strong class="${x.estado === 'anulada' ? 'tachado' : 'verde'}">${dinero(x.monto)}</strong></div>
         </li>`).join('')}</ul>` : vacio(
           '🌉', 'Todavía no te has pagado',
           'Cuando lo hagas, va a aparecer también en tus movimientos personales.'));
@@ -673,7 +858,7 @@ const UiNegocio = (() => {
     const pintores = {
       producto: formProducto, ficha: formFicha, compra: formCompra,
       cotizacion: formCotizacion, retiro: formRetiro, variante: formVariante,
-      stock: formStock, perfil: formPerfil,
+      stock: formStock, perfil: formPerfil, pendiente: formPendiente,
     };
     const pintar = pintores[tipo];
     if (!pintar) return;
@@ -1140,6 +1325,13 @@ const UiNegocio = (() => {
         <input type="number" id="aDias" inputmode="numeric" min="1" max="365" value="${a.diasCotizacion}">
         <p class="ayuda">Días. Pasado ese plazo la app la marca como vencida sola.</p>
 
+        <label for="aDiaF29">El F29 vence el día</label>
+        <select id="aDiaF29">
+          <option value="20" ${a.diaF29 !== 12 ? 'selected' : ''}>20 del mes siguiente (factura electrónica, por internet)</option>
+          <option value="12" ${a.diaF29 === 12 ? 'selected' : ''}>12 del mes siguiente</option>
+        </select>
+        <p class="ayuda">Si no sabes cuál es el tuyo, pregúntale a tu contador.</p>
+
         <label for="aDocumento">Al vender, viene marcado</label>
         <select id="aDocumento">${opcionesDocumento(a.documentoHabitual)}</select>
         <p class="ayuda">Lo puedes cambiar en cada venta. La app solo anota qué documento usaste:
@@ -1242,7 +1434,7 @@ const UiNegocio = (() => {
      su rama, y no hacía nada porque faltaba en el selector. Con la
      lista, agregar una rama es agregar una palabra acá al lado. */
   const ATRIBUTOS = [
-    'negocio', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
+    'negocio', 'respaldo', 'pendiente', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
     'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar',
     'nuevaVariante', 'varianteDe', 'borrarProducto', 'borrarFicha',
     'borrarCotizacion', 'borrarVariante', 'convertir', 'quitarLinea',
@@ -1268,6 +1460,10 @@ const UiNegocio = (() => {
 
     /* --- navegación --- */
     if (d.negocio === 'vender')     return abrirVender();
+    if (d.respaldo) {
+      vista.respaldoPara = { cual: d.respaldo, id: d.id };
+      return pedirArchivo('respaldo');
+    }
     if (d.seccion)                  return abrirSeccion(d.seccion);
     if (d.cerrarNegocio) {
       // Cerrar un formulario sin guardar deja sus fotos sin dueño. Se van
@@ -1297,6 +1493,7 @@ const UiNegocio = (() => {
     if (d.cotizacion)               return abrirFormulario('cotizacion', { id: d.cotizacion });
     if (d.ficha)                    return abrirFormulario('ficha', { lista: d.lista, id: d.ficha });
     if (d.retiro)                   return abrirRetiro(d.retiro);
+    if (d.pendiente)                return abrirPendiente(d.pendiente);
 
     /* --- variantes --- */
     if (d.nuevaVariante)            return abrirFormulario('variante', { productoId: d.nuevaVariante });
@@ -1362,7 +1559,8 @@ const UiNegocio = (() => {
       // El value se limpia siempre: sin eso, elegir DOS VECES la misma foto
       // no dispara 'change' la segunda vez y parece que la app se colgó.
       e.target.value = '';
-      if (vista.fotoPara === 'factura') leerFactura(archivos);
+      if (vista.fotoPara === 'respaldo') guardarRespaldos(archivos);
+      else if (vista.fotoPara === 'factura') leerFactura(archivos);
       else recibirFotos(archivos);
     }
     if (e.target.id === 'clienteVenta')   vista.clienteVenta = e.target.value || null;
@@ -1408,7 +1606,7 @@ const UiNegocio = (() => {
       const guardadores = {
         producto: guardarProducto, variante: guardarVariante, stock: guardarStock,
         ficha: guardarFicha, compra: guardarCompra, cotizacion: guardarCotizacion,
-        retiro: guardarRetiro, perfil: guardarPerfil,
+        retiro: guardarRetiro, perfil: guardarPerfil, pendiente: guardarPendiente,
       };
       await guardadores[d.guardar](d);
       window.App.cerrarHoja('telonNegocioForm');
@@ -1667,6 +1865,36 @@ const UiNegocio = (() => {
 
   /* ---------------- Fotos de producto ---------------- */
 
+  /**
+   * Guarda tal cual (sin recortar ni achicar: es el papel que va a ver
+   * el contador) los archivos elegidos y los cuelga de la venta o el
+   * gasto. La puerta lo anota en la bitácora.
+   */
+  async function guardarRespaldos(archivos) {
+    const para = vista.respaldoPara;
+    vista.respaldoPara = null;
+    if (!para || !archivos.length) return;
+    if (!(await Adjuntos.disponible())) return avisar('Este navegador no nos deja guardar archivos.');
+    const fichas = [];
+    for (const archivo of archivos) {
+      const ficha = await Adjuntos.guardar({
+        id: 'adj-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        nombre: archivo.name, tipo: archivo.type, blob: archivo,
+      });
+      if (ficha) fichas.push(ficha);
+      else avisar(`"${archivo.name}" pesa demasiado.`);
+    }
+    if (!fichas.length) return;
+    try {
+      DatosNegocio.adjuntar(para.cual, para.id, fichas);
+      avisar(fichas.length === 1 ? 'Respaldo adjuntado.' : `${fichas.length} respaldos adjuntados.`);
+      dibujar();
+      pintarSeccion();
+    } catch (e) {
+      avisar(e.message);
+    }
+  }
+
   async function recibirFotos(archivos) {
     if (!(await Adjuntos.disponible())) {
       return avisar('Este navegador no nos deja guardar fotos.');
@@ -1738,7 +1966,9 @@ const UiNegocio = (() => {
     if (v.estado === 'anulada') {
       return Dialogos.avisar({
         titulo: `Venta N° ${v.folio} (anulada)`,
-        texto: `${detalle}\n\nSe anuló el ${Fechas.fechaLegible(v.anulada || v.fecha)}.`,
+        texto: `${detalle}\n\nSe anuló el ${Fechas.fechaLegible(v.anulada || v.fecha)}.`
+             + (v.motivoAnulacion ? `\nMotivo: ${v.motivoAnulacion}` : '')
+             + cambiosComoTexto(v.id),
       });
     }
 
@@ -1758,44 +1988,102 @@ const UiNegocio = (() => {
     const anular = await Dialogos.confirmar({
       titulo: `Venta N° ${v.folio}`,
       texto: `${cliente || 'Cliente de paso'}\n${Fechas.fechaLegible(v.fecha)}\n\n${detalle}\n\n`
-           + `Total: ${dinero(DatosNegocio.totalDe(v))}`,
+           + `Total: ${dinero(DatosNegocio.totalDe(v))}` + cambiosComoTexto(v.id),
       aceptar: 'Ver el comprobante', cancelar: 'Anular la venta',
     });
     if (anular) return mostrarComprobante(v);
 
-    const seguro = await Dialogos.confirmar({
-      titulo: '¿Anular esta venta?',
-      texto: 'La mercadería vuelve a la bodega y la venta queda marcada como anulada. '
-           + 'No se borra: así el folio no queda con un hueco que después nadie sabe explicar.',
-      aceptar: 'Sí, anular', peligro: true,
+    // Anular pide el motivo: es lo que va a leer el contador (regla 19).
+    const motivo = await Dialogos.pedirTexto({
+      titulo: '¿Por qué anulas esta venta?',
+      texto: 'La mercadería vuelve a la bodega y la venta queda a la vista, marcada como anulada. '
+           + 'No se borra: el motivo queda anotado para tu contador.',
+      etiqueta: 'Motivo', placeholder: 'El cliente la devolvió', aceptar: 'Anular la venta', peligro: true,
     });
-    if (!seguro) return;
-    DatosNegocio.anularVenta(id);
-    avisar('Venta anulada.');
+    if (motivo === null) return;
+    DatosNegocio.anularVenta(id, motivo);
+    avisar('Venta anulada. Quedó anotado el motivo.');
     dibujar();
     pintarSeccion();
+  }
+
+  /* ---------------- Lo que dice la bitácora (regla 19) ---------------- */
+
+  const DOS = n => String(n).padStart(2, '0');
+
+  /** "30 nov 2026, 14:05": la fecha y la hora locales de un momento ISO. */
+  function cuandoFue(momento) {
+    const d = new Date(momento);
+    if (Number.isNaN(d.getTime())) return '';
+    const dia = Fechas.aISO(d.getFullYear(), d.getMonth(), d.getDate());
+    return `${Fechas.fechaLegible(dia)}, ${DOS(d.getHours())}:${DOS(d.getMinutes())}`;
+  }
+
+  /** Un valor de la bitácora leído por una persona. */
+  function valorLegible(campo, valor) {
+    if (valor === null || valor === undefined || valor === '') return campo === 'documento' ? nombreDocumento(null) : '—';
+    if (campo === 'documento') return nombreDocumento(valor);
+    if (campo === 'pagado' || campo === 'ivaFactura') return dinero(valor);
+    if (campo === 'estado') return { anulada: 'anulado', vigente: 'vigente', pagada: 'pagada', fiada: 'fiada' }[valor] || String(valor);
+    return String(valor);
+  }
+
+  const NOMBRE_CAMPO = {
+    documento: 'documento', ivaFactura: 'IVA escrito', pagado: 'pagado',
+    estado: 'estado', existencias: 'existencias',
+  };
+
+  /** Una entrada en una línea: "Se anuló · 30 nov 2026, 14:05 · Motivo: …". */
+  function describirEntrada(e) {
+    const partes = [Bitacora.ACCIONES[e.accion] || 'Cambio', cuandoFue(e.momento)];
+    const campos = Object.keys(e.despues || {});
+    if (e.accion === 'abonar' && e.resumen && e.resumen.abono) partes.push(`abono de ${dinero(e.resumen.abono)}`);
+    else if (campos.length && e.accion !== 'anular') {
+      partes.push(campos.map(k =>
+        `${NOMBRE_CAMPO[k] || k}: ${valorLegible(k, e.antes[k])} → ${valorLegible(k, e.despues[k])}`).join(', '));
+    }
+    if (e.motivo) partes.push(`Motivo: ${e.motivo}`);
+    return partes.join(' · ');
+  }
+
+  /** Los cambios de un registro, para pegarlos al final de una ventana. */
+  function cambiosComoTexto(id) {
+    const historial = DatosNegocio.historialDe(id);
+    if (!historial.length) return '';
+    return '\n\nLo que quedó anotado:\n' + historial.map(e => `• ${describirEntrada(e)}`).join('\n');
   }
 
   async function abrirCompra(id) {
     const c = DatosNegocio.compraPorId(id);
     if (!c) return;
-    const borrar = await Dialogos.confirmar({
+    const base = `${Fechas.fechaLegible(c.fecha)}\n${dinero(c.monto)} · ${nombreDocumento(c.documento)}`
+      + ((c.lineas || []).length ? `\n\nTrajo ${c.lineas.length} productos a la bodega.` : '');
+
+    if (c.estado === 'anulada') {
+      return Dialogos.avisar({
+        titulo: `${c.descripcion || 'Gasto del negocio'} (anulado)`,
+        texto: base + cambiosComoTexto(c.id),
+      });
+    }
+
+    const cerrar = await Dialogos.confirmar({
       titulo: c.descripcion || 'Gasto del negocio',
-      texto: `${Fechas.fechaLegible(c.fecha)}\n${dinero(c.monto)}`
-           + ((c.lineas || []).length ? `\n\nTrajo ${c.lineas.length} productos a la bodega.` : ''),
-      aceptar: 'Cerrar', cancelar: 'Borrar',
+      texto: base + cambiosComoTexto(c.id),
+      aceptar: 'Cerrar', cancelar: 'Anular',
     });
-    if (borrar) return;
-    const seguro = await Dialogos.confirmar({
-      titulo: '¿Borrar este gasto?',
-      texto: (c.lineas || []).length
-        ? 'Lo que había entrado a la bodega con esta compra va a salir de nuevo.'
-        : 'No se puede deshacer.',
-      aceptar: 'Borrar', peligro: true,
+    if (cerrar) return;
+    // Un gasto ya no se borra: se anula con motivo (regla 19).
+    const motivo = await Dialogos.pedirTexto({
+      titulo: '¿Por qué anulas este gasto?',
+      texto: ((c.lineas || []).length
+        ? 'Lo que había entrado a la bodega con esta compra va a salir de nuevo. '
+        : '')
+        + 'El gasto deja de contar, pero queda a la vista con su motivo para tu contador.',
+      etiqueta: 'Motivo', placeholder: 'Lo anoté dos veces', aceptar: 'Anular el gasto', peligro: true,
     });
-    if (!seguro) return;
-    DatosNegocio.borrarCompra(id);
-    avisar('Gasto borrado.');
+    if (motivo === null) return;
+    DatosNegocio.anularCompra(id, motivo);
+    avisar('Gasto anulado. Quedó anotado el motivo.');
     dibujar();
     pintarSeccion();
   }
@@ -1803,15 +2091,22 @@ const UiNegocio = (() => {
   async function abrirRetiro(id) {
     const r = DatosNegocio.retiros().find(x => x.id === id);
     if (!r) return;
-    const seguro = await Dialogos.confirmar({
-      titulo: '¿Deshacer este pago?',
-      texto: `${r.concepto}\n${dinero(r.monto)}\n\nSe va a borrar también el ingreso que `
-           + 'creó en tus movimientos personales, para que tu mes no quede inflado.',
-      aceptar: 'Deshacer', cancelar: 'Dejarlo', peligro: true,
+    if (r.estado === 'anulada') {
+      return Dialogos.avisar({
+        titulo: `${r.concepto} (anulado)`,
+        texto: `${dinero(r.monto)}` + cambiosComoTexto(r.id),
+      });
+    }
+    // Un pago a ti mismo ya no se borra: se anula con motivo (regla 19).
+    const motivo = await Dialogos.pedirTexto({
+      titulo: '¿Por qué anulas este pago?',
+      texto: `${r.concepto} · ${dinero(r.monto)}\n\nEl pago queda a la vista, anulado, y se borra `
+           + 'el ingreso que creó en tus movimientos personales, para que tu mes no quede inflado.',
+      etiqueta: 'Motivo', placeholder: 'Me equivoqué de cuenta', aceptar: 'Anular el pago', peligro: true,
     });
-    if (!seguro) return;
-    DatosNegocio.borrarRetiro(id);
-    avisar('Deshecho, en los dos lados.');
+    if (motivo === null) return;
+    DatosNegocio.anularRetiro(id, motivo);
+    avisar('Pago anulado, en los dos lados.');
     dibujar();
     pintarSeccion();
   }
@@ -1952,6 +2247,7 @@ const UiNegocio = (() => {
       avisarStockBajo: marcado('aStockBajo'),
       diasCotizacion: num('aDias'),
       documentoHabitual: txt('aDocumento'),
+      diaF29: Number(txt('aDiaF29')),
       exentoIva: marcado('aExento'),
     });
     avisar('Guardado.');
@@ -1970,5 +2266,7 @@ const UiNegocio = (() => {
     pintarSeccion, abrirFormulario,
     // para que catálogo y reportes puedan pedir un redibujo
     refrescar: () => { dibujar(); if (vista.seccion) pintarSeccion(); },
+    // las fechas del SII, para la tarjeta del contador (reportes.js)
+    estadoF29, fechaConDia,
   };
 })();

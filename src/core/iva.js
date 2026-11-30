@@ -94,6 +94,7 @@ const Iva = (() => {
     const detalleVentas = [];
     const detalleCompras = [];
     let anuladas = 0;
+    let comprasAnuladas = 0;
 
     for (const v of n.ventas || []) {
       if (!delMes(v.fecha, periodo)) continue;
@@ -109,11 +110,14 @@ const Iva = (() => {
       detalleVentas.push({
         id: v.id, folio: v.folio, fecha: v.fecha, documento: tipo,
         total, neto, iva, estado: v.estado,
+        respaldos: Array.isArray(v.adjuntos) ? v.adjuntos.length : 0,
       });
     }
 
     for (const c of n.compras || []) {
       if (!delMes(c.fecha, periodo)) continue;
+      // Un gasto anulado (regla 19) no da crédito: se cuenta aparte.
+      if (c.estado === 'anulada') { comprasAnuladas++; continue; }
       const tipo = tipoDe(c.documento);
       const total = entero(c.monto);
       // Solo la factura de compra da crédito. Una boleta de compra no.
@@ -126,6 +130,7 @@ const Iva = (() => {
         id: c.id, folio: c.folio, fecha: c.fecha, documento: tipo,
         categoria: c.categoria, descripcion: c.descripcion || '',
         total, neto, iva, ivaEscrito: credito && c.ivaFactura !== null && c.ivaFactura !== undefined,
+        respaldos: Array.isArray(c.adjuntos) ? c.adjuntos.length : 0,
       });
     }
 
@@ -140,7 +145,7 @@ const Iva = (() => {
     return {
       periodo,
       exento,
-      ventas, compras, anuladas,
+      ventas, compras, anuladas, comprasAnuladas,
       debito,
       credito,
       // Lo que se estima pagar de IVA, o el crédito que sobra y pasa al
@@ -158,6 +163,13 @@ const Iva = (() => {
       // con números, no con retos.
       sinDocumento: ventas.sin_documento.cantidad,
       sinTipo: ventas.sin_tipo.cantidad + compras.sin_tipo.cantidad,
+      // Lo que no tiene su papel (G3). Las facturas de compra van aparte:
+      // sin el papel, el crédito de IVA no se puede respaldar ante el SII.
+      sinRespaldo: {
+        comprasConFactura: detalleCompras.filter(c => c.documento === 'factura' && !c.respaldos).length,
+        compras: detalleCompras.filter(c => !c.respaldos).length,
+        ventas: detalleVentas.filter(v => !v.respaldos).length,
+      },
     };
   }
 

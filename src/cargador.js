@@ -40,6 +40,10 @@ const Cargador = (() => {
       'src/ui/negocio.css',
       // El IVA del resumen para el contador (Fase F). Antes de reportes.js, que lo usa.
       'src/core/iva.js',
+      // Los nombres y el LEEME del paquete del contador (G3).
+      'src/core/paquete.js',
+      // La huella del cierre de mes (G4).
+      'src/core/cierre.js',
       'src/ui/reportes.js',
       'src/ui/catalogo.js',
       'src/ui/negocio.js',

@@ -118,8 +118,12 @@ texto vive en un solo lugar.
 
 ```bash
 node herramientas/probar-negocio.js        # 50 pruebas del motor
-node herramientas/probar-datos-negocio.js  # 77 pruebas de la puerta y del puente
-node herramientas/probar-iva.js            # 48 pruebas del IVA
+node herramientas/probar-datos-negocio.js  # 122 pruebas de la puerta y del puente
+node herramientas/probar-iva.js            # 56 pruebas del IVA
+node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
+node herramientas/probar-paquete.js        # 15 pruebas de los nombres y el LEEME del paquete
+node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
+node herramientas/probar-fechas-sii.js     # 18 pruebas del vencimiento del F29
 ```
 
 ---
@@ -179,6 +183,89 @@ crédito es mayor, el resumen muestra el remanente que pasa al mes siguiente.
 - **El resumen se comparte por el menú del teléfono.** La persona elige a quién; la app no
   manda nada sola. Donde no hay ese menú (un computador), el archivo se baja.
 - **Regla 13 intacta:** nada de esto entra a `movimientos` ni mueve el sueldo libre.
+
+## La bitácora: nada se borra (regla 19)
+
+Desde la Fase 11 (G2, esquema 9), todo lo que tiene plata en el negocio deja rastro:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Una venta | se anulaba sin motivo | se anula **con motivo** |
+| Un gasto | se **borraba** | se anula con motivo, queda tachado y no suma |
+| Un pago a ti mismo | se **borraba** | se anula con motivo; su ingreso personal sí se borra (regla 13) |
+| Cambiar el documento, abonar, contar la bodega | no dejaba rastro | queda en la bitácora con el antes y el después |
+
+- **Dónde vive:** `negocio.bitacora`, armada por `core/bitacora.js` y escrita SOLO por la puerta
+  (`datos-negocio.js`, función `anotar`). Ninguna pantalla escribe en ella.
+- **Solo crece.** No hay función para editar ni para sacar entradas, y "borrar" no es una acción
+  válida. `Bitacora.soloCrecio(antes, después)` comprueba que nadie la tocó.
+- **Dónde se ve:** *Negocio → Bitácora* (lo del mes), y "Lo que quedó anotado" al abrir una venta,
+  un gasto o un pago.
+- **La migración 8 → 9 la deja vacía.** No se inventan entradas de lo que ya existía.
+
+### Lo que no cubre, dicho de frente
+
+- **Productos, clientes, proveedores y cotizaciones** se siguen pudiendo borrar: son el catálogo y
+  los contactos, no registros con plata.
+- **"Borrar todos mis datos"** en Ajustes se queda: es el derecho de la persona sobre lo suyo.
+- **Restaurar un respaldo viejo** reemplaza todo, bitácora incluida. Notarlo es trabajo de la huella
+  del cierre de mes (G4).
+- **Cuánto pesa.** Medido con un negocio de 30 ventas y 2 gastos diarios: unas 12.000 entradas y
+  **1,9 MB al año**, ya guardando solo lo que no va vacío. `localStorage` topa en unos 5 MB para
+  toda la app, así que un negocio así lo llenaría en unos dos años. La salida prevista: al cerrar
+  y mandar un mes (G4), su bitácora pasa a IndexedDB y viaja en el paquete del contador.
+
+## El respaldo de cada papel (Fase 11, G3)
+
+- **Adjuntar después.** Cada venta y gasto tiene su clip: apagado si no tiene papel, con el
+  número si tiene. Tocarlo adjunta una foto o PDF, guardado **tal cual** (sin recortar: es lo que
+  ve el contador). Se puede también en lo anulado. Queda en la bitácora ("Se adjuntó un
+  respaldo", solo el nombre del archivo). Un respaldo no se quita después (regla 19).
+- **Lo que falta.** `core/iva.js` cuenta lo que no tiene papel; la tarjeta del resumen dice cuántos
+  **gastos con factura** van sin respaldo (sin el papel, el crédito de IVA no se puede respaldar).
+  No obliga a adjuntar: vender sin el papel en la mano sigue siendo un toque.
+- **El paquete.** "Mandárselo a mi contador" manda un `.zip`: el Excel, `respaldos/` con cada
+  archivo nombrado para el contador (`2026-11-03 gasto 4 factura 119000.pdf`, armado por
+  `core/paquete.js`) y un `LEEME.txt` con lo que trae y lo que va sin papel. Antes de mandar, la
+  pantalla dice cuántos archivos van y cuánto pesa (regla 12). El `.zip` lo arma `armarZip` de
+  `excel.js`, sin librerías.
+- **Un respaldo que se quedó en otro teléfono** (los archivos no viajan por la nube) no está en
+  el paquete: cuenta como sin respaldo y el LEEME lo lista.
+
+## El cierre de mes (Fase 11, G4)
+
+- **La huella.** Al mandar el paquete, `core/cierre.js` saca un SHA-256 de todo lo que tiene plata
+  en el mes (cada venta, gasto y pago, con su monto, documento, estado y cuántos respaldos tiene),
+  armado siempre en el mismo orden. Un peso, un documento, una anulación o un respaldo la cambian;
+  el orden de anotación o una nota, no. Va impresa en la hoja Resumen y en el LEEME.
+- **El envío queda anotado** (`negocio.envios`, esquema 10): el mes, el momento, la huella y el
+  número de envío. Solo crece: la corrección de un mes es el envío 2.
+- **Si algo cambia después de mandar**, la tarjeta del resumen lo dice con el detalle de la
+  bitácora y el botón pasa a "Mandar la corrección". Si la huella no coincide y la bitácora no
+  explica por qué (un respaldo restaurado), también lo dice.
+- **La hoja Bitácora** del Excel trae los cambios del mes, en la hora del teléfono.
+- **La revisión antes de mandar** no bloquea: la ventana de "lo que va" dice cuántos van sin tipo,
+  sin documento o sin papel, y si es una corrección.
+- **Lo que no puede hacer:** si se restaura un respaldo viejo, se reemplazan también los envíos. Lo
+  nota el contador: la huella de su paquete no va a coincidir con la del próximo.
+- **La bitácora no se archiva** (decisión del 2026-11-30): sigue entera y viajando con la nube. Un
+  negocio de 30 ventas diarias junta ~1,9 MB al año; si un cliente se acerca al límite, se
+  resuelve ahí.
+
+## Pendientes y fechas del SII (Fase 11, G5)
+
+- **Pendientes.** *Negocio → Pendientes*: lo que pidió el contador, anotado por el emprendedor (el
+  contador no entra a la app). Puede ir amarrado a un gasto o venta del mes: se cierra solo cuando
+  ese registro recibe su papel. Los sueltos se cierran a mano. No se borran: quedan resueltos con
+  su fecha. Los abiertos salen en la tarjeta del resumen y en el LEEME del paquete.
+- **El F29.** `core/fechas-sii.js`: vence el día 20 (factura electrónica, por internet) o el 12 del
+  mes siguiente, según *Mi negocio*; si cae en fin de semana o feriado, pasa al día hábil
+  siguiente. El inicio de Negocio dice cuándo vence el próximo y si ese mes ya se mandó. En marzo y
+  abril recuerda la renta, sin inventar el día (lo dice el contador).
+- **Los feriados** viven en `src/data/feriados.js` (2026 y 2027). **Hay que revisarla cada año.**
+  Si falta uno, la app calcularía el vencimiento un día antes, nunca uno después.
+- **Al celular:** un recordatorio tres días antes del vencimiento, solo si ese mes no se ha mandado
+  al contador y solo con los avisos encendidos. Ver [AVISOS.md](AVISOS.md).
 
 ### La planilla
 

@@ -104,6 +104,70 @@ que dice cuánto me va a faltar en marzo y cuánto guardar desde ahora, sin abri
 
 ---
 
+## Fase 10 — La marca y el IVA  ✅ **Terminada y publicada el 2026-11-30.**
+
+Rama `fase-9-rediseno` (el nombre se lo puso Jaime antes de ordenar la numeración). Seis
+subfases, cada una con su plan aprobado:
+
+- **A.** Los colores de "Jaime Huera · Asesoría contable" y la letra Nunito guardada en la app.
+- **B.** 94 íconos propios en vez de emojis (`iconos/iconos.svg`, `src/ui/iconos.js`).
+- **C.** El zorro de la marca (sin nombre): bienvenida, arranque, listas vacías e ícono de la app.
+- **D.** La asesoría al pie del menú y en Ajustes (`src/ui/marca.js`). El botón de WhatsApp
+  aparece cuando haya enlace corto: todavía falta.
+- **E.** El sueldo libre como lo más grande de Inicio.
+- **F.** El IVA en Negocio y el "Resumen para mi contador" en Excel. Esquema 8.
+
+---
+
+## Fase 11 — El emprendedor y su contador
+
+**El cambio de enfoque del 2026-11-30.** La app pasa a ser el cuaderno del emprendedor en el que
+su contador puede confiar: completo, confiable y fácil de entregar. Lo personal (el sueldo libre)
+queda en segundo plano. El contador recibe lo que el emprendedor le manda; no entra a la app.
+Ver [PRODUCTO.md](PRODUCTO.md). Rama `fase-11-contador`.
+
+### G1 — Las reglas  ✅
+`CLAUDE.md`, `PRODUCTO.md` y este archivo reescritos con el enfoque nuevo. Reglas 19 (nada del
+negocio se borra) y 20 (no emite ni se conecta al SII); la 12 dice que los respaldos no salen
+*solos*.
+
+**Terminada cuando:** Jaime aprueba los textos.
+
+### G2 — Bitácora sin borrar  ✅
+Cada venta, gasto, anulación o corrección del negocio deja una entrada en una bitácora que solo
+crece: qué cambió, cuándo, y cómo era antes. Los gastos pasan a anularse con motivo en vez de
+borrarse. Función pura en `/src/core` con su prueba; esquema 9 con migración y respaldo previo.
+
+**Terminada cuando:** anulo un gasto y corrijo el documento de una venta, y en la bitácora veo
+las dos cosas con su fecha y su valor anterior; y no existe en la app ninguna forma de borrar
+un registro del negocio sin dejar rastro.
+
+### G3 — Respaldo de cada papel  ✅
+La app muestra qué venta o gasto no tiene su foto o PDF, y deja adjuntarlo desde la misma lista.
+El paquete para el contador pasa a ser un `.zip` con el Excel y los documentos del mes.
+
+**Terminada cuando:** el resumen me dice cuántos gastos con factura no tienen respaldo, adjunto
+los que faltan, y el `.zip` que llega por WhatsApp trae el Excel y cada documento con un nombre
+que el contador entiende.
+
+### G4 — Cierre de mes  ✅
+Una revisión antes de mandar: todo con documento, nada "sin tipo", respaldos completos. Al
+mandar, el mes queda marcado "enviado el día X" con una huella (SHA-256) de su contenido, que
+también va impresa en el Excel. Si después se toca algo de un mes enviado, la app lo muestra con
+el detalle de la bitácora.
+
+**Terminada cuando:** cierro un mes, cambio un gasto de ese mes, y la app me dice que el mes
+cambió después de enviado, qué cambió, y me ofrece mandar la corrección.
+
+### G5 — Pendientes y fechas  ✅
+Lo que el contador pide queda como pendiente hasta que se resuelve (lo anota el emprendedor).
+Las fechas del SII del mes (F29, la renta en abril) a la vista, con un solo aviso por fecha.
+
+**Terminada cuando:** anoto "me falta la factura del 12", la adjunto, el pendiente se cierra
+solo, y la app me muestra cuándo vence el F29 de este mes.
+
+---
+
 ## Definición de "terminado"
 
 Ninguna funcionalidad está lista hasta que:

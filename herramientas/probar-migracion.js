@@ -246,6 +246,51 @@ function main() {
   revisar('Un estado sin negocio pasa igual',
     Migraciones.migrate_7_a_8({ meta: { schemaVersion: 7 } }).meta.schemaVersion === 8);
 
+  /* --- 6d. Esquema 9: la bitácora (Fase 11, G2) ---
+     Los gastos y retiros ganan estado 'vigente' y el negocio una
+     bitácora VACÍA: no se inventan entradas de lo que ya existía. */
+  const nueve = Migraciones.migrate_8_a_9({
+    meta: { schemaVersion: 8 },
+    negocio: {
+      ventas: [{ id: 'v1', estado: 'pagada', documento: 'boleta', lineas: [{ cantidad: 1, precio: 1190 }] }],
+      compras: [{ id: 'c1', monto: 119000, documento: null, ivaFactura: null }],
+      retiros: [{ id: 'r1', monto: 50000, movimientoId: 'm9' }],
+      ajustes: { documentoHabitual: 'boleta' },
+    },
+  });
+  revisar('El paso 8 a 9 marca el esquema 9', nueve.meta.schemaVersion === 9);
+  revisar('La bitácora nace vacía: no se inventan entradas', JSON.stringify(nueve.negocio.bitacora) === '[]');
+  revisar('Los gastos y retiros quedan vigentes',
+    nueve.negocio.compras[0].estado === 'vigente' && nueve.negocio.retiros[0].estado === 'vigente');
+  revisar('Ningún monto ni referencia cambia',
+    nueve.negocio.compras[0].monto === 119000 && nueve.negocio.retiros[0].monto === 50000
+    && nueve.negocio.retiros[0].movimientoId === 'm9');
+  revisar('Las ventas no se tocan (ya tenían su estado)', nueve.negocio.ventas[0].estado === 'pagada');
+  revisar('Una bitácora que ya venía se conserva entera',
+    Migraciones.migrate_8_a_9({ meta: { schemaVersion: 8 }, negocio: { compras: [], retiros: [],
+      bitacora: [{ id: 'b1', tipo: 'venta' }] } }).negocio.bitacora.length === 1);
+  revisar('Un gasto ya anulado no vuelve a vigente',
+    Migraciones.migrate_8_a_9({ meta: { schemaVersion: 8 }, negocio: { compras: [{ id: 'c', estado: 'anulada' }], retiros: [] } })
+      .negocio.compras[0].estado === 'anulada');
+
+  /* --- 6e. Esquema 10: los envíos al contador (G4) --- */
+  const diez = Migraciones.migrate_9_a_10({ meta: { schemaVersion: 9 }, negocio: { ventas: [], compras: [], retiros: [], bitacora: [{ id: 'b' }] } });
+  revisar('El paso 9 a 10 marca el esquema 10 y nace sin envíos',
+    diez.meta.schemaVersion === 10 && JSON.stringify(diez.negocio.envios) === '[]');
+  revisar('Y no toca la bitácora', diez.negocio.bitacora.length === 1);
+  revisar('Envíos que ya venían se conservan',
+    Migraciones.migrate_9_a_10({ meta: { schemaVersion: 9 }, negocio: { envios: [{ periodo: '2026-11' }] } }).negocio.envios.length === 1);
+
+  /* --- 6f. Esquema 11: pendientes y día del F29 (G5) --- */
+  const once = Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { envios: [{ id: 'e' }], ajustes: { documentoHabitual: 'factura' } } });
+  revisar('El paso 10 a 11 marca el esquema 11, sin pendientes y con el F29 el día 20',
+    once.meta.schemaVersion === 11 && JSON.stringify(once.negocio.pendientes) === '[]' && once.negocio.ajustes.diaF29 === 20);
+  revisar('No toca los envíos ni los otros ajustes',
+    once.negocio.envios.length === 1 && once.negocio.ajustes.documentoHabitual === 'factura');
+  revisar('Un día 12 que ya venía se conserva; uno raro vuelve a 20',
+    Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { ajustes: { diaF29: 12 } } }).negocio.ajustes.diaF29 === 12
+    && Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { ajustes: { diaF29: 99 } } }).negocio.ajustes.diaF29 === 20);
+
   /* --- 7. Regla 7: una transferencia no mueve el patrimonio --- */
   const cuentaA = nuevo.cuentas[0];
   const cuentaB = {

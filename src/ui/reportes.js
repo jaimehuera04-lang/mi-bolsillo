@@ -264,6 +264,16 @@ const UiReportes = (() => {
               : `<div><span>Estimado a pagar de IVA</span><strong>${dinero(r.aPagar)}</strong></div>`}
           </div>`}
 
+        ${r.sinRespaldo.comprasConFactura ? `
+          <div class="aviso-respaldo">
+            <p class="ayuda"><strong>${r.sinRespaldo.comprasConFactura}
+              ${r.sinRespaldo.comprasConFactura === 1 ? 'gasto con factura no tiene' : 'gastos con factura no tienen'} su respaldo.</strong>
+              Sin el papel, tu contador no puede respaldar ese crédito de IVA. Toca el clip del gasto
+              para adjuntar la foto o el PDF.</p>
+            <button class="boton secundario chico" data-seccion="gastos">${Iconos.ico('clip')} Ver los gastos</button>
+          </div>` : (hayAlgo && !r.sinRespaldo.compras ? `
+          <p class="ayuda">${Iconos.ico('check', 'verde')} Todos los gastos del mes tienen su respaldo.</p>` : '')}
+
         ${r.sinDocumento ? `
           <p class="ayuda">${r.sinDocumento} ${r.sinDocumento === 1 ? 'venta fue' : 'ventas fueron'} sin documento:
              van en una línea aparte, sin IVA calculado, y tu contador decide cómo tratarlas.</p>` : ''}
@@ -286,14 +296,85 @@ const UiReportes = (() => {
 
         <p class="ayuda">Es una estimación: el número final lo calcula tu contador en el F29.
            La app no emite boletas ni facturas, no se conecta al SII y no calcula el PPM.</p>
+        ${lineaPendientesYFecha(periodoDe(anio, mes))}
+
+        ${estadoDelEnvio(periodoDe(anio, mes))}
+
         <button class="boton" data-reporte="contador" ${hayAlgo ? '' : 'disabled'}>
-          ${Iconos.ico('compartir')} Mandárselo a mi contador
+          ${Iconos.ico('compartir')} ${Cierre.ultimoEnvio(DatosNegocio.envios(), periodoDe(anio, mes))
+            ? 'Mandar la corrección' : 'Mandárselo a mi contador'}
         </button>
       </div>`;
   }
 
+  /* Los pendientes abiertos y el vencimiento del F29 de ese mes (G5). */
+  function lineaPendientesYFecha(periodo) {
+    const abiertos = DatosNegocio.pendientes().filter(p => p.estado === 'abierto');
+    const vence = FechasSii.vencimientoF29(periodo, DatosNegocio.ajustes().diaF29, Feriados.LISTA);
+    return `
+      <p class="ayuda">${Iconos.ico('calendario')} El F29 de este mes vence el ${esc(UiNegocio.fechaConDia(vence))}.</p>
+      ${abiertos.length ? `
+        <p class="ayuda">${Iconos.ico('portapapeles')} <strong>Tu contador te pidió ${abiertos.length} ${abiertos.length === 1 ? 'cosa que sigue' : 'cosas que siguen'} pendiente${abiertos.length === 1 ? '' : 's'}.</strong>
+          <button class="boton fantasma chico" data-seccion="pendientes">Ver</button></p>` : ''}`;
+  }
+
+  /* ---------------- El cierre de mes (G4) ---------------- */
+
+  const DOS_ = n => String(n).padStart(2, '0');
+  function cuandoFue(momento) {
+    const d = new Date(momento);
+    if (Number.isNaN(d.getTime())) return '';
+    // fechaLegible dice "Hoy" o "Ayer" para lo reciente: ahí no va "el".
+    const dia = Fechas.fechaLegible(Fechas.aISO(d.getFullYear(), d.getMonth(), d.getDate()));
+    const cuando = /^(hoy|ayer)$/i.test(dia) ? dia.toLowerCase() : `el ${dia}`;
+    return `${cuando} a las ${DOS_(d.getHours())}:${DOS_(d.getMinutes())}`;
+  }
+
+  /**
+   * "Enviado el 3 dic a las 10:20", y si después cambió algo de ese
+   * mes, qué cambió (de la bitácora). Además, en segundo plano, se
+   * recalcula la huella: si no coincide y la bitácora no explica por
+   * qué (por ejemplo, se restauró un respaldo), también se dice.
+   */
+  function estadoDelEnvio(periodo) {
+    const envio = Cierre.ultimoEnvio(DatosNegocio.envios(), periodo);
+    if (!envio) return '';
+    const cambios = Cierre.cambiosDesde(DatosNegocio.todo(), envio);
+    setTimeout(() => verificarHuella(envio, cambios.length), 0);
+    const titulo = e => {
+      const r = e.resumen || {};
+      const que = { venta: 'Venta', compra: 'Gasto', retiro: 'Pago a mí', stock: 'Bodega' }[e.tipo] || '';
+      return `${que}${r.folio ? ` N° ${r.folio}` : ''}: ${(Bitacora.ACCIONES[e.accion] || '').toLowerCase()}`
+           + (e.motivo ? ` (${e.motivo})` : '');
+    };
+    return `
+      <div class="estado-envio ${cambios.length ? 'cambio' : ''}">
+        <p class="ayuda"><strong>${Iconos.ico(cambios.length ? 'alerta' : 'check', cambios.length ? 'amarillo' : 'verde')}
+          ${envio.numero > 1 ? `Envío N° ${envio.numero} mandado` : 'Enviado'} ${esc(cuandoFue(envio.momento))}.</strong>
+          Huella ${esc(Cierre.huellaCorta(envio.huella))}.</p>
+        ${cambios.length ? `
+          <p class="ayuda"><strong>Cambió después de enviado: ${cambios.length} ${cambios.length === 1 ? 'cambio' : 'cambios'}.</strong>
+            Tu contador tiene la versión anterior. Mándale la corrección: va con la huella nueva y
+            con la hoja Bitácora, que dice qué cambió.</p>
+          <ul class="cambios-envio">${cambios.map(e => `<li>${esc(titulo(e))}</li>`).join('')}</ul>` : ''}
+        <p class="ayuda" id="huellaVerificada"></p>
+      </div>`;
+  }
+
+  async function verificarHuella(envio, cambiosAnotados) {
+    const caja = document.getElementById('huellaVerificada');
+    if (!caja || !window.crypto || !crypto.subtle) return;
+    const ahora = await Cierre.huellaDe(Cierre.contenidoDelMes(DatosNegocio.todo(), envio.periodo), crypto.subtle);
+    if (ahora !== envio.huella && !cambiosAnotados) {
+      const marco = caja.closest('.estado-envio');
+      if (marco) marco.classList.add('cambio');
+      caja.textContent = 'Los números de este mes ya no son los que se mandaron, y la bitácora no dice por qué '
+        + '(pasa al restaurar un respaldo). Mándale la corrección a tu contador.';
+    }
+  }
+
   /** La planilla del resumen: tres hojas (Resumen, Ventas, Compras). */
-  function hojasContador(anio, mes) {
+  function hojasContador(anio, mes, envio) {
     const r = Iva.resumenDelMes(DatosNegocio.todo(), periodoDe(anio, mes));
     const p = DatosNegocio.perfil();
     const nombreMes = Fechas.nombreMes(anio, mes);
@@ -308,6 +389,9 @@ const UiReportes = (() => {
       [[p.nombre || 'Mi negocio', 'titulo'], '', '', '', ''],
       [[`Resumen para el contador · ${nombreMes}`, 'subtitulo'], '', '', '', ''],
       [p.rut ? `RUT ${p.rut}` : '', '', '', '', ''],
+      // La huella del contenido (G4): si el próximo paquete de este mes
+      // trae otra, algo cambió, y la hoja Bitácora dice qué.
+      ...(envio ? [[`Envío N° ${envio.numero} · huella ${envio.huella}`, '', '', '', '']] : []),
       ['', '', '', '', ''],
       [['Ventas', 'destacado'], ['Cantidad', 'destacado'], ['Neto', 'destacado'], ['IVA', 'destacado'], ['Total', 'destacado']],
       fila(`Con ${N.boleta.toLowerCase()}`, r.ventas.boleta, lleva),
@@ -351,7 +435,7 @@ const UiReportes = (() => {
       sinEncabezado: true, sinFiltro: true, sinCuadricula: true,
       filas,
       // El párrafo final ocupa las cinco columnas.
-      combinar: [`A${filas.length}:E${filas.length}`, 'A1:E1', 'A2:E2'],
+      combinar: [`A${filas.length}:E${filas.length}`, 'A1:E1', 'A2:E2', ...(envio ? ['A4:E4'] : [])],
       altoDeFila: { [filas.length - 1]: 64 },   // cuenta desde 0
     };
 
@@ -390,7 +474,36 @@ const UiReportes = (() => {
       ]),
     };
 
-    return [resumen, hojaVentas, hojaCompras];
+    // La bitácora de lo del mes (G4): lo que se anotó, anuló o corrigió,
+    // para que el contador vea también las correcciones.
+    const ids = Cierre.idsDelMes(DatosNegocio.todo(), periodoDe(anio, mes));
+    const textoDe = obj => Object.keys(obj || {}).map(k => `${k}: ${obj[k] === null ? '—' : obj[k]}`).join(', ');
+    const hojaBitacora = {
+      nombre: 'Bitacora',
+      columnas: [
+        { titulo: 'Momento', ancho: 20 },
+        { titulo: 'Qué', ancho: 14 },
+        { titulo: 'Registro', ancho: 16 },
+        { titulo: 'Qué pasó', ancho: 24 },
+        { titulo: 'Antes', ancho: 26 },
+        { titulo: 'Después', ancho: 26 },
+        { titulo: 'Motivo', ancho: 30 },
+      ],
+      filas: DatosNegocio.bitacora().map(Bitacora.leer)
+        .filter(e => ids.has(e.registroId))
+        .sort((a, b) => (a.momento < b.momento ? -1 : 1))
+        .map(e => [
+          // En la hora del teléfono, no en UTC: es la que vio la persona.
+          (d => Number.isNaN(d.getTime()) ? e.momento
+            : `${Fechas.aISO(d.getFullYear(), d.getMonth(), d.getDate())} ${DOS_(d.getHours())}:${DOS_(d.getMinutes())}`)(new Date(e.momento)),
+          { venta: 'Venta', compra: 'Gasto', retiro: 'Pago a mí', stock: 'Bodega' }[e.tipo] || e.tipo,
+          e.resumen && e.resumen.folio ? `N° ${e.resumen.folio}` : '',
+          Bitacora.ACCIONES[e.accion] || e.accion,
+          textoDe(e.antes), textoDe(e.despues), e.motivo || '',
+        ]),
+    };
+
+    return [resumen, hojaVentas, hojaCompras, hojaBitacora];
   }
 
   /** Corregir el documento de una venta o compra "sin tipo", desde la tarjeta. */
@@ -426,19 +539,100 @@ const UiReportes = (() => {
       fiados:     () => [[hojaFiados()], `${marca}-por-cobrar.xlsx`],
       anual:      () => [[hojaAnual(anio)], `${marca}-${anio}.xlsx`],
       gente:      () => [hojasDeGente(), `${marca}-contactos.xlsx`],
-      contador:   () => [hojasContador(anio, mes), `${marca}-contador-${Fechas.claveMes(anio, mes)}.xlsx`],
     };
+    if (cual === 'contador') return bajarParaElContador(anio, mes, marca);
     const [hojas, nombre] = armadores[cual]();
     // El del contador se COMPARTE: la persona elige a quién (WhatsApp,
     // correo…). Los demás se bajan, como siempre.
     entregar(hojas, nombre, cual === 'contador'
-      ? { compartir: true, titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}` }
+      ? { compartir: true, titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}`, periodo: Fechas.claveMes(anio, mes) }
       : {});
   }
 
   const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-  async function entregar(hojas, nombre, { compartir = false, titulo = '' } = {}) {
+  /**
+   * El .zip del mes: el Excel, cada respaldo con un nombre que el
+   * contador entiende (core/paquete.js) y un LEEME.txt. Los archivos
+   * salen de IndexedDB; uno que ya no esté (se quedó en otro teléfono)
+   * se cuenta como sin respaldo, no revienta el paquete.
+   */
+  /**
+   * El paquete del contador (G3 y G4). La huella se calcula PRIMERO,
+   * para que la misma vaya impresa en el Excel, en el LEEME y en el
+   * registro del envío.
+   */
+  async function bajarParaElContador(anio, mes, marca) {
+    const periodo = periodoDe(anio, mes);
+    const n = DatosNegocio.todo();
+    let huella;
+    try {
+      huella = await Cierre.huellaDe(Cierre.contenidoDelMes(n, periodo), crypto.subtle);
+    } catch (e) {
+      return window.App.avisar('Este navegador no deja calcular la huella del mes.');
+    }
+    const anterior = Cierre.ultimoEnvio(DatosNegocio.envios(), periodo);
+    const envio = {
+      periodo, huella,
+      numero: anterior ? anterior.numero + 1 : 1,
+      ventas: n.ventas.filter(v => (v.fecha || '').slice(0, 7) === periodo).length,
+      compras: n.compras.filter(c => (c.fecha || '').slice(0, 7) === periodo).length,
+    };
+    const nombre = `${marca}-contador-${periodo}${envio.numero > 1 ? `-envio-${envio.numero}` : ''}.xlsx`;
+    entregar(hojasContador(anio, mes, envio), nombre, {
+      compartir: true, periodo, envio,
+      titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}`,
+    });
+  }
+
+  async function armarPaquete(blobExcel, nombreExcel, periodo, envio) {
+    const n = DatosNegocio.todo();
+    const r = Iva.resumenDelMes(n, periodo);
+    const delMes = x => typeof x.fecha === 'string' && x.fecha.slice(0, 7) === periodo;
+    const fichas = [
+      ...n.ventas.filter(delMes).flatMap(v => (v.adjuntos || []).map(a => ({
+        ...a, fecha: v.fecha, cual: 'venta', folio: v.folio,
+        documento: Iva.tipoDe(v.documento), total: DatosNegocio.totalDe(v) }))),
+      ...n.compras.filter(delMes).flatMap(c => (c.adjuntos || []).map(a => ({
+        ...a, fecha: c.fecha, cual: 'compra', folio: c.folio,
+        documento: Iva.tipoDe(c.documento), total: c.monto }))),
+    ];
+    const archivos = [{ nombre: nombreExcel, datos: new Uint8Array(await blobExcel.arrayBuffer()) }];
+    let puestos = 0;
+    for (const f of Paquete.nombrar(fichas)) {
+      const registro = await Adjuntos.obtener(f.id);
+      if (!registro || !registro.blob) continue;
+      archivos.push({ nombre: f.ruta, datos: new Uint8Array(await registro.blob.arrayBuffer()) });
+      puestos++;
+    }
+    const mes = Fechas.nombreMes(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)) - 1);
+    archivos.push({ nombre: 'LEEME.txt', datos: new TextEncoder().encode(Paquete.leeme({
+      negocio: DatosNegocio.perfil().nombre, mes, excel: nombreExcel, resumen: r, respaldos: puestos,
+      huella: envio && envio.huella, numero: envio && envio.numero,
+      pendientes: DatosNegocio.pendientes().filter(p => p.estado === 'abierto').map(p => p.texto),
+    })) });
+    return {
+      blob: new Blob([Excel.armarZip(archivos)], { type: 'application/zip' }),
+      nombre: nombreExcel.replace(/\.xlsx$/, '.zip'),
+      respaldos: puestos,
+      sinRespaldo: r.sinRespaldo.compras,
+      sinTipo: r.sinTipo,
+      sinDocumento: r.sinDocumento,
+    };
+  }
+
+  /** El mes queda marcado como enviado, con su huella (G4). */
+  function anotarEnvio(envio) {
+    if (!envio) return;
+    try {
+      DatosNegocio.registrarEnvio(envio);
+      if (typeof UiNegocio !== 'undefined') UiNegocio.refrescar();
+    } catch (e) {
+      window.App.avisar(e.message);
+    }
+  }
+
+  async function entregar(hojas, nombre, { compartir = false, titulo = '', periodo = '', envio = null } = {}) {
     let blob;
     try {
       // El armador de planillas llega cuando se pide una. Ver cargador.js.
@@ -450,12 +644,43 @@ const UiReportes = (() => {
     }
 
     if (compartir) {
-      // El menú de compartir del propio teléfono. La app no elige a quién
-      // ni manda nada sola: abre el menú y la persona decide.
-      const archivo = new File([blob], nombre, { type: TIPO_XLSX });
+      // El paquete del mes (G3): el Excel, los respaldos y un LEEME, en un
+      // .zip. Se arma ANTES de preguntar: así el toque de "Mandar" llega
+      // directo al menú de compartir (Safari exige que salga de un toque).
+      let paquete;
+      try {
+        paquete = await armarPaquete(blob, nombre, periodo, envio);
+      } catch (e) {
+        window.App.avisar('No se pudo armar el paquete.');
+        return;
+      }
+      const mb = paquete.blob.size / (1024 * 1024);
+      // Regla 12: los respaldos salen solo si la persona lo decide, y
+      // sabiendo qué va adentro.
+      const seguro = await Dialogos.confirmar({
+        titulo: 'Lo que va en el paquete',
+        texto: `El resumen en Excel y ${paquete.respaldos} ${paquete.respaldos === 1 ? 'respaldo' : 'respaldos'} `
+             + `(fotos y PDF de boletas y facturas). Pesa ${mb < 0.1 ? 'menos de 0,1' : mb.toFixed(1).replace('.', ',')} MB.`
+             + (paquete.sinRespaldo ? `\n\n${paquete.sinRespaldo} ${paquete.sinRespaldo === 1 ? 'gasto va' : 'gastos van'} sin su papel; el LEEME del paquete los lista.` : '')
+             + (paquete.sinTipo ? `
+
+${paquete.sinTipo} ${paquete.sinTipo === 1 ? 'registro va' : 'registros van'} sin tipo de documento anotado.` : '')
+             + (paquete.sinDocumento ? `
+
+${paquete.sinDocumento} ${paquete.sinDocumento === 1 ? 'venta fue' : 'ventas fueron'} sin documento: van aparte, sin IVA calculado.` : '')
+             + (envio && envio.numero > 1 ? `
+
+Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.` : '')
+             + (mb > 20 ? '\n\nEs un paquete grande: por WhatsApp llega igual, pero por correo puede que no.' : '')
+             + '\n\nLas fotos salen de tu teléfono solo con este envío.',
+        aceptar: 'Mandar', cancelar: 'Todavía no',
+      });
+      if (!seguro) return;
+      const archivo = new File([paquete.blob], paquete.nombre, { type: 'application/zip' });
       if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
         try {
           await navigator.share({ files: [archivo], title: titulo });
+          anotarEnvio(envio);
           return;
         } catch (e) {
           // Si cerró el menú sin elegir, no pasa nada y no se baja nada.
@@ -463,8 +688,9 @@ const UiReportes = (() => {
         }
       }
       // Un computador, o un navegador sin ese menú: se baja el archivo.
-      descargar(blob, nombre);
-      window.App.avisar('Planilla bajada. Mándasela a tu contador por WhatsApp o por correo.');
+      descargar(paquete.blob, paquete.nombre);
+      anotarEnvio(envio);
+      window.App.avisar('Paquete bajado. Mándaselo a tu contador por WhatsApp o por correo.');
       return;
     }
 

@@ -1,9 +1,21 @@
 # Mi Bolsillo
-App web / PWA de finanzas personales para Chile (CLP). HTML, CSS y JS puro, sin build. Publicada en https://jaimehuera04-lang.github.io/mi-bolsillo/
+App web / PWA para emprendedores chilenos y su contador, con las finanzas personales del dueño aparte (CLP). HTML, CSS y JS puro, sin build. Publicada en https://jaimehuera04-lang.github.io/mi-bolsillo/
 
-**La idea:** otras apps muestran lo que gastaste; esta muestra **lo que ya prometiste**. La cifra central
-no es el saldo, es el **sueldo libre** del mes = ingreso previsto − cuotas − compromisos fijos −
-estacionales − aportes a metas. Si una función no ayuda a entender o proteger ese número, no entra.
+**La idea (desde el 2026-11-30):** Mi Bolsillo es **el cuaderno del emprendedor en el que su contador
+puede confiar**. Registra todo lo del negocio, con su papel y sin borrar nada, y se lo entrega
+ordenado al contador cada mes. Es la herramienta de la asesoría de Jaime Huera para sus clientes.
+
+La plata personal del dueño sigue aparte, con su **sueldo libre** (ingreso previsto − cuotas −
+compromisos fijos − estacionales − aportes a metas), porque mezclar la plata del negocio con la
+propia es el primer error que el contador tiene que arreglar. Lo personal queda, pero en segundo
+plano.
+
+**El filtro:** si una función no ayuda a que el registro del negocio sea **completo, confiable o
+fácil de entregar al contador**, o a proteger el sueldo libre del dueño, no entra.
+
+**Cómo llega al contador:** se lo manda el emprendedor (el paquete del mes, por el menú de
+compartir del teléfono). El contador no entra a la app ni tiene cuenta: todo vive en el teléfono
+del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 
 ## Reglas no negociables
 1. **La IA nunca calcula.** datos → motor determinístico → resultados → la IA solo redacta. Fases 0 a 5: sin IA.
@@ -26,9 +38,11 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
 11. **Se escribe con tildes y eñes**, y las preguntas llevan `¿?`. Vale también para los
     comentarios del código. Nunca en nombres del programa (clases CSS, claves, ids). Regla 7 de
     [VOZ.md](VOZ.md).
-12. **Los respaldos no salen del aparato.** Las fotos y archivos adjuntos viven en IndexedDB
+12. **Los respaldos no salen solos del aparato.** Las fotos y archivos adjuntos viven en IndexedDB
     (`storage/adjuntos.js`); el estado guarda solo la ficha `{ id, nombre, tipo, tamano }`. No
     suben a la nube ni entran en el `.json`: una boleta lleva el local, la tarjeta y la hora.
+    **Salen solo cuando la persona arma y manda el paquete del mes a su contador**, por el menú
+    de compartir del teléfono, y la pantalla dice qué va adentro antes de mandarlo.
     Y el lector de comprobantes (`core/lector.js`) **propone y nunca anota solo**, mostrando de
     qué línea sacó cada dato. Ver *Entradas de datos* en [ARQUITECTURA.md](ARQUITECTURA.md).
 13. **La plata del negocio no es tu plata.** La pestaña Negocio lleva su propia contabilidad:
@@ -73,8 +87,18 @@ estacionales − aportes a metas. Si una función no ayuda a entender o proteger
     módulos lo espera (`await Cargador.traer('excel')`) y nunca supone que ya está.
     Antes de publicar: `node herramientas/probar-cargador.js`. Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 
+19. **Nada del negocio se borra: se anula con un motivo, y queda en la bitácora.** Una venta, un
+    gasto o una corrección deja anotado qué cambió, cuándo y cómo era antes. La bitácora solo
+    crece: no se edita ni se vacía. Si un mes ya se le mandó al contador y después se toca algo
+    de ese mes, la app lo muestra. Un registro que se puede borrar sin dejar rastro es un
+    registro en el que el contador no puede confiar.
+
+20. **La app no emite documentos tributarios ni se conecta al SII.** Anota qué documento se usó
+    (boleta, factura o sin documento) y ordena eso para el contador. El IVA que muestra es una
+    estimación, y el F29 lo hace el contador. Ver [NEGOCIO.md](NEGOCIO.md).
+
 ## Los demás documentos
-- [PRODUCTO.md](PRODUCTO.md) — idea central, las tres funciones, no-goals, contexto chileno.
+- [PRODUCTO.md](PRODUCTO.md) — la idea (emprendedor y contador), el ciclo del mes, lo personal, no-goals, contexto chileno.
 - [VOZ.md](VOZ.md) — cómo le habla la app al usuario. Es spec, no sugerencia.
 - [ARQUITECTURA.md](ARQUITECTURA.md) — capas, modelo de datos, motor de compromisos, privacidad e IA.
 - [ROADMAP.md](ROADMAP.md) — las fases y su criterio verificable de término.

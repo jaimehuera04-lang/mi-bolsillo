@@ -10,7 +10,7 @@
 
 const Esquema = (() => {
 
-  const VERSION_ESQUEMA = 8;
+  const VERSION_ESQUEMA = 11;
 
   // La llave ya no lleva el número de versión: la versión vive DENTRO
   // del objeto. Poner "v1" en el nombre invita a crear otra llave en
@@ -223,6 +223,22 @@ const Esquema = (() => {
          poder deshacer los dos juntos y no dejar un ingreso huérfano. */
       retiros: [],
 
+      /* bitacora (esquema 9): todo lo que se anotó, anuló o corrigió
+         en el negocio, con lo que cambió. SOLO CRECE: no se edita ni
+         se vacía (regla 19 de CLAUDE.md). Ver core/bitacora.js. */
+      bitacora: [],
+
+      /* envios (esquema 10): cada vez que se le mandó un mes al
+         contador, con su huella. Solo crece, como la bitácora.
+         Ver core/cierre.js. */
+      envios: [],
+
+      /* pendientes (esquema 11): lo que pidió el contador ("me falta la
+         factura del 12"). Lo anota el emprendedor. Si va amarrado a un
+         gasto o venta, se cierra solo al adjuntarle su papel. No se
+         borran: quedan resueltos. */
+      pendientes: [],
+
       ajustes: {
         folioVenta: 1,
         folioCotizacion: 1,
@@ -233,6 +249,9 @@ const Esquema = (() => {
         // ni facturas: solo anota qué documento se usó. Ver core/iva.js.
         documentoHabitual: 'boleta',
         exentoIva: false,
+        // El día del mes siguiente en que vence el F29 (G5): 20 para quien
+        // emite factura electrónica y declara por internet; 12 si no.
+        diaF29: 20,
         avisarStockBajo: true,
         catalogo: {
           whatsapp: '',

@@ -152,10 +152,12 @@ const Negocio = (() => {
   function resumenDelMes(negocio, anio, mes) {
     const ventas = ((negocio && negocio.ventas) || [])
       .filter(v => ventaCuenta(v) && esDelMes(v.fecha, anio, mes));
+    // Un gasto o un retiro anulado sigue a la vista (regla 19), pero no
+    // cuenta: la plata no salió de la caja.
     const compras = ((negocio && negocio.compras) || [])
-      .filter(c => esDelMes(c.fecha, anio, mes));
+      .filter(c => c.estado !== 'anulada' && esDelMes(c.fecha, anio, mes));
     const retiros = ((negocio && negocio.retiros) || [])
-      .filter(r => esDelMes(r.fecha, anio, mes));
+      .filter(r => r.estado !== 'anulada' && esDelMes(r.fecha, anio, mes));
 
     const vendido      = ventas.reduce((t, v) => t + totalDe(v), 0);
     const costoVendido = ventas.reduce((t, v) => t + sumaDeCostos(v.lineas), 0);

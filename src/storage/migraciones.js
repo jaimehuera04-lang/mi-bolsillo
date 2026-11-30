@@ -296,7 +296,71 @@ const Migraciones = (() => {
     return nuevo;
   }
 
-  /* La cadena. Para agregar el esquema 9, se suma una línea aquí. */
+  /* ------------------------------------------------------------
+     8 → 9: la bitácora del negocio (Fase 11, G2).
+
+     - El negocio gana "bitacora": [] (o conserva la que traiga).
+     - Cada gasto y cada retiro gana "estado": 'vigente'. Desde el
+       esquema 9 no se borran: se anulan, y el estado lo dice.
+
+     La bitácora nace VACÍA. No se le inventan entradas "se anotó"
+     a lo que ya existía: no sabemos cuándo se anotó cada cosa ni si
+     se corrigió, y una entrada inventada sería justo lo contrario de
+     un registro confiable. La historia empieza hoy.
+
+     Ningún monto se toca. El respaldo previo lo deja almacenamiento.js.
+     ------------------------------------------------------------ */
+  function migrate_8_a_9(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      const vigente = x => ({ ...x, estado: x.estado || 'vigente' });
+      nuevo.negocio = {
+        ...n,
+        compras: Array.isArray(n.compras) ? n.compras.map(vigente) : [],
+        retiros: Array.isArray(n.retiros) ? n.retiros.map(vigente) : [],
+        bitacora: Array.isArray(n.bitacora) ? n.bitacora : [],
+      };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 9 };
+    return nuevo;
+  }
+
+  /* ------------------------------------------------------------
+     9 → 10: el cierre de mes (Fase 11, G4).
+     El negocio gana "envios": [] (o conserva los que traiga). Nace
+     vacío: ningún mes se dio por mandado antes de existir el registro.
+     ------------------------------------------------------------ */
+  function migrate_9_a_10(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      nuevo.negocio = { ...n, envios: Array.isArray(n.envios) ? n.envios : [] };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 10 };
+    return nuevo;
+  }
+
+  /* ------------------------------------------------------------
+     10 → 11: pendientes y fechas del SII (Fase 11, G5).
+     El negocio gana "pendientes": [] y ajustes.diaF29 (20).
+     ------------------------------------------------------------ */
+  function migrate_10_a_11(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      const a = n.ajustes || {};
+      nuevo.negocio = {
+        ...n,
+        pendientes: Array.isArray(n.pendientes) ? n.pendientes : [],
+        ajustes: { ...a, diaF29: a.diaF29 === 12 ? 12 : 20 },
+      };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 11 };
+    return nuevo;
+  }
+
+  /* La cadena. Para agregar el esquema 12, se suma una línea aquí. */
   const CADENA = {
     1: migrate_1_a_2,
     2: migrate_2_a_3,
@@ -305,6 +369,9 @@ const Migraciones = (() => {
     5: migrate_5_a_6,
     6: migrate_6_a_7,
     7: migrate_7_a_8,
+    8: migrate_8_a_9,
+    9: migrate_9_a_10,
+    10: migrate_10_a_11,
   };
 
   /** Que versión tiene este objeto. El esquema 1 usaba 'versión' suelto. */
@@ -344,5 +411,5 @@ const Migraciones = (() => {
     return { estado: actual, desde, hasta: v, migro: desde !== v };
   }
 
-  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8 };
+  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9, migrate_9_a_10, migrate_10_a_11 };
 })();
