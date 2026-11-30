@@ -11,7 +11,7 @@
 
 /* ---------- La tarjeta principal ---------- */
 .hero-sueldo {
-  background: linear-gradient(160deg, var(--verde), var(--verde-oscuro));
+  background: linear-gradient(160deg, var(--marino-claro), var(--marino));
   color: #fff;
   cursor: pointer;
   position: relative;
@@ -46,9 +46,12 @@
   background: rgba(255, 255, 255, .3);
 }
 .barra-comprometido > span { display: block; height: 100%; }
-.barra-comprometido .cuotas       { background: rgba(0, 0, 0, .42); }
-.barra-comprometido .fijos        { background: rgba(0, 0, 0, .28); }
-.barra-comprometido .estacionales { background: rgba(0, 0, 0, .16); }
+/* Sobre el marino, una sombra negra no se ve: los tramos van en el
+   azul de la marca, de más fuerte a más tenue. Sobre el rojo de un
+   mes que no cierra vuelven a ser sombras, más abajo. */
+.barra-comprometido .cuotas       { background: var(--azul-marca); }
+.barra-comprometido .fijos        { background: rgba(14, 156, 232, .6); }
+.barra-comprometido .estacionales { background: rgba(14, 156, 232, .35); }
 .barra-comprometido .metas        { background: rgba(255, 255, 255, .45); }
 
 .leyenda-comprometido {
@@ -58,14 +61,18 @@
 .leyenda-comprometido i {
   width: 9px; height: 9px; border-radius: 3px; display: inline-block;
 }
-.leyenda-comprometido .cuotas       { background: rgba(0, 0, 0, .42); }
-.leyenda-comprometido .fijos        { background: rgba(0, 0, 0, .28); }
-.leyenda-comprometido .estacionales { background: rgba(0, 0, 0, .16); }
+.leyenda-comprometido .cuotas       { background: var(--azul-marca); }
+.leyenda-comprometido .fijos        { background: rgba(14, 156, 232, .6); }
+.leyenda-comprometido .estacionales { background: rgba(14, 156, 232, .35); }
 .leyenda-comprometido .metas        { background: rgba(255, 255, 255, .45); }
+
+.hero-sueldo.en-rojo .cuotas       { background: rgba(0, 0, 0, .42); }
+.hero-sueldo.en-rojo .fijos        { background: rgba(0, 0, 0, .28); }
+.hero-sueldo.en-rojo .estacionales { background: rgba(0, 0, 0, .16); }
 .leyenda-comprometido .libre        { background: rgba(255, 255, 255, .85); }
 
-.hero-sueldo .fila-botones .boton { background: #fff; color: var(--verde-oscuro); }
-.hero-sueldo.vacia .fila-botones .boton { background: var(--verde); color: #fff; }
+.hero-sueldo .fila-botones .boton { background: #fff; color: var(--marino); }
+.hero-sueldo.vacia .fila-botones .boton { background: var(--marca); color: #fff; }
 
 /* ---------- Avisos ---------- */
 .aviso-sueldo {
@@ -108,7 +115,7 @@
 .liberacion .ayuda { margin: 2px 0 0; }
 
 /* ---------- El desglose ---------- */
-.total-sueldo { border: 2px solid var(--verde); }
+.total-sueldo { border: 2px solid var(--marca); }
 .total-sueldo.en-rojo { border-color: var(--rojo); }
 .fila-total {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -131,7 +138,7 @@
   font-weight: 700; cursor: pointer; transition: transform .1s ease;
 }
 .pastilla:active { transform: scale(.92); }
-.pastilla.activa { background: var(--verde); border-color: var(--verde); color: #fff; }
+.pastilla.activa { background: var(--marca); border-color: var(--marca); color: #fff; }
 
 .veredicto { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
 .veredicto .icono { font-size: 26px; line-height: 1.05; }

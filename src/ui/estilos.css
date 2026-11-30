@@ -7,7 +7,31 @@
    ============================================================ */
 
 :root {
-  /* Colores base */
+  /* ---- La marca: Jaime Huera · Asesoría contable ----
+     El marino es el fondo de lo importante (encabezado, la tarjeta
+     del sueldo libre, el arranque). El azul es lo que se toca:
+     botones, lo elegido, los enlaces.
+
+     Ojo con el azul: el de la marca (#0E9CE8) con letra blanca
+     encima no llega al mínimo para leer cómodo (da 3 a 1 y se pide
+     4,5 a 1). Por eso los botones usan --marca, un tono más hondo
+     del mismo azul, y el #0E9CE8 puro queda para lo que no lleva
+     letra encima.
+
+     El naranja es SOLO del zorro. Si aparece en un botón o en un
+     aviso, el zorro deja de ser el zorro. */
+  --marino:       #0B1F3A;
+  --marino-claro: #163A66;   /* el otro extremo del degradé marino */
+  --azul-marca:   #0E9CE8;
+  --marca:        #0A7BC0;   /* fondo de botones y lo elegido */
+  --marca-texto:  #0A7BC0;   /* letra azul sobre fondo claro */
+  --marca-suave:  #E6F4FD;   /* fondo de lo elegido y de los consejos */
+  --marca-oscuro: #08629A;   /* letra sobre --marca-suave */
+  --zorro:        #F8691A;
+
+  /* ---- La plata ----
+     El verde ya no es la marca: significa "entró plata" y nada más.
+     El rojo, "salió" o "no alcanza". */
   --verde:        #10a072;
   --verde-suave:  #e8f7f1;
   --verde-oscuro: #0b7554;
@@ -17,11 +41,11 @@
   --morado:       #7c5cd6;
   --amarillo:     #e8a33d;
 
-  --fondo:        #f4f6f8;
+  --fondo:        #f3f6fa;
   --tarjeta:      #ffffff;
-  --texto:        #1c2530;
-  --texto-suave:  #667585;
-  --borde:        #e4e9ee;
+  --texto:        #0B1F3A;
+  --texto-suave:  #5a6b80;
+  --borde:        #e1e8f0;
 
   --radio:        18px;
   --sombra:       0 2px 10px rgba(20, 35, 50, .06);
@@ -83,21 +107,26 @@
   --capa-arranque: 200;
 
   /* El fondo de escritorio: lo que rodea al marco del teléfono */
-  --fondo-escritorio: #dfe5ea;
+  --fondo-escritorio: #dbe3ec;
 }
 
-/* Modo oscuro: se activa solo si el celular está en modo oscuro */
+/* Modo oscuro: se activa solo si el celular está en modo oscuro.
+   El fondo tira a marino, no a gris, para que siga siendo la marca. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --fondo:       #12171d;
-    --tarjeta:     #1b222b;
+    --fondo:       #0c1522;
+    --tarjeta:     #15202f;
     --texto:       #e9eef3;
-    --texto-suave: #94a3b3;
-    --borde:       #2a333e;
+    --texto-suave: #97a8bc;
+    --borde:       #24324a;
+    --marino-claro: #1b4a80;  /* en oscuro el degradé sube un poco para despegarse del fondo */
+    --marca-texto: #4db8f0;   /* el azul se aclara para leerse sobre fondo oscuro */
+    --marca-suave: #10314d;
+    --marca-oscuro: #8fd0f5;
     --verde-suave: #12352a;
     --rojo-suave:  #3a1f1d;
     --sombra:      0 2px 10px rgba(0, 0, 0, .3);
-    --fondo-escritorio: #090c10;
+    --fondo-escritorio: #060c15;
   }
 }
 
@@ -177,7 +206,7 @@ p  { margin: 0 0 10px; }
 /* ---------- Pantalla de registro (solo la primera vez) ---------- */
 .bienvenida {
   position: absolute; inset: 0; z-index: var(--capa-bienvenida);
-  background: linear-gradient(160deg, var(--verde), var(--verde-oscuro));
+  background: linear-gradient(160deg, var(--marino-claro), var(--marino));
   display: flex; align-items: center; justify-content: center;
   padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 20px);
   overflow-y: auto;
@@ -219,7 +248,7 @@ input.con-error:focus { outline-color: var(--rojo); }
   flex: 0 0 auto;
   position: relative; z-index: var(--capa-encabezado);
   padding: calc(env(safe-area-inset-top) + 18px) 18px 14px;
-  background: linear-gradient(135deg, var(--verde), var(--verde-oscuro));
+  background: linear-gradient(135deg, var(--marino-claro), var(--marino));
   color: #fff;
   border-radius: 0 0 26px 26px;
   transition: box-shadow .22s ease;
@@ -314,12 +343,12 @@ input.con-error:focus { outline-color: var(--rojo); }
   border: 0; border-radius: 14px; padding: 13px 16px;
   font-size: 15px; font-weight: 600; font-family: inherit;
   cursor: pointer; transition: transform .12s ease, filter .12s ease;
-  background: var(--verde); color: #fff; width: 100%;
+  background: var(--marca); color: #fff; width: 100%;
 }
 .boton:active { transform: scale(.97); }
 .boton.secundario { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); }
 .boton.peligro    { background: var(--rojo); }
-.boton.fantasma   { background: transparent; color: var(--verde); font-weight: 600; }
+.boton.fantasma   { background: transparent; color: var(--marca-texto); font-weight: 600; }
 /* "chico" sigue siendo comodo de tocar con el dedo (unos 39px de alto) */
 .boton.chico      { padding: 10px 13px; font-size: 13px; width: auto; }
 
@@ -352,7 +381,7 @@ input.con-error:focus { outline-color: var(--rojo); }
 .avatar {
   width: 44px; height: 44px; flex: 0 0 44px;
   border-radius: 50%;
-  background: linear-gradient(140deg, var(--verde), var(--verde-oscuro));
+  background: linear-gradient(140deg, var(--marino-claro), var(--marino));
   background-size: cover; background-position: center;
   color: #fff; font-family: inherit; font-weight: 700; font-size: 16px;
   letter-spacing: .02em;
@@ -459,10 +488,10 @@ input.con-error:focus { outline-color: var(--rojo); }
 /* La pestaña en la que estás se marca con fondo, no solo con color:
    en una lista vertical el color solo se pierde de vista. */
 .menu-lateral button[data-pantalla].activa {
-  background: var(--verde-suave); color: var(--verde-oscuro);
+  background: var(--marca-suave); color: var(--marca-oscuro);
 }
 @media (prefers-color-scheme: dark) {
-  .menu-lateral button[data-pantalla].activa { color: #7fe3bd; }
+  .menu-lateral button[data-pantalla].activa { color: var(--marca-oscuro); }
 }
 
 .menu-pie {
@@ -475,7 +504,7 @@ input.con-error:focus { outline-color: var(--rojo); }
   position: absolute; right: 18px;
   bottom: calc(var(--alto-barra-inferior) + 16px);
   width: 58px; height: 58px; border-radius: 50%;
-  background: var(--verde); color: #fff; border: 0;
+  background: var(--marca); color: #fff; border: 0;
   font-size: 30px; line-height: 1; cursor: pointer; z-index: var(--capa-boton-flotante);
   box-shadow: var(--sombra-alta);
   transition: transform .12s ease;
@@ -536,7 +565,7 @@ input, select, textarea {
   border: 1px solid var(--borde); border-radius: 13px;
   background: var(--tarjeta); color: var(--texto);
 }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
 .ayuda { font-size: 12px; color: var(--texto-suave); margin: 5px 0 0; }
 
 .interruptor-tipo { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 4px; }
@@ -556,7 +585,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
   display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px;
 }
 .rejilla-categorias button .emoji { font-size: 21px; }
-.rejilla-categorias button.activa { border-color: var(--verde); background: var(--verde-suave); font-weight: 700; }
+.rejilla-categorias button.activa { border-color: var(--marca); background: var(--marca-suave); font-weight: 700; }
 
 /* ---------- Ventana emergente (modal) ---------- */
 /* La hoja entra y sale deslizandose, como las de cualquier app. Antes
@@ -614,8 +643,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 
 /* ---------- Cajita educativa ---------- */
 .consejo {
-  background: var(--verde-suave); border-radius: 14px; padding: 13px 14px;
-  font-size: 13.5px; border-left: 4px solid var(--verde);
+  background: var(--marca-suave); border-radius: 14px; padding: 13px 14px;
+  font-size: 13.5px; border-left: 4px solid var(--marca);
 }
 .consejo strong { display: block; margin-bottom: 3px; }
 .consejo.aviso { background: #fff6e6; border-left-color: var(--amarillo); }
@@ -652,7 +681,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
   border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600;
   cursor: pointer; font-family: inherit;
 }
-.pestanas-grafico button.activa { background: var(--verde); color: #fff; border-color: var(--verde); }
+.pestanas-grafico button.activa { background: var(--marca); color: #fff; border-color: var(--marca); }
 
 /* ---------- Metas ---------- */
 .meta { display: flex; gap: 12px; align-items: flex-start; }
@@ -663,7 +692,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 /* ---------- Varios ---------- */
 .aviso-instalar {
   display: none; align-items: center; gap: 10px;
-  background: var(--tarjeta); border: 1px dashed var(--verde);
+  background: var(--tarjeta); border: 1px dashed var(--marca);
   border-radius: 14px; padding: 12px; margin-bottom: 14px; font-size: 13px;
 }
 .aviso-instalar.visible { display: flex; }
@@ -844,8 +873,8 @@ input[readonly] {
 
 /* El resultado de la lectura. Verde porque acompaña, no porque alerte. */
 .consejo.lectura {
-  background: var(--verde-suave);
-  border-left-color: var(--verde);
+  background: var(--marca-suave);
+  border-left-color: var(--marca);
   margin-top: 12px;
 }
 .consejo.lectura[hidden] { display: none; }
@@ -870,7 +899,7 @@ input[readonly] {
 .fila-cartola:last-child { border-bottom: 0; }
 .fila-cartola input[type="checkbox"] {
   width: 21px; height: 21px; flex: 0 0 21px; margin-top: 3px;
-  accent-color: var(--verde);
+  accent-color: var(--marca);
 }
 .fila-cartola .cuerpo { flex: 1; min-width: 0; }
 .fila-cartola .encabezado {
@@ -946,9 +975,9 @@ input[readonly] {
 .app.recibiendo-archivo::before {
   content: "";
   inset: 10px;
-  border: 2px dashed var(--verde);
+  border: 2px dashed var(--marca);
   border-radius: var(--radio);
-  background: rgba(16, 160, 114, .12);
+  background: rgba(14, 156, 232, .12);
 }
 .app.recibiendo-archivo::after {
   content: "Suéltalo para leerlo";
@@ -956,7 +985,7 @@ input[readonly] {
   transform: translate(-50%, -50%);
   padding: 13px 20px;
   border-radius: 999px;
-  background: var(--verde);
+  background: var(--marca);
   color: #fff;
   font-weight: 700;
   font-size: 15px;
