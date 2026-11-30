@@ -247,6 +247,25 @@ apagado.stock.push({ id: 's9', fecha: HOY, productoId: 'p1', varianteId: null, c
 revisar('Si apagaste el aviso de stock, no molesta',
   Negocio.alertas(apagado, HOY).some(a => a.icono === '📦'), false);
 
+/* ---------------- Lo anulado no cuenta (regla 19) ---------------- */
+console.log('\nUn gasto o un retiro anulado no cuenta');
+
+const conAnulados = { activo: true, productos: [], ventas: [], cotizaciones: [], stock: [],
+  clientes: [], proveedores: [], empleados: [], ajustes: {},
+  compras: [
+    { id: 'c1', fecha: '2026-09-05', monto: 10000, estado: 'vigente' },
+    { id: 'c2', fecha: '2026-09-06', monto: 99999, estado: 'anulada' },
+    { id: 'c3', fecha: '2026-09-07', monto: 5000 },               // de antes del esquema 9
+  ],
+  retiros: [
+    { id: 'r1', fecha: '2026-09-08', monto: 20000, estado: 'vigente' },
+    { id: 'r2', fecha: '2026-09-09', monto: 88888, estado: 'anulada' },
+  ],
+};
+const sep = Negocio.resumenDelMes(conAnulados, 2026, 8);
+revisar('Los gastos anulados no suman', sep.gastado, 15000);
+revisar('Los retiros anulados no suman', sep.retirado, 20000);
+
 /* ---------------- Un negocio recién nacido ---------------- */
 console.log('\nUn negocio en blanco');
 

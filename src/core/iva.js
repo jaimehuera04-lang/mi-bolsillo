@@ -94,6 +94,7 @@ const Iva = (() => {
     const detalleVentas = [];
     const detalleCompras = [];
     let anuladas = 0;
+    let comprasAnuladas = 0;
 
     for (const v of n.ventas || []) {
       if (!delMes(v.fecha, periodo)) continue;
@@ -114,6 +115,8 @@ const Iva = (() => {
 
     for (const c of n.compras || []) {
       if (!delMes(c.fecha, periodo)) continue;
+      // Un gasto anulado (regla 19) no da crédito: se cuenta aparte.
+      if (c.estado === 'anulada') { comprasAnuladas++; continue; }
       const tipo = tipoDe(c.documento);
       const total = entero(c.monto);
       // Solo la factura de compra da crédito. Una boleta de compra no.
@@ -140,7 +143,7 @@ const Iva = (() => {
     return {
       periodo,
       exento,
-      ventas, compras, anuladas,
+      ventas, compras, anuladas, comprasAnuladas,
       debito,
       credito,
       // Lo que se estima pagar de IVA, o el crédito que sobra y pasa al

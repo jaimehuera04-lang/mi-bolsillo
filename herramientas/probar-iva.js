@@ -172,6 +172,19 @@ revisar('Nada da crédito', r3.credito, 0);
 revisar('Ni a pagar ni remanente', [r3.aPagar, r3.remanente], [0, 0]);
 revisar('Las ventas con documento cuentan completas', r3.ventasNetas, 15470 + 5950);
 
+/* ---------------- Gastos anulados (regla 19) ---------------- */
+console.log('\nUn gasto anulado no da crédito');
+
+const conAnulada = negocioDePrueba();
+conAnulada.compras.push({ id: 'c9', folio: 9, fecha: '2026-10-08', documento: 'factura', monto: 119000,
+  ivaFactura: null, estado: 'anulada' });
+const r5 = Iva.resumenDelMes(conAnulada, '2026-10');
+revisar('El crédito queda igual que sin el gasto anulado', r5.credito, 571);
+revisar('No aparece en el detalle de compras', r5.detalleCompras.some(c => c.id === 'c9'), false);
+revisar('Pero se cuenta aparte', r5.comprasAnuladas, 1);
+revisar('Un gasto "vigente" cuenta normal',
+  Iva.resumenDelMes({ ventas: [], compras: [{ id: 'x', fecha: '2026-10-01', documento: 'factura', monto: 1190, estado: 'vigente' }] }, '2026-10').credito, 190);
+
 /* ---------------- Casos vacíos ---------------- */
 console.log('\nSin nada anotado');
 
