@@ -414,6 +414,31 @@ copia.length = 0;
 revisar('Vaciar la copia que entrega la puerta no vacía la bitácora', DatosNegocio.bitacora().length > 0, true);
 revisar('Ninguna entrada dice "borrar"', DatosNegocio.bitacora().some(e => e.accion === 'borrar'), false);
 
+/* ------------------------------------------------------------
+   Adjuntar el papel después (G3).
+   ------------------------------------------------------------ */
+console.log('\nAdjuntar el respaldo después');
+
+const gastoSinPapel = DatosNegocio.registrarCompra({ descripcion: 'Arriendo', documento: 'factura', monto: 300000 });
+revisar('Un gasto nuevo sin papel no tiene respaldos', gastoSinPapel.adjuntos.length, 0);
+DatosNegocio.adjuntar('compra', gastoSinPapel.id, [{ id: 'adj-1', nombre: 'factura arriendo.pdf', tipo: 'application/pdf', tamano: 100 }]);
+revisar('Después se le puede colgar su factura', DatosNegocio.compraPorId(gastoSinPapel.id).adjuntos.length, 1);
+const entAdj = DatosNegocio.bitacora().at(-1);
+revisar('Y queda en la bitácora con el nombre del archivo, no el archivo',
+  [entAdj.accion, entAdj.resumen.archivos], ['adjuntar', ['factura arriendo.pdf']]);
+revisar('Adjuntar no cambia el monto', DatosNegocio.compraPorId(gastoSinPapel.id).monto, 300000);
+DatosNegocio.anularCompra(gastoSinPapel.id, 'Era del mes pasado');
+DatosNegocio.adjuntar('compra', gastoSinPapel.id, [{ id: 'adj-2', nombre: 'nota.jpg', tipo: 'image/jpeg', tamano: 50 }]);
+revisar('A un gasto anulado también se le puede adjuntar (el papel es registro)',
+  DatosNegocio.compraPorId(gastoSinPapel.id).adjuntos.length, 2);
+const antesVacio = DatosNegocio.bitacora().length;
+DatosNegocio.adjuntar('compra', gastoSinPapel.id, []);
+revisar('Adjuntar nada no anota nada', DatosNegocio.bitacora().length, antesVacio);
+revisarQueSeQueje('Adjuntar a algo que no existe se rechaza',
+  () => DatosNegocio.adjuntar('compra', 'no-existe', [{ id: 'adj-3', nombre: 'x' }]));
+revisar('Los respaldos de un gasto cuentan como vivos (no los barre el arranque)',
+  Datos.idsDeAdjuntosVivos().has('adj-1'), true);
+
 /* ------------------------------------------------------------ */
 
 console.log('\n--------------------------------------');

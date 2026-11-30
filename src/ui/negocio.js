@@ -54,6 +54,8 @@ const UiNegocio = (() => {
     fotosPendientes: [],
     // A qué producto le estamos poniendo una foto.
     fotoPara: null,
+    // A qué venta o gasto va el respaldo que se está eligiendo (G3).
+    respaldoPara: null,
   };
 
   /* ============================================================
@@ -223,6 +225,14 @@ const UiNegocio = (() => {
     .join('');
   const nombreDocumento = documento => Iva.NOMBRES[Iva.tipoDe(documento)];
 
+  /* El clip de cada venta y gasto (G3). Apagado si no tiene papel;
+     con un número si tiene. Tocarlo adjunta un respaldo nuevo. */
+  function botonRespaldo(cual, x) {
+    const n = (x.adjuntos || []).length;
+    return `<button type="button" class="clip-respaldo ${n ? 'con' : ''}" data-respaldo="${cual}" data-id="${esc(x.id)}"
+      aria-label="${n ? `Tiene ${n} ${n === 1 ? 'respaldo' : 'respaldos'}. Adjuntar otro` : 'Adjuntar el respaldo'}">${Iconos.ico('clip')}${n ? `<span>${n}</span>` : ''}</button>`;
+  }
+
   const vacio = (emoji, titulo, texto) => `
     <div class="vacio">
       <div style="font-size:38px">${Iconos.deEmoji(emoji)}</div>
@@ -315,6 +325,7 @@ const UiNegocio = (() => {
             ${v.estado === 'anulada' ? ' · anulada' : (debe > 0 ? ` · debe ${dinero(debe)}` : '')}
           </span>
         </div>
+        ${botonRespaldo('venta', v)}
         <div class="monto">
           <strong class="${v.estado === 'anulada' ? 'tachado' : 'verde'}">${dinero(total)}</strong>
         </div>
@@ -356,6 +367,7 @@ const UiNegocio = (() => {
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
           <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}${anulada ? ' · anulado' : ''}</span>
         </div>
+        ${botonRespaldo('compra', c)}
         <div class="monto"><strong class="${anulada ? 'tachado' : 'rojo'}">${dinero(c.monto)}</strong></div>
       </li>`;
   }
@@ -1284,7 +1296,7 @@ const UiNegocio = (() => {
      su rama, y no hacía nada porque faltaba en el selector. Con la
      lista, agregar una rama es agregar una palabra acá al lado. */
   const ATRIBUTOS = [
-    'negocio', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
+    'negocio', 'respaldo', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
     'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar',
     'nuevaVariante', 'varianteDe', 'borrarProducto', 'borrarFicha',
     'borrarCotizacion', 'borrarVariante', 'convertir', 'quitarLinea',
@@ -1310,6 +1322,10 @@ const UiNegocio = (() => {
 
     /* --- navegación --- */
     if (d.negocio === 'vender')     return abrirVender();
+    if (d.respaldo) {
+      vista.respaldoPara = { cual: d.respaldo, id: d.id };
+      return pedirArchivo('respaldo');
+    }
     if (d.seccion)                  return abrirSeccion(d.seccion);
     if (d.cerrarNegocio) {
       // Cerrar un formulario sin guardar deja sus fotos sin dueño. Se van
@@ -1404,7 +1420,8 @@ const UiNegocio = (() => {
       // El value se limpia siempre: sin eso, elegir DOS VECES la misma foto
       // no dispara 'change' la segunda vez y parece que la app se colgó.
       e.target.value = '';
-      if (vista.fotoPara === 'factura') leerFactura(archivos);
+      if (vista.fotoPara === 'respaldo') guardarRespaldos(archivos);
+      else if (vista.fotoPara === 'factura') leerFactura(archivos);
       else recibirFotos(archivos);
     }
     if (e.target.id === 'clienteVenta')   vista.clienteVenta = e.target.value || null;
@@ -1708,6 +1725,36 @@ const UiNegocio = (() => {
   }
 
   /* ---------------- Fotos de producto ---------------- */
+
+  /**
+   * Guarda tal cual (sin recortar ni achicar: es el papel que va a ver
+   * el contador) los archivos elegidos y los cuelga de la venta o el
+   * gasto. La puerta lo anota en la bitácora.
+   */
+  async function guardarRespaldos(archivos) {
+    const para = vista.respaldoPara;
+    vista.respaldoPara = null;
+    if (!para || !archivos.length) return;
+    if (!(await Adjuntos.disponible())) return avisar('Este navegador no nos deja guardar archivos.');
+    const fichas = [];
+    for (const archivo of archivos) {
+      const ficha = await Adjuntos.guardar({
+        id: 'adj-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        nombre: archivo.name, tipo: archivo.type, blob: archivo,
+      });
+      if (ficha) fichas.push(ficha);
+      else avisar(`"${archivo.name}" pesa demasiado.`);
+    }
+    if (!fichas.length) return;
+    try {
+      DatosNegocio.adjuntar(para.cual, para.id, fichas);
+      avisar(fichas.length === 1 ? 'Respaldo adjuntado.' : `${fichas.length} respaldos adjuntados.`);
+      dibujar();
+      pintarSeccion();
+    } catch (e) {
+      avisar(e.message);
+    }
+  }
 
   async function recibirFotos(archivos) {
     if (!(await Adjuntos.disponible())) {

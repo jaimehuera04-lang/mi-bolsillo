@@ -229,3 +229,13 @@
    Sigue a la vista para que el contador lo vea, pero apagado. */
 .movimiento.anulado { opacity: .6; }
 .lista-bitacora .ayuda { display: block; white-space: normal; line-height: 1.45; margin-top: 2px; }
+
+/* ---------- El clip de cada venta y gasto (G3) ----------
+   Apagado si no tiene papel; azul con el número si tiene. */
+.clip-respaldo {
+  background: none; border: 0; padding: 8px 6px; cursor: pointer;
+  color: var(--texto-suave); opacity: .45; font-size: 18px; display: inline-flex; align-items: center; gap: 2px;
+  font-family: inherit;
+}
+.clip-respaldo.con { color: var(--marca-texto); opacity: 1; }
+.clip-respaldo span { font-size: 11px; font-weight: 700; }

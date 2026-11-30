@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v65';
+const VERSION = 'mi-bolsillo-v66';
 
 const ARCHIVOS = [
   './',

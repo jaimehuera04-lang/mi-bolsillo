@@ -697,6 +697,32 @@ const DatosNegocio = (() => {
   }
 
   /**
+   * Le cuelga uno o más respaldos (foto o PDF) a una venta o un gasto ya
+   * anotado. Se puede también si está anulado: el papel es parte del
+   * registro. Los respaldos no se quitan después (regla 19): si fue el
+   * equivocado, se adjunta el correcto y los dos quedan anotados.
+   * La bitácora guarda solo el nombre del archivo, no el archivo.
+   */
+  function adjuntar(cual, id, fichas) {
+    const x = cual === 'venta' ? ventaPorId(id) : cual === 'compra' ? compraPorId(id) : null;
+    if (!x) throw new Error('Ese registro ya no está.');
+    const nuevas = (Array.isArray(fichas) ? fichas : []).filter(f => f && f.id);
+    if (!nuevas.length) return x;
+    if (!Array.isArray(x.adjuntos)) x.adjuntos = [];
+    x.adjuntos.push(...nuevas);
+    anotar(cual, x.id, 'adjuntar', {
+      resumen: {
+        folio: x.folio,
+        total: cual === 'venta' ? Negocio.totalDe(x) : entero(x.monto),
+        archivos: nuevas.map(f => String(f.nombre || 'archivo').slice(0, 80)),
+      },
+    });
+    guardar();
+    if (typeof Adjuntos !== 'undefined') nuevas.forEach(f => Adjuntos.asignarMovimiento(f.id, x.id));
+    return x;
+  }
+
+  /**
    * Corrige el documento de una venta o compra ya anotada. Sirve sobre
    * todo para las de antes del esquema 8, que quedaron "sin tipo
    * anotado". No toca montos, bodega ni caja: solo qué papel se usó.
@@ -966,7 +992,7 @@ const DatosNegocio = (() => {
     compras: () => neg().compras,
     compraPorId, registrarCompra, anularCompra, comprasDelMes,
     // el documento de cada venta y compra (IVA, esquema 8)
-    DOCUMENTOS, cambiarDocumento,
+    DOCUMENTOS, cambiarDocumento, adjuntar,
 
     // cotizaciones
     cotizaciones: () => neg().cotizaciones,

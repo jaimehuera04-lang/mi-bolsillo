@@ -33,6 +33,7 @@ const Bitacora = (() => {
     documento: 'Se cambió el documento',
     conteo: 'Se contó la bodega',
     ajuste: 'Se ajustó la bodega',
+    adjuntar: 'Se adjuntó un respaldo',
   };
 
   const LARGO_MOTIVO = 200;
