@@ -153,6 +153,31 @@ revisar('La misma situación da las mismas claves',
 revisar('Y dice de qué mes y de cuándo es',
   tresMeses.clave, 'apretado:2027-03:3m');
 
+/* ---------------- El F29 (Fase 11, G5) ---------------- */
+console.log('\nEl recordatorio del F29');
+
+const ctxF29 = vm.createContext({ console, Intl, Date, Math, JSON, Number, RegExp, Object, Array, String, Set, Map });
+for (const archivo of ['src/data/feriados.js', 'src/core/fechas-sii.js', 'src/core/avisos.js']) {
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), 'utf8'), ctxF29, { filename: archivo });
+}
+const AvisosF29 = vm.runInContext('Avisos', ctxF29);
+const conNegocio = envios => ({ negocio: { activo: true, ajustes: { diaF29: 20 }, envios } });
+
+const f29 = AvisosF29.programar(conNegocio([]), '2026-12-01').filter(a => a.clave.startsWith('f29:'));
+revisar('Un recordatorio por mes pendiente: noviembre y diciembre', f29.map(a => a.clave), ['f29:2026-11', 'f29:2026-12']);
+revisar('Tres días antes del vencimiento (21 dic → 18 dic)', f29[0].fecha, '2026-12-18');
+revisar('Dice el día y qué hacer', f29[0].titulo + ' | ' + f29[0].cuerpo,
+  'El F29 de noviembre vence el lunes | Vence el lunes 21 de diciembre. Tu contador todavía no tiene noviembre: en Negocio → Reportes está el paquete listo para mandárselo.');
+revisar('Si el mes ya se mandó, no hay recordatorio',
+  AvisosF29.programar(conNegocio([{ periodo: '2026-11' }]), '2026-12-01').some(a => a.clave === 'f29:2026-11'), false);
+revisar('Con el negocio apagado, nada',
+  AvisosF29.programar({ negocio: { activo: false, envios: [] } }, '2026-12-01').some(a => a.clave.startsWith('f29:')), false);
+revisar('Un recordatorio que ya pasó no se programa',
+  AvisosF29.programar(conNegocio([]), '2026-12-19').some(a => a.clave === 'f29:2026-11'), false);
+revisar('Con el día 12, el recordatorio es el 9 (12 dic 2026 es sábado → lunes 14 → 11 dic)',
+  AvisosF29.programar({ negocio: { activo: true, ajustes: { diaF29: 12 }, envios: [] } }, '2026-12-01')
+    .find(a => a.clave === 'f29:2026-11').fecha, '2026-12-11');
+
 console.log('\n--------------------------------------');
 if (fallos) {
   console.log(`${fallos} de ${hechas} pruebas fallaron.`);

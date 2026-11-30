@@ -62,10 +62,11 @@ const Avisos = (() => {
    * teniendo la misma clave y el servidor sabe que ya lo mandó.
    */
   function programar(estado, hoyISO) {
-    if (typeof Sueldo === 'undefined') return [];
-
     const [anioHoy, mesHoy] = String(hoyISO).split('-').map(Number);
-    const apretados = Sueldo.mesesQueVienenApretados(estado, anioHoy, mesHoy - 1, 12);
+    // Sin el motor del sueldo libre no hay meses apretados que avisar
+    // (pero el F29, de más abajo, sí puede avisarse).
+    const apretados = typeof Sueldo === 'undefined' ? []
+      : Sueldo.mesesQueVienenApretados(estado, anioHoy, mesHoy - 1, 12);
     const salida = [];
 
     for (const m of apretados) {
@@ -95,7 +96,53 @@ const Avisos = (() => {
     for (const a of salida.sort((x, y) => (x.fecha < y.fecha ? -1 : 1))) {
       if (!porFecha.has(a.fecha)) porFecha.set(a.fecha, a);
     }
-    return [...porFecha.values()];
+    // El F29 (Fase 11, G5) va aparte para que el filtro de arriba no lo
+    // bote; igual respeta "nunca dos el mismo día".
+    for (const a of avisosF29(estado, hoyISO)) {
+      if (!porFecha.has(a.fecha)) porFecha.set(a.fecha, a);
+    }
+    return [...porFecha.values()].sort((x, y) => (x.fecha < y.fecha ? -1 : 1));
+  }
+
+  /* ------------------------------------------------------------
+     EL F29 (Fase 11, G5)
+
+     Un solo recordatorio por mes, tres días antes de que venza, y
+     SOLO si ese mes todavía no se le mandó al contador. Si ya se
+     mandó, no hay nada que hacer y la app se queda callada (VOZ.md:
+     el silencio es una función). Si la persona lo manda después de
+     programado, al recalcular el aviso desaparece de la cola.
+
+     Necesita core/fechas-sii.js y data/feriados.js; sin ellos, o sin
+     el negocio encendido, no avisa nada.
+     ------------------------------------------------------------ */
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+  function avisosF29(estado, hoyISO) {
+    const n = estado && estado.negocio;
+    if (!n || !n.activo || typeof FechasSii === 'undefined' || typeof Feriados === 'undefined') return [];
+    const dia = n.ajustes && n.ajustes.diaF29 === 12 ? 12 : 20;
+    const enviados = new Set((n.envios || []).map(e => e.periodo));
+    // El mes que se declara este mes y el del mes en curso (que se declara el próximo).
+    const periodos = [FechasSii.periodoQueVence(hoyISO), String(hoyISO).slice(0, 7)];
+    const salida = [];
+    for (const periodo of periodos) {
+      if (enviados.has(periodo)) continue;
+      const vence = FechasSii.vencimientoF29(periodo, dia, Feriados.LISTA);
+      const fecha = FechasSii.recordatorio(vence);
+      if (fecha < hoyISO) continue;
+      const m = Number(periodo.slice(5, 7));
+      const [av, mv, dv] = vence.split('-').map(Number);
+      const diaSemana = DIAS[new Date(av, mv - 1, dv).getDay()];
+      salida.push({
+        clave: `f29:${periodo}`,
+        fecha,
+        titulo: `El F29 de ${NOMBRES_MES[m - 1]} vence el ${diaSemana}`,
+        cuerpo: `Vence el ${diaSemana} ${dv} de ${NOMBRES_MES[mv - 1]}. Tu contador todavía no tiene `
+              + `${NOMBRES_MES[m - 1]}: en Negocio → Reportes está el paquete listo para mandárselo.`,
+      });
+    }
+    return salida;
   }
 
   const NOMBRES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
