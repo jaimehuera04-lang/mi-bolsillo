@@ -623,5 +623,7 @@ const Excel = (() => {
     })));
   }
 
-  return { crear };
+  // armarZip también lo usa el paquete del contador (reportes.js), para
+  // meter el Excel y los respaldos en un solo archivo.
+  return { crear, armarZip };
 })();

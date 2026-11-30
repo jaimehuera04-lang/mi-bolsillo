@@ -442,13 +442,51 @@ const UiReportes = (() => {
     // El del contador se COMPARTE: la persona elige a quién (WhatsApp,
     // correo…). Los demás se bajan, como siempre.
     entregar(hojas, nombre, cual === 'contador'
-      ? { compartir: true, titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}` }
+      ? { compartir: true, titulo: `Resumen para el contador · ${Fechas.nombreMes(anio, mes)}`, periodo: Fechas.claveMes(anio, mes) }
       : {});
   }
 
   const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-  async function entregar(hojas, nombre, { compartir = false, titulo = '' } = {}) {
+  /**
+   * El .zip del mes: el Excel, cada respaldo con un nombre que el
+   * contador entiende (core/paquete.js) y un LEEME.txt. Los archivos
+   * salen de IndexedDB; uno que ya no esté (se quedó en otro teléfono)
+   * se cuenta como sin respaldo, no revienta el paquete.
+   */
+  async function armarPaquete(blobExcel, nombreExcel, periodo) {
+    const n = DatosNegocio.todo();
+    const r = Iva.resumenDelMes(n, periodo);
+    const delMes = x => typeof x.fecha === 'string' && x.fecha.slice(0, 7) === periodo;
+    const fichas = [
+      ...n.ventas.filter(delMes).flatMap(v => (v.adjuntos || []).map(a => ({
+        ...a, fecha: v.fecha, cual: 'venta', folio: v.folio,
+        documento: Iva.tipoDe(v.documento), total: DatosNegocio.totalDe(v) }))),
+      ...n.compras.filter(delMes).flatMap(c => (c.adjuntos || []).map(a => ({
+        ...a, fecha: c.fecha, cual: 'compra', folio: c.folio,
+        documento: Iva.tipoDe(c.documento), total: c.monto }))),
+    ];
+    const archivos = [{ nombre: nombreExcel, datos: new Uint8Array(await blobExcel.arrayBuffer()) }];
+    let puestos = 0;
+    for (const f of Paquete.nombrar(fichas)) {
+      const registro = await Adjuntos.obtener(f.id);
+      if (!registro || !registro.blob) continue;
+      archivos.push({ nombre: f.ruta, datos: new Uint8Array(await registro.blob.arrayBuffer()) });
+      puestos++;
+    }
+    const mes = Fechas.nombreMes(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)) - 1);
+    archivos.push({ nombre: 'LEEME.txt', datos: new TextEncoder().encode(Paquete.leeme({
+      negocio: DatosNegocio.perfil().nombre, mes, excel: nombreExcel, resumen: r, respaldos: puestos,
+    })) });
+    return {
+      blob: new Blob([Excel.armarZip(archivos)], { type: 'application/zip' }),
+      nombre: nombreExcel.replace(/\.xlsx$/, '.zip'),
+      respaldos: puestos,
+      sinRespaldo: r.sinRespaldo.compras,
+    };
+  }
+
+  async function entregar(hojas, nombre, { compartir = false, titulo = '', periodo = '' } = {}) {
     let blob;
     try {
       // El armador de planillas llega cuando se pide una. Ver cargador.js.
@@ -460,9 +498,30 @@ const UiReportes = (() => {
     }
 
     if (compartir) {
-      // El menú de compartir del propio teléfono. La app no elige a quién
-      // ni manda nada sola: abre el menú y la persona decide.
-      const archivo = new File([blob], nombre, { type: TIPO_XLSX });
+      // El paquete del mes (G3): el Excel, los respaldos y un LEEME, en un
+      // .zip. Se arma ANTES de preguntar: así el toque de "Mandar" llega
+      // directo al menú de compartir (Safari exige que salga de un toque).
+      let paquete;
+      try {
+        paquete = await armarPaquete(blob, nombre, periodo);
+      } catch (e) {
+        window.App.avisar('No se pudo armar el paquete.');
+        return;
+      }
+      const mb = paquete.blob.size / (1024 * 1024);
+      // Regla 12: los respaldos salen solo si la persona lo decide, y
+      // sabiendo qué va adentro.
+      const seguro = await Dialogos.confirmar({
+        titulo: 'Lo que va en el paquete',
+        texto: `El resumen en Excel y ${paquete.respaldos} ${paquete.respaldos === 1 ? 'respaldo' : 'respaldos'} `
+             + `(fotos y PDF de boletas y facturas). Pesa ${mb < 0.1 ? 'menos de 0,1' : mb.toFixed(1).replace('.', ',')} MB.`
+             + (paquete.sinRespaldo ? `\n\n${paquete.sinRespaldo} ${paquete.sinRespaldo === 1 ? 'gasto va' : 'gastos van'} sin su papel; el LEEME del paquete los lista.` : '')
+             + (mb > 20 ? '\n\nEs un paquete grande: por WhatsApp llega igual, pero por correo puede que no.' : '')
+             + '\n\nLas fotos salen de tu teléfono solo con este envío.',
+        aceptar: 'Mandar', cancelar: 'Todavía no',
+      });
+      if (!seguro) return;
+      const archivo = new File([paquete.blob], paquete.nombre, { type: 'application/zip' });
       if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
         try {
           await navigator.share({ files: [archivo], title: titulo });
@@ -473,8 +532,8 @@ const UiReportes = (() => {
         }
       }
       // Un computador, o un navegador sin ese menú: se baja el archivo.
-      descargar(blob, nombre);
-      window.App.avisar('Planilla bajada. Mándasela a tu contador por WhatsApp o por correo.');
+      descargar(paquete.blob, paquete.nombre);
+      window.App.avisar('Paquete bajado. Mándaselo a tu contador por WhatsApp o por correo.');
       return;
     }
 
