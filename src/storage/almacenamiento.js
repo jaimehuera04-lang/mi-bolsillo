@@ -232,13 +232,15 @@ const Almacenamiento = (() => {
     // La acción de una entrada de la bitácora (esquema 9): crear, anular…
     || clave === 'accion'
     // El mes ('AAAA-MM') y la huella (hexadecimal) de un envío (esquema 10).
-    || clave === 'periodo' || clave === 'huella';
+    || clave === 'periodo' || clave === 'huella'
+    // A qué apunta un pendiente del contador (esquema 11): 'venta' o 'compra'.
+    || clave === 'cual';
   const COLOR_SEGURO = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i;
   // Montos y fechas van dentro de value="..." en los formularios. Uno de
   // verdad nunca trae comillas ni < >, así que quitárselas no cambia nada.
   // "iva" cubre ivaFactura, el IVA escrito de una factura de compra.
   const ES_MONTO_O_FECHA = clave =>
-    /^(monto|precio|costo|saldo|sueldo|descuento|cantidad|objetivo|ahorrado|pagado|interes|iva|stock|folio|dia|fecha|momento|hasta|desde|valida)/i
+    /^(monto|precio|costo|saldo|sueldo|descuento|cantidad|objetivo|ahorrado|pagado|interes|iva|stock|folio|dia|fecha|momento|resuelto|hasta|desde|valida)/i
       .test(clave);
 
   function quitarPeligros(nodo, profundidad = 0) {

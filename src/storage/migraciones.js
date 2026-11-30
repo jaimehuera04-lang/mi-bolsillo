@@ -341,7 +341,26 @@ const Migraciones = (() => {
     return nuevo;
   }
 
-  /* La cadena. Para agregar el esquema 11, se suma una línea aquí. */
+  /* ------------------------------------------------------------
+     10 → 11: pendientes y fechas del SII (Fase 11, G5).
+     El negocio gana "pendientes": [] y ajustes.diaF29 (20).
+     ------------------------------------------------------------ */
+  function migrate_10_a_11(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      const a = n.ajustes || {};
+      nuevo.negocio = {
+        ...n,
+        pendientes: Array.isArray(n.pendientes) ? n.pendientes : [],
+        ajustes: { ...a, diaF29: a.diaF29 === 12 ? 12 : 20 },
+      };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 11 };
+    return nuevo;
+  }
+
+  /* La cadena. Para agregar el esquema 12, se suma una línea aquí. */
   const CADENA = {
     1: migrate_1_a_2,
     2: migrate_2_a_3,
@@ -352,6 +371,7 @@ const Migraciones = (() => {
     7: migrate_7_a_8,
     8: migrate_8_a_9,
     9: migrate_9_a_10,
+    10: migrate_10_a_11,
   };
 
   /** Que versión tiene este objeto. El esquema 1 usaba 'versión' suelto. */
@@ -391,5 +411,5 @@ const Migraciones = (() => {
     return { estado: actual, desde, hasta: v, migro: desde !== v };
   }
 
-  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9, migrate_9_a_10 };
+  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9, migrate_9_a_10, migrate_10_a_11 };
 })();

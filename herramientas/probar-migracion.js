@@ -281,6 +281,16 @@ function main() {
   revisar('Envíos que ya venían se conservan',
     Migraciones.migrate_9_a_10({ meta: { schemaVersion: 9 }, negocio: { envios: [{ periodo: '2026-11' }] } }).negocio.envios.length === 1);
 
+  /* --- 6f. Esquema 11: pendientes y día del F29 (G5) --- */
+  const once = Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { envios: [{ id: 'e' }], ajustes: { documentoHabitual: 'factura' } } });
+  revisar('El paso 10 a 11 marca el esquema 11, sin pendientes y con el F29 el día 20',
+    once.meta.schemaVersion === 11 && JSON.stringify(once.negocio.pendientes) === '[]' && once.negocio.ajustes.diaF29 === 20);
+  revisar('No toca los envíos ni los otros ajustes',
+    once.negocio.envios.length === 1 && once.negocio.ajustes.documentoHabitual === 'factura');
+  revisar('Un día 12 que ya venía se conserva; uno raro vuelve a 20',
+    Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { ajustes: { diaF29: 12 } } }).negocio.ajustes.diaF29 === 12
+    && Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { ajustes: { diaF29: 99 } } }).negocio.ajustes.diaF29 === 20);
+
   /* --- 7. Regla 7: una transferencia no mueve el patrimonio --- */
   const cuentaA = nuevo.cuentas[0];
   const cuentaB = {
