@@ -147,6 +147,7 @@ mi-bolsillo/
     ├── generar-llaves-aviso.js  Las dos llaves de las notificaciones (una sola vez)
     ├── probar-negocio.js      Las cuentas del negocio: stock, márgenes, caja y alertas
     ├── probar-datos-negocio.js  El negocio guardando de verdad, y el puente con lo personal
+    ├── probar-iva.js          El IVA del negocio: neto + IVA = total peso a peso, y el resumen del contador
     ├── probar-seguridad.js    Que los candados sigan puestos. Córrelo antes de publicar
     ├── probar-cargador.js     Que el reparto entre el arranque y lo que llega después cuadre
     └── generar-iconos.js      El ícono VIEJO (corazón verde). No correr: pisa los del zorro

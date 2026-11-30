@@ -97,6 +97,7 @@ creer que te fue bien un mes que te dejó sin plata para reponer.
 
 ```
 src/core/negocio.js      funciones puras: entra el negocio, sale un número
+src/core/iva.js          el IVA del mes y el resumen para el contador (Fase F)
 src/datos-negocio.js     la puerta: valida, llama y guarda. Acá vive el puente.
 src/ui/negocio.js        las pantallas
 src/ui/negocio.css       sus estilos, aparte para poder sacarlos enteros
@@ -117,8 +118,73 @@ texto vive en un solo lugar.
 
 ```bash
 node herramientas/probar-negocio.js        # 50 pruebas del motor
-node herramientas/probar-datos-negocio.js  # 58 pruebas de la puerta y del puente
+node herramientas/probar-datos-negocio.js  # 77 pruebas de la puerta y del puente
+node herramientas/probar-iva.js            # 48 pruebas del IVA
 ```
+
+---
+
+## El IVA y el resumen para el contador
+
+Pensado para los clientes de la asesoría de Jaime Huera: negocios de todo tipo, en el
+régimen Pro Pyme transparente, que venden con boleta, con factura y también sin documento.
+
+**Lo que la app NO hace, y lo dice en pantalla:** no emite boletas ni facturas, no se conecta
+al SII y no calcula el PPM. Solo **anota qué documento se usó** en cada venta y compra, y
+ordena eso para que el contador haga el F29 más rápido.
+
+### Cómo se anota
+
+- Al vender: *¿Con qué documento?* — boleta, factura o sin documento. Viene marcado el
+  **habitual** del negocio (*Mi negocio → Al vender, viene marcado*), así que sigue siendo
+  un toque.
+- Al anotar un gasto: *¿Qué documento te dieron?* y, solo con factura, el **IVA que dice la
+  factura** (opcional). Vacío, la app saca el 19% que viene dentro del monto.
+- *Mi negocio vende exento de IVA*: nada lleva débito ni crédito, y el resumen lo dice.
+
+### Cómo se calcula (`core/iva.js`)
+
+Los montos se anotan **con el IVA adentro**, como se cobran en el mesón:
+
+```
+neto = redondear(total × 100 / 119)
+iva  = total − neto
+```
+
+El IVA es lo que falta para el total, no un segundo redondeo: así **neto + IVA da siempre el
+total**, y `probar-iva.js` lo revisa para cada monto de $1 a $200.000. Se calcula documento por
+documento y después se suma, igual que el F29.
+
+| | Ventas | Compras |
+|---|---|---|
+| Boleta | débito | no da crédito |
+| Factura | débito | **crédito** (con el IVA escrito si lo hay) |
+| Sin documento | aparte, sin IVA calculado | no da crédito |
+| Sin tipo anotado | aparte, sin IVA calculado | aparte |
+
+El "a pagar" es débito − crédito y va rotulado **estimación** (regla 5 de VOZ.md). Si el
+crédito es mayor, el resumen muestra el remanente que pasa al mes siguiente.
+
+### Decisiones que no conviene reabrir
+
+- **Las ventas y compras de antes quedan "sin tipo anotado"**, no como boleta. La migración
+  7 → 8 no inventa un dato que la persona nunca dio. En la tarjeta del resumen hay un selector
+  para ponerles su documento, si la persona lo sabe.
+- **Sin documento no lleva IVA calculado.** La app informa el total y el contador decide. No
+  se juzga a nadie (VOZ.md).
+- **Una venta fiada lleva su IVA igual:** el documento ya se emitió aunque la plata no entre.
+  Una anulada no suma.
+- **Sin IVA calculado, la planilla deja la celda vacía y no en cero.** Un cero diría "no hubo
+  IVA"; lo cierto es "no se calculó".
+- **El resumen se comparte por el menú del teléfono.** La persona elige a quién; la app no
+  manda nada sola. Donde no hay ese menú (un computador), el archivo se baja.
+- **Regla 13 intacta:** nada de esto entra a `movimientos` ni mueve el sueldo libre.
+
+### La planilla
+
+*Negocio → Reportes → Resumen para mi contador*. Tres hojas: **Resumen** (por documento, con
+cantidad, neto, IVA y total, más débito, crédito, el estimado y las ventas netas que sirven
+de base del PPM), **Ventas** y **Compras** (una fila por documento).
 
 ---
 
@@ -130,5 +196,9 @@ node herramientas/probar-datos-negocio.js  # 58 pruebas de la puerta y del puent
 - **OCR de una foto de factura.** Del papel escaneado se saca el texto; de una **foto** solo
   la fecha del EXIF y el QR donde el teléfono sepa leerlo. Es la misma deuda que tiene
   Movimientos, y la salida es la misma: el OCR del propio teléfono, con *Pegar texto*.
-- **IVA y documentos tributarios.** La app no emite boletas ni factura al SII. Los
-  comprobantes dicen que no son documento tributario.
+- **Emitir documentos tributarios.** La app anota qué documento se usó y arma el resumen para
+  el contador (ver *El IVA y el resumen para el contador*), pero no emite boletas ni facturas
+  ni se conecta al SII. Los comprobantes siguen diciendo que no son documento tributario.
+- **El PPM.** Su tasa depende de cada contribuyente; el resumen deja las ventas netas del mes.
+- **Notas de crédito y débito, boletas y facturas exentas por documento.** Hoy un negocio es
+  exento entero o no lo es.
