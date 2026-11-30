@@ -598,6 +598,19 @@ input.con-error:focus { outline-color: var(--rojo); }
 .vacio { text-align: center; padding: 26px 14px; color: var(--texto-suave); }
 .vacio .emoji-grande { font-size: 42px; display: block; margin-bottom: 8px; }
 
+/* El zorro de la marca (iconos/zorro.svg) dentro de su círculo.
+   Su cara es blanca: sin el círculo, sobre una tarjeta blanca se
+   le pierde la mitad de la cabeza. Va en la bienvenida y en las
+   listas vacías; en ningún otro lado, para que siga significando algo. */
+.zorro-marco {
+  display: grid; place-items: center;
+  width: 92px; height: 92px; margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--marca-suave);
+}
+.vacio .zorro-marco { width: 80px; height: 80px; }
+.zorro-marco img { display: block; }
+
 /* ---------- Formularios ---------- */
 label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
 input, select, textarea {

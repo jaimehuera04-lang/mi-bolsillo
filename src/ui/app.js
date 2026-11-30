@@ -442,7 +442,7 @@
     if (!movs.length) {
       $$$('listaMovimientos').innerHTML = `
         <div class="vacio">
-          <span class="emoji-grande">${Iconos.ico('lista')}</span>
+          <span class="emoji-grande zorro-marco"><img src="iconos/zorro.svg" alt="" width="56" height="56"></span>
           <p><strong>Todavía no hay nada anotado</strong></p>
           <p class="ayuda">Toca el botón + de abajo a la derecha. Anotar un gasto toma cinco segundos
           y es lo único que necesitas hacer todos los días.</p>
@@ -488,8 +488,8 @@
     if (!metas.length) {
       $$$('listaMetas').innerHTML = `
         <div class="tarjeta vacio">
-          <span class="emoji-grande">${Iconos.ico('diana')}</span>
-          <p><strong>Aun no tienes metas</strong></p>
+          <span class="emoji-grande zorro-marco"><img src="iconos/zorro.svg" alt="" width="56" height="56"></span>
+          <p><strong>Aún no tienes metas</strong></p>
           <p class="ayuda">Una buena primera meta es el fondo de emergencia: un mes de tus gastos
           básicos guardado para imprevistos.</p>
         </div>`;

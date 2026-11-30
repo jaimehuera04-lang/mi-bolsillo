@@ -67,7 +67,7 @@
       transition: opacity .32s ease;
     }
     #arranque.listo { opacity: 0; pointer-events: none; }
-    #arranque .simbolo { font-size: 52px; line-height: 1; }
+    #arranque .simbolo { display: block; width: 84px; height: 84px; }
     #arranque .nombre { font-size: 19px; font-weight: 700; letter-spacing: .2px; }
   </style>
 
@@ -91,7 +91,7 @@
 
   <!-- Pantalla de arranque. La saca app.js cuando termina de cargar. -->
   <div id="arranque">
-    <span class="simbolo"><svg width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#bolsillo"></use></svg></span>
+    <img class="simbolo" src="iconos/zorro.svg" alt="" width="84" height="84">
     <span class="nombre">Mi Bolsillo</span>
   </div>
 
@@ -102,7 +102,7 @@
   <div class="bienvenida" id="bienvenida" hidden>
     <div class="bienvenida-caja">
       <div class="bienvenida-marca">
-        <span class="bienvenida-emoji"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#bolsillo"></use></svg></span>
+        <span class="bienvenida-emoji zorro-marco"><img src="iconos/zorro.svg" alt="" width="64" height="64"></span>
         <h1>Mi Bolsillo</h1>
         <p class="bienvenida-bajada">
           Ordena tus gastos, mira en qué se te va la plata y aprende a ahorrar.
