@@ -339,6 +339,17 @@ input.con-error:focus { outline-color: var(--rojo); }
 }
 .chip-mes button.analisis:active { transform: scale(.85); }
 
+/* En un teléfono angosto (360 px, el más común en Chile) no caben el
+   ☰, "Mi Bolsillo" y el mes en una sola fila: el título quedaba
+   montado debajo del chip. Ahí el chip baja a su propia fila, a todo
+   el ancho, con el mes al centro y las flechas a los lados, que además
+   quedan más fáciles de tocar. */
+@media (max-width: 400px) {
+  .cabecera-fila { flex-wrap: wrap; row-gap: 12px; }
+  .chip-mes { flex: 1 0 100%; }
+  .chip-mes #etiquetaMes { flex: 1; text-align: center; }
+}
+
 /* ---------- Contenedores ---------- */
 /* El espacio de abajo es para que el botón + no tape la última tarjeta */
 .pantalla { padding: 16px 16px 92px; display: none; animation: aparecer .26s cubic-bezier(.2, .8, .3, 1); }
