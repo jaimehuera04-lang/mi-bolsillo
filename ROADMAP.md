@@ -159,7 +159,7 @@ el detalle de la bitácora.
 **Terminada cuando:** cierro un mes, cambio un gasto de ese mes, y la app me dice que el mes
 cambió después de enviado, qué cambió, y me ofrece mandar la corrección.
 
-### G5 — Pendientes y fechas
+### G5 — Pendientes y fechas  ✅
 Lo que el contador pide queda como pendiente hasta que se resuelve (lo anota el emprendedor).
 Las fechas del SII del mes (F29, la renta en abril) a la vista, con un solo aviso por fecha.
 

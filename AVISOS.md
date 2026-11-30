@@ -169,3 +169,11 @@ ahí ya no avisa nunca, ni siquiera cuando importa.
 
 Para ver qué tienes programado ahora mismo: *Ajustes → Avisos al celular*, que lista los avisos
 con su fecha. No es una caja negra.
+
+## El recordatorio del F29 (Fase 11, G5)
+
+Además del mes apretado, la app avisa una vez por mes que **vence el F29**: tres días antes del
+vencimiento (día 20 o 12 del mes siguiente, corrido al día hábil), y **solo si ese mes todavía no
+se le mandó al contador**. Si se manda después, al recalcular el aviso sale de la cola. Con la
+pestaña Negocio apagada no hay recordatorio. Lo calcula `core/avisos.js` en el teléfono, como
+todos los demás (regla 16); el servidor no cambió.

@@ -118,11 +118,12 @@ texto vive en un solo lugar.
 
 ```bash
 node herramientas/probar-negocio.js        # 50 pruebas del motor
-node herramientas/probar-datos-negocio.js  # 113 pruebas de la puerta y del puente
+node herramientas/probar-datos-negocio.js  # 122 pruebas de la puerta y del puente
 node herramientas/probar-iva.js            # 56 pruebas del IVA
 node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
-node herramientas/probar-paquete.js        # 14 pruebas de los nombres y el LEEME del paquete
+node herramientas/probar-paquete.js        # 15 pruebas de los nombres y el LEEME del paquete
 node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
+node herramientas/probar-fechas-sii.js     # 18 pruebas del vencimiento del F29
 ```
 
 ---
@@ -250,6 +251,21 @@ Desde la Fase 11 (G2, esquema 9), todo lo que tiene plata en el negocio deja ras
 - **La bitácora no se archiva** (decisión del 2026-11-30): sigue entera y viajando con la nube. Un
   negocio de 30 ventas diarias junta ~1,9 MB al año; si un cliente se acerca al límite, se
   resuelve ahí.
+
+## Pendientes y fechas del SII (Fase 11, G5)
+
+- **Pendientes.** *Negocio → Pendientes*: lo que pidió el contador, anotado por el emprendedor (el
+  contador no entra a la app). Puede ir amarrado a un gasto o venta del mes: se cierra solo cuando
+  ese registro recibe su papel. Los sueltos se cierran a mano. No se borran: quedan resueltos con
+  su fecha. Los abiertos salen en la tarjeta del resumen y en el LEEME del paquete.
+- **El F29.** `core/fechas-sii.js`: vence el día 20 (factura electrónica, por internet) o el 12 del
+  mes siguiente, según *Mi negocio*; si cae en fin de semana o feriado, pasa al día hábil
+  siguiente. El inicio de Negocio dice cuándo vence el próximo y si ese mes ya se mandó. En marzo y
+  abril recuerda la renta, sin inventar el día (lo dice el contador).
+- **Los feriados** viven en `src/data/feriados.js` (2026 y 2027). **Hay que revisarla cada año.**
+  Si falta uno, la app calcularía el vencimiento un día antes, nunca uno después.
+- **Al celular:** un recordatorio tres días antes del vencimiento, solo si ese mes no se ha mandado
+  al contador y solo con los avisos encendidos. Ver [AVISOS.md](AVISOS.md).
 
 ### La planilla
 

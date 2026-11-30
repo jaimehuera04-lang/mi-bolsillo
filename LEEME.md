@@ -151,6 +151,7 @@ mi-bolsillo/
     ├── probar-bitacora.js     La bitácora del negocio: solo crece y guarda el antes y el después
     ├── probar-paquete.js      Los nombres de archivo y el LEEME del paquete para el contador
     ├── probar-cierre.js       La huella del mes: cambia cuando cambia la plata, y solo entonces
+    ├── probar-fechas-sii.js   Cuándo vence el F29: fines de semana y feriados
     ├── probar-seguridad.js    Que los candados sigan puestos. Córrelo antes de publicar
     ├── probar-cargador.js     Que el reparto entre el arranque y lo que llega después cuadre
     └── generar-iconos.js      El ícono VIEJO (corazón verde). No correr: pisa los del zorro

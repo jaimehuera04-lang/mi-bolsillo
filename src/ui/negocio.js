@@ -545,7 +545,7 @@ const UiNegocio = (() => {
         Si es el papel de un gasto o una venta, amárralo a ese registro: el pendiente se cierra
         solo cuando le adjuntes la foto o el PDF.
       </p>`)
-      + (lista.length ? `<ul class="lista">${lista.map(p => `
+      + (lista.length ? `<ul class="lista lista-bitacora">${lista.map(p => `
         <li class="movimiento ${p.estado === 'resuelto' ? 'anulado' : ''}" ${p.estado === 'abierto' ? `data-pendiente="${esc(p.id)}"` : ''}>
           <span class="emoji">${Iconos.ico(p.estado === 'resuelto' ? 'check' : 'portapapeles', p.estado === 'resuelto' ? 'verde' : '')}</span>
           <div class="info">
