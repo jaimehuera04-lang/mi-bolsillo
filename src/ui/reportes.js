@@ -48,7 +48,7 @@ const UiReportes = (() => {
         <div class="grafico" id="graficoNegocioTop"></div>
         ${top.length ? `<ul class="lista">${top.map((t, i) => `
           <li class="movimiento">
-            <span class="emoji">${['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'][i]}</span>
+            <span class="emoji">${i < 3 ? Iconos.ico('medalla', ['oro', 'plata', 'bronce'][i]) : i + 1}</span>
             <div class="info">
               <strong>${esc(t.nombre)}</strong>
               <span class="ayuda">${verCantidad(t.unidades)} vendidos</span>
@@ -110,7 +110,7 @@ const UiReportes = (() => {
     }
     const margen = Math.round(r.margen / r.vendido * 100);
     if (r.utilidad < 0) {
-      return `<div class="consejo" style="margin-top:12px"><strong>⚠️ Este mes el negocio perdió plata</strong>
+      return `<div class="consejo" style="margin-top:12px"><strong>${Iconos.ico('alerta')} Este mes el negocio perdió plata</strong>
         Vendiste ${dinero(r.vendido)}, pero entre reponer y los gastos se fueron
         ${dinero(r.costoVendido + r.gastado)}. Mira si hay un gasto que se pueda mover de mes
         o un precio que lleve mucho tiempo sin subir.</div>`;
@@ -187,32 +187,32 @@ const UiReportes = (() => {
       </p>
 
       <div class="tarjeta">
-        <h3>📊 El mes completo</h3>
+        <h3>${Iconos.ico('planilla')} El mes completo</h3>
         <p class="ayuda">${Fechas.nombreMes(anio, mes)}: ventas una por una, gastos, resumen y
            qué se vendió más, con gráficos.</p>
         <button class="boton" data-reporte="mes">Bajar el reporte del mes</button>
       </div>
 
       <div class="tarjeta">
-        <h3>📦 Inventario</h3>
+        <h3>${Iconos.ico('caja')} Inventario</h3>
         <p class="ayuda">Todo lo que tienes, con su stock, lo que vale y qué hay que reponer.</p>
         <button class="boton secundario" data-reporte="inventario">Bajar el inventario</button>
       </div>
 
       <div class="tarjeta">
-        <h3>🧾 Lo que te deben</h3>
+        <h3>${Iconos.ico('recibo')} Lo que te deben</h3>
         <p class="ayuda">Las ventas fiadas sin cobrar, con nombre, fecha y cuánto falta.</p>
         <button class="boton secundario" data-reporte="fiados">Bajar las cuentas por cobrar</button>
       </div>
 
       <div class="tarjeta">
-        <h3>📅 El año</h3>
+        <h3>${Iconos.ico('calendario')} El año</h3>
         <p class="ayuda">Los doce meses, uno por fila: vendido, costo, gastos, ganancia y caja.</p>
         <button class="boton secundario" data-reporte="anual">Bajar el año</button>
       </div>
 
       <div class="tarjeta">
-        <h3>🙋 Clientes y proveedores</h3>
+        <h3>${Iconos.ico('personas')} Clientes y proveedores</h3>
         <p class="ayuda">Tus listas de contactos, para tenerlas fuera de la app también.</p>
         <button class="boton secundario" data-reporte="gente">Bajar los contactos</button>
       </div>`;
@@ -557,11 +557,11 @@ const UiReportes = (() => {
       </div>
 
       <div class="fila-botones" style="margin-top:16px">
-        <button class="boton secundario" data-comprobante="copiar">📋 Copiar para WhatsApp</button>
-        <button class="boton secundario" data-comprobante="compartir">📤 Compartir</button>
+        <button class="boton secundario" data-comprobante="copiar">${Iconos.ico('portapapeles')} Copiar para WhatsApp</button>
+        <button class="boton secundario" data-comprobante="compartir">${Iconos.ico('compartir')} Compartir</button>
       </div>
       <button class="boton fantasma" data-comprobante="guardar" style="margin-top:8px">
-        💾 Guardar como archivo
+        ${Iconos.ico('guardar')} Guardar como archivo
       </button>`;
   }
 

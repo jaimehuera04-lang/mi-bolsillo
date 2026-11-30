@@ -366,7 +366,7 @@
     $$$('listaTopes').innerHTML = topes.map(t => `
       <div class="linea-progreso">
         <div class="encabezado">
-          <span class="nombre">${t.emoji} ${esc(t.nombre)}</span>
+          <span class="nombre">${Iconos.deEmoji(t.emoji)} ${esc(t.nombre)}</span>
           <span class="cifras" style="${t.excedido ? 'color:var(--rojo);font-weight:700' : ''}">
             ${esc(dinero(t.usado))} de ${esc(dinero(t.tope))}
           </span>
@@ -422,7 +422,7 @@
     const cuenta = m.tipo === 'ingreso' ? m.cuentaDestino : m.cuentaOrigen;
     return `
       <li class="movimiento">
-        <span class="emoji">${cat.emoji}</span>
+        <span class="emoji">${Iconos.deEmoji(cat.emoji)}</span>
         <span class="info">
           <span class="nombre">${esc(m.nota || cat.nombre)}</span>
           <span class="detalle">${esc(cat.nombre)} · ${esc(nombreCuenta(cuenta))}</span>
@@ -546,7 +546,7 @@
     $$$('listaTecnicas').innerHTML = Datos.TECNICAS.map(t => `
       <details class="tecnica">
         <summary>
-          <span class="emoji">${t.emoji}</span>
+          <span class="emoji">${Iconos.deEmoji(t.emoji)}</span>
           <span>
             ${esc(t.titulo)}
             <div class="ayuda" style="font-weight:400; margin:2px 0 0">${esc(t.resumen)}</div>
@@ -819,7 +819,7 @@
       <div class="consejo" style="margin-top:14px">
         <strong>${Iconos.ico('ampolleta')} Con esto, estos gastos te tocan a ti</strong>
         ${propios.map(x => `<span class="ayuda" style="display:block">
-          ${esc(x.emoji)} ${esc(x.nombre)} · ${esc(Fechas.NOMBRES_MES[x.mes])}</span>`).join('')}
+          ${Iconos.deEmoji(x.emoji)} ${esc(x.nombre)} · ${esc(Fechas.NOMBRES_MES[x.mes])}</span>`).join('')}
         <button type="button" class="boton fantasma chico" data-sueldo="calendario-chileno">
           Agregarlos a mi año
         </button>
@@ -846,7 +846,7 @@
       const color = c.saldo < 0 ? 'var(--rojo)' : 'var(--texto)';
       return `
         <div class="cuenta" data-cuenta="${c.id}">
-          <span class="emoji">${esc(c.icono)}</span>
+          <span class="emoji">${Iconos.deEmoji(c.icono)}</span>
           <span class="info">
             <span class="nombre">${esc(c.nombre)}</span>
             <span class="detalle">${esc(tipo.nombre)}</span>
@@ -933,7 +933,7 @@
         const sugerido = ingreso ? Math.round(ingreso * (c.tipo === 'necesidad' ? 0.09 : 0.05) / 1000) * 1000 : 0;
         return `
           <label for="tope-${c.id}" style="display:flex; align-items:center; gap:8px">
-            <span style="font-size:18px">${c.emoji}</span> ${esc(c.nombre)}
+            <span style="font-size:18px">${Iconos.deEmoji(c.emoji)}</span> ${esc(c.nombre)}
           </label>
           <input type="number" id="tope-${c.id}" data-tope="${c.id}" inputmode="numeric" min="0" step="1000"
                  value="${presupuestos[c.id] || ''}"
@@ -953,7 +953,7 @@
 
     $$$('rejillaCategorias').innerHTML = lista.map(c => `
       <button type="button" data-categoria="${c.id}" class="${c.id === vista.categoria ? 'activa' : ''}">
-        <span class="emoji">${c.emoji}</span>
+        <span class="emoji">${Iconos.deEmoji(c.emoji)}</span>
         <span>${esc(c.nombre)}</span>
       </button>`).join('');
   }

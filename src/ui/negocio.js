@@ -110,24 +110,24 @@ const UiNegocio = (() => {
           <h3>Para mirar hoy</h3>
           ${avisos.map(a => `
             <div class="aviso-negocio nivel-${a.nivel}">
-              <span class="icono">${a.icono}</span>
+              <span class="icono">${Iconos.deEmoji(a.icono)}</span>
               <div><strong>${esc(a.titulo)}</strong><span>${esc(a.detalle)}</span></div>
             </div>`).join('')}
         </div>` : ''}
 
-      <button class="boton grande" data-negocio="vender">🏷️ Vender</button>
+      <button class="boton grande" data-negocio="vender">${Iconos.ico('etiqueta')} Vender</button>
 
       <div class="rejilla-negocio">
         ${accesos().map(a => `
           <button class="ficha-negocio" data-seccion="${a.id}">
-            <span class="icono">${a.icono}</span>
+            <span class="icono">${Iconos.deEmoji(a.icono)}</span>
             <span class="nombre">${a.nombre}</span>
             <span class="dato">${esc(a.dato)}</span>
           </button>`).join('')}
       </div>
 
       <div class="consejo" style="margin-top:6px">
-        <strong>🌉 La plata del negocio no es tu plata</strong>
+        <strong>${Iconos.ico('puente')} La plata del negocio no es tu plata</strong>
         Lo que vende el negocio no aparece en tus movimientos ni en tu sueldo libre.
         Recién cuando te pagas a ti mismo, con <em>Pagarme</em>, esa plata entra a tu bolsillo.
         Así no te gastas lo que necesitas para reponer.
@@ -212,7 +212,7 @@ const UiNegocio = (() => {
 
   const vacio = (emoji, titulo, texto) => `
     <div class="vacio">
-      <div style="font-size:38px">${emoji}</div>
+      <div style="font-size:38px">${Iconos.deEmoji(emoji)}</div>
       <strong>${esc(titulo)}</strong>
       <p>${esc(texto)}</p>
     </div>`;
@@ -246,7 +246,7 @@ const UiNegocio = (() => {
     const foto = (p.fotos || [])[0];
     return `
       <li class="movimiento" data-producto="${p.id}">
-        <span class="emoji ${foto ? 'con-foto' : ''}" data-foto="${foto ? esc(foto.id) : ''}">${foto ? '' : '📦'}</span>
+        <span class="emoji ${foto ? 'con-foto' : ''}" data-foto="${foto ? esc(foto.id) : ''}">${foto ? '' : Iconos.ico('caja')}</span>
         <div class="info">
           <strong>${esc(p.nombre)}</strong>
           <span class="ayuda">
@@ -272,10 +272,10 @@ const UiNegocio = (() => {
     const fiados = DatosNegocio.fiadosPendientes();
 
     return cabecera(`Ventas de ${Fechas.nombreMes(anio, mes)}`, `
-      <button class="boton" data-negocio="vender">🏷️ Vender ahora</button>
+      <button class="boton" data-negocio="vender">${Iconos.ico('etiqueta')} Vender ahora</button>
       ${fiados.length ? `
         <div class="aviso-negocio nivel-medio" style="margin-top:12px">
-          <span class="icono">🧾</span>
+          <span class="icono">${Iconos.ico('recibo')}</span>
           <div>
             <strong>Te deben ${dinero(fiados.reduce((t, v) => t + DatosNegocio.saldoPendienteDe(v), 0))}</strong>
             <span>De ${fiados.length} ${fiados.length === 1 ? 'venta fiada' : 'ventas fiadas'}. Tócalas para abonar.</span>
@@ -294,7 +294,7 @@ const UiNegocio = (() => {
     const cuantos = (v.lineas || []).length;
     return `
       <li class="movimiento" data-venta="${v.id}">
-        <span class="emoji">${v.estado === 'anulada' ? '🚫' : (debe > 0 ? '🕓' : '✅')}</span>
+        <span class="emoji">${Iconos.ico(v.estado === 'anulada' ? 'prohibido' : (debe > 0 ? 'reloj' : 'check'))}</span>
         <div class="info">
           <strong>N° ${v.folio}${cliente ? ` · ${esc(cliente)}` : ''}</strong>
           <span class="ayuda">
@@ -336,7 +336,7 @@ const UiNegocio = (() => {
     const prov = DatosNegocio.nombreDeFicha('proveedores', c.proveedorId);
     return `
       <li class="movimiento" data-compra="${c.id}">
-        <span class="emoji">${(c.lineas || []).length ? '📥' : '💸'}</span>
+        <span class="emoji">${Iconos.ico((c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
         <div class="info">
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
           <span class="ayuda">${Fechas.fechaLegible(c.fecha)}${prov ? ` · ${esc(prov)}` : ''}</span>
@@ -375,7 +375,7 @@ const UiNegocio = (() => {
     const emoji = { borrador: '✏️', enviada: '🕓', aceptada: '✅', rechazada: '❌', vencida: '⌛' }[estado];
     return `
       <li class="movimiento" data-cotizacion="${q.id}">
-        <span class="emoji">${emoji}</span>
+        <span class="emoji">${Iconos.deEmoji(emoji)}</span>
         <div class="info">
           <strong>N° ${q.folio}${cliente ? ` · ${esc(cliente)}` : ''}</strong>
           <span class="ayuda">${NOMBRE_ESTADO[estado]} · ${Fechas.fechaLegible(q.fecha)}</span>
@@ -395,7 +395,7 @@ const UiNegocio = (() => {
       ${buscador('Buscar por nombre o teléfono…')}`)
       + (todas.length ? `<ul class="lista">${todas.map(f => `
         <li class="movimiento" data-ficha="${f.id}" data-lista="${lista}">
-          <span class="emoji">${icono}</span>
+          <span class="emoji">${Iconos.deEmoji(icono)}</span>
           <div class="info">
             <strong>${esc(f.nombre)}${f.activo === false ? ' · inactivo' : ''}</strong>
             <span class="ayuda">${esc(f.telefono || f.rut || f.rol || 'Sin más datos')}</span>
@@ -415,7 +415,7 @@ const UiNegocio = (() => {
 
     return cabecera('Pagarme a mí mismo', `
       <div class="consejo" style="margin-bottom:14px">
-        <strong>🌉 Este es el único puente</strong>
+        <strong>${Iconos.ico('puente')} Este es el único puente</strong>
         Mientras la plata esté en el negocio no es tuya: la necesitas para reponer.
         Cuando te la pasas, entra a tus movimientos como ingreso y recién ahí
         cuenta para tu sueldo libre.
@@ -424,10 +424,10 @@ const UiNegocio = (() => {
         <div><span>Hay en caja</span><strong class="${r.caja < 0 ? 'rojo' : ''}">${dinero(r.caja)}</strong></div>
         <div><span>Te pagaste este mes</span><strong>${dinero(r.retirado)}</strong></div>
       </div>
-      <button class="boton" data-form="retiro">💸 Pasarme plata a mi bolsillo</button>`)
+      <button class="boton" data-form="retiro">${Iconos.ico('billetes-salen')} Pasarme plata a mi bolsillo</button>`)
       + (lista.length ? `<ul class="lista">${lista.map(x => `
         <li class="movimiento" data-retiro="${x.id}">
-          <span class="emoji">🌉</span>
+          <span class="emoji">${Iconos.ico('puente')}</span>
           <div class="info">
             <strong>${esc(x.concepto)}</strong>
             <span class="ayuda">${Fechas.fechaLegible(x.fecha)} · a ${esc(nombreDeCuenta(x.cuentaDestino))}</span>
@@ -522,8 +522,8 @@ const UiNegocio = (() => {
         </select>
 
         <div class="fila-botones" style="margin-top:16px">
-          <button class="boton secundario" data-cobrar="fiada">🕓 Queda fiado</button>
-          <button class="boton" data-cobrar="pagada">✅ Cobrar ${dinero(total)}</button>
+          <button class="boton secundario" data-cobrar="fiada">${Iconos.ico('reloj')} Queda fiado</button>
+          <button class="boton" data-cobrar="pagada">${Iconos.ico('check')} Cobrar ${dinero(total)}</button>
         </div>
         <hr class="separador">` : `
         <p class="ayuda">Toca lo que te están comprando. Puedes tocar varias veces para sumar unidades.</p>`}
@@ -743,7 +743,7 @@ const UiNegocio = (() => {
         <!-- Fotos: sin "accept", porque en iPhone poner extensiones raras
              esconde la Fototeca y parece que la app no dejara subir la foto. -->
         <label>Fotos</label>
-        <button type="button" class="boton secundario" id="botonFotoProducto">📷 Agregar una foto</button>
+        <button type="button" class="boton secundario" id="botonFotoProducto">${Iconos.ico('camara')} Agregar una foto</button>
         <div class="tiras-adjuntos" id="fotosDelProducto"></div>
         <p class="ayuda">Las fotos se quedan en este aparato. La app puede recortarlas y aclararlas por ti.</p>
 
@@ -753,7 +753,7 @@ const UiNegocio = (() => {
           <p class="ayuda">Talla, color o sabor. Cada una lleva su propio precio y su propio stock.</p>
           ${p.variantes.length ? `<ul class="lista">${p.variantes.map(v => `
             <li class="movimiento" data-variante-de="${p.id}" data-variante-id="${v.id}">
-              <span class="emoji">🏷️</span>
+              <span class="emoji">${Iconos.ico('etiqueta')}</span>
               <div class="info">
                 <strong>${esc(v.nombre)}</strong>
                 <span class="ayuda">Quedan ${verCantidad(DatosNegocio.stockDe(p.id, v.id))}</span>
@@ -888,7 +888,7 @@ const UiNegocio = (() => {
              lees primero, los campos de abajo se llenan solos. -->
         <div class="zona-respaldo">
           <button type="button" class="boton secundario" id="botonLeerFactura">
-            📄 Leer la factura o boleta
+            ${Iconos.ico('documento')} Leer la factura o boleta
           </button>
           <p class="ayuda">Se queda en tu teléfono. La app te muestra de qué línea sacó cada dato.</p>
           <div id="lecturaCompra"></div>
@@ -984,7 +984,7 @@ const UiNegocio = (() => {
         </div>
         ${q && !q.ventaId ? `
           <button type="button" class="boton" style="margin-top:10px" data-convertir="${q.id}">
-            ✅ El cliente aceptó: convertir en venta
+            ${Iconos.ico('check')} El cliente aceptó: convertir en venta
           </button>` : ''}
       </form>`;
   }
@@ -999,7 +999,7 @@ const UiNegocio = (() => {
     return tituloForm('Pagarme a mí mismo') + `
       <form id="formNegocio" data-guardar="retiro">
         <div class="consejo" style="margin-bottom:14px">
-          <strong>🌉 Esto cruza el puente</strong>
+          <strong>${Iconos.ico('puente')} Esto cruza el puente</strong>
           Esta plata deja de ser del negocio y pasa a ser tuya. Va a aparecer en tus
           movimientos como un ingreso y va a subir tu sueldo libre del mes.
         </div>
@@ -1122,7 +1122,7 @@ const UiNegocio = (() => {
       </div>
 
       <div class="tarjeta">
-        <h3>✨ Las funciones que otras apps cobran como "con IA"</h3>
+        <h3>${Iconos.ico('chispa')} Las funciones que otras apps cobran como "con IA"</h3>
         <p class="ayuda">
           Acá las hace tu propio teléfono, sin mandar tus datos a ninguna parte y sin pagar nada al mes:
         </p>
@@ -1308,7 +1308,7 @@ const UiNegocio = (() => {
       const caja = document.querySelector('.total-venta .grande strong');
       if (caja) caja.textContent = dinero(total);
       const boton = document.querySelector('[data-cobrar="pagada"]');
-      if (boton) boton.textContent = `✅ Cobrar ${dinero(total)}`;
+      if (boton) boton.innerHTML = `${Iconos.ico('check')} Cobrar ${esc(dinero(total))}`;
     }
   }
 
@@ -1584,7 +1584,7 @@ const UiNegocio = (() => {
   }
 
   const avisoDeLectura = texto =>
-    `<div class="consejo lectura" style="margin-top:10px"><strong>📄 Lectura</strong>${esc(texto)}</div>`;
+    `<div class="consejo lectura" style="margin-top:10px"><strong>${Iconos.ico('documento')} Lectura</strong>${esc(texto)}</div>`;
 
   function aplicarLecturaDeFactura(p) {
     const caja = $$$('lecturaCompra');
@@ -1601,7 +1601,7 @@ const UiNegocio = (() => {
 
     caja.innerHTML = `
       <div class="consejo lectura" style="margin-top:10px">
-        <strong>📄 Esto entendimos del papel</strong>
+        <strong>${Iconos.ico('documento')} Esto entendimos del papel</strong>
         ${(p.evidencia || []).map(e =>
           `<span class="ayuda" style="display:block">· ${esc(e.linea)}</span>`).join('')}
         <button type="button" class="boton fantasma chico" id="deshacerLecturaCompra">
@@ -1659,7 +1659,7 @@ const UiNegocio = (() => {
     const todas = [...yaGuardadas, ...vista.fotosPendientes];
 
     caja.innerHTML = todas.map(f =>
-      `<span class="tira-adjunto" data-adjunto="${esc(f.id)}">📷 ${esc(f.nombre)}</span>`).join('');
+      `<span class="tira-adjunto" data-adjunto="${esc(f.id)}">${Iconos.ico('camara')} ${esc(f.nombre)}</span>`).join('');
     todas.forEach(f => pintarMiniatura(f.id));
   }
 

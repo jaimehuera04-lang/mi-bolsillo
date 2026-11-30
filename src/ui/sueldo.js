@@ -241,7 +241,7 @@ const UiSueldo = (() => {
           <ul class="lista">
             ${lista.map(x => `
               <li class="movimiento">
-                <span class="emoji">${esc(x.emoji || Categorias.porId(x.categoria).emoji)}</span>
+                <span class="emoji">${Iconos.deEmoji(x.emoji || Categorias.porId(x.categoria).emoji)}</span>
                 <div class="info">
                   <strong>${esc(x.nombre)}</strong>
                   <span class="ayuda">${x.fechaDelMes ? 'El ' + Fechas.aFecha(x.fechaDelMes).getDate() : ''}
@@ -340,7 +340,7 @@ const UiSueldo = (() => {
         </div>
         ${fijos.length ? `<ul class="lista">${fijos.map(c => `
           <li class="movimiento" data-compromiso="${c.id}">
-            <span class="emoji">${esc(Categorias.porId(c.categoria).emoji)}</span>
+            <span class="emoji">${Iconos.deEmoji(Categorias.porId(c.categoria).emoji)}</span>
             <div class="info"><strong>${esc(c.nombre)}</strong>
               <span class="ayuda">
                 ${c.frecuencia === 'anual' ? `Cada año en ${Fechas.NOMBRES_MES[c.mesDelAnio]}` : `Cada mes, el ${c.diaDelMes}`}
@@ -987,7 +987,7 @@ const UiSueldo = (() => {
       </p>
       ${Datos.PLANTILLAS_ESTACIONALES.map(p => `
         <div class="plantilla-estacional ${yaTiene.has(p.nombre) ? 'puesta' : ''}">
-          <span class="emoji">${p.emoji}</span>
+          <span class="emoji">${Iconos.deEmoji(p.emoji)}</span>
           <div class="info">
             <strong>${esc(p.nombre)}</strong>
             <span class="ayuda">${Fechas.NOMBRES_MES[p.mes]} · ${esc(p.pista)}</span>

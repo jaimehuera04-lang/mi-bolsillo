@@ -185,6 +185,10 @@ html, body {
 .ico.rojo     { color: var(--rojo); }
 .ico.amarillo { color: var(--amarillo); }
 .ico.verde    { color: var(--verde); }
+/* El podio de lo más vendido (antes 🥇 🥈 🥉). */
+.ico.oro    { color: #c9971c; }
+.ico.plata  { color: #8d99a6; }
+.ico.bronce { color: #b26b3a; }
 
 /* La letra de la marca, Nunito, vive en /fuentes y no en Google Fonts:
    así no sale ni una petición a otro dominio y abre sin internet.

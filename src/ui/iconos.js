@@ -64,6 +64,12 @@ const Iconos = (() => {
     // fechas del año
     '🎒': 'mochila', '🚗': 'auto', '🔧': 'llave-inglesa', '🛡️': 'escudo', '🛡': 'escudo',
     '🎆': 'fuegos', '🏖️': 'playa', '🏖': 'playa', '🦷': 'diente',
+    // los accesos, avisos y estados del negocio (core/negocio.js y
+    // ui/negocio.js pasan el emoji y acá se dibuja)
+    '📄': 'documento', '⚠️': 'alerta', '⚠': 'alerta', '💸': 'billetes-salen',
+    '🙋': 'persona', '🚚': 'camion', '👥': 'personas', '🌐': 'globo', '📊': 'planilla',
+    '🌉': 'puente', '⚙️': 'engranaje', '⚙': 'engranaje', '🚫': 'prohibido', '🕓': 'reloj',
+    '✅': 'check', '📥': 'bandeja', '✏️': 'lapiz', '✏': 'lapiz', '❌': 'cerrar', '⌛': 'arena',
   };
 
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c =>
