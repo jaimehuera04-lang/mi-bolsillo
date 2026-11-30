@@ -133,7 +133,7 @@ negocio se borra) y 20 (no emite ni se conecta al SII); la 12 dice que los respa
 
 **Terminada cuando:** Jaime aprueba los textos.
 
-### G2 — Bitácora sin borrar
+### G2 — Bitácora sin borrar  ✅
 Cada venta, gasto, anulación o corrección del negocio deja una entrada en una bitácora que solo
 crece: qué cambió, cuándo, y cómo era antes. Los gastos pasan a anularse con motivo en vez de
 borrarse. Función pura en `/src/core` con su prueba; esquema 9 con migración y respaldo previo.

@@ -118,8 +118,9 @@ texto vive en un solo lugar.
 
 ```bash
 node herramientas/probar-negocio.js        # 50 pruebas del motor
-node herramientas/probar-datos-negocio.js  # 77 pruebas de la puerta y del puente
-node herramientas/probar-iva.js            # 48 pruebas del IVA
+node herramientas/probar-datos-negocio.js  # 100 pruebas de la puerta y del puente
+node herramientas/probar-iva.js            # 52 pruebas del IVA
+node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
 ```
 
 ---
@@ -179,6 +180,37 @@ crédito es mayor, el resumen muestra el remanente que pasa al mes siguiente.
 - **El resumen se comparte por el menú del teléfono.** La persona elige a quién; la app no
   manda nada sola. Donde no hay ese menú (un computador), el archivo se baja.
 - **Regla 13 intacta:** nada de esto entra a `movimientos` ni mueve el sueldo libre.
+
+## La bitácora: nada se borra (regla 19)
+
+Desde la Fase 11 (G2, esquema 9), todo lo que tiene plata en el negocio deja rastro:
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Una venta | se anulaba sin motivo | se anula **con motivo** |
+| Un gasto | se **borraba** | se anula con motivo, queda tachado y no suma |
+| Un pago a ti mismo | se **borraba** | se anula con motivo; su ingreso personal sí se borra (regla 13) |
+| Cambiar el documento, abonar, contar la bodega | no dejaba rastro | queda en la bitácora con el antes y el después |
+
+- **Dónde vive:** `negocio.bitacora`, armada por `core/bitacora.js` y escrita SOLO por la puerta
+  (`datos-negocio.js`, función `anotar`). Ninguna pantalla escribe en ella.
+- **Solo crece.** No hay función para editar ni para sacar entradas, y "borrar" no es una acción
+  válida. `Bitacora.soloCrecio(antes, después)` comprueba que nadie la tocó.
+- **Dónde se ve:** *Negocio → Bitácora* (lo del mes), y "Lo que quedó anotado" al abrir una venta,
+  un gasto o un pago.
+- **La migración 8 → 9 la deja vacía.** No se inventan entradas de lo que ya existía.
+
+### Lo que no cubre, dicho de frente
+
+- **Productos, clientes, proveedores y cotizaciones** se siguen pudiendo borrar: son el catálogo y
+  los contactos, no registros con plata.
+- **"Borrar todos mis datos"** en Ajustes se queda: es el derecho de la persona sobre lo suyo.
+- **Restaurar un respaldo viejo** reemplaza todo, bitácora incluida. Notarlo es trabajo de la huella
+  del cierre de mes (G4).
+- **Cuánto pesa.** Medido con un negocio de 30 ventas y 2 gastos diarios: unas 12.000 entradas y
+  **1,9 MB al año**, ya guardando solo lo que no va vacío. `localStorage` topa en unos 5 MB para
+  toda la app, así que un negocio así lo llenaría en unos dos años. La salida prevista: al cerrar
+  y mandar un mes (G4), su bitácora pasa a IndexedDB y viaja en el paquete del contador.
 
 ### La planilla
 
