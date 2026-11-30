@@ -36,7 +36,7 @@ const Iconos = (() => {
     'candado', 'candado-abierto', 'nube', 'salvavidas',
     'documento', 'planilla', 'portapapeles', 'clip', 'lapiz', 'basura', 'caja', 'descargar',
     'subir', 'compartir', 'guardar', 'bandeja', 'buzon', 'lupa', 'imagen', 'camara', 'ojo',
-    'microfono', 'instalar', 'computador', 'matraz', 'libro', 'enlace', 'puente', 'globo',
+    'microfono', 'mensaje', 'instalar', 'computador', 'matraz', 'libro', 'enlace', 'puente', 'globo',
     'persona', 'personas', 'mano', 'camion',
     'casa', 'auto', 'bus', 'mochila', 'birrete', 'avion', 'regalo', 'salud', 'pastilla',
     'carrito', 'cubiertos', 'rayo', 'boleto', 'polera', 'huella', 'llave-inglesa', 'escudo',

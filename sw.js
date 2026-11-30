@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v45';
+const VERSION = 'mi-bolsillo-v46';
 
 const ARCHIVOS = [
   './',
@@ -47,6 +47,7 @@ const ARCHIVOS = [
   './src/datos.js',
   './src/datos-negocio.js',
   './src/ui/iconos.js',
+  './src/ui/marca.js',
   './src/ui/capas.js',
   './src/ui/dialogos.js',
   './src/ui/archivos.js',
