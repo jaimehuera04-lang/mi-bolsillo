@@ -228,4 +228,4 @@
 /* ---------- Lo anulado (regla 19) ----------
    Sigue a la vista para que el contador lo vea, pero apagado. */
 .movimiento.anulado { opacity: .6; }
-.lista-bitacora .ayuda { white-space: normal; line-height: 1.45; }
+.lista-bitacora .ayuda { display: block; white-space: normal; line-height: 1.45; margin-top: 2px; }

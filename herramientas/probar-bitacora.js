@@ -67,8 +67,10 @@ revisar('Guarda antes y después', [e1.antes, e1.despues], [{ estado: 'vigente' 
 revisar('Un motivo larguísimo se corta en 200', Bitacora.entrada({
   id: 'x', momento: '2026-11-03T10:00:00Z', tipo: 'venta', registroId: 'v', accion: 'anular',
   motivo: 'a'.repeat(500) }).motivo.length, 200);
-revisar('Sin motivo queda vacío, no "undefined"', Bitacora.entrada({
-  id: 'x', momento: '2026-11-03T10:00:00Z', tipo: 'venta', registroId: 'v', accion: 'crear' }).motivo, '');
+revisar('Sin motivo queda vacío al leerla, no "undefined"', Bitacora.leer(Bitacora.entrada({
+  id: 'x', momento: '2026-11-03T10:00:00Z', tipo: 'venta', registroId: 'v', accion: 'crear' })).motivo, '');
+revisar('Lo vacío no se guarda: una entrada simple es corta',
+  Object.keys(Bitacora.entrada({ id: 'x', momento: 'm', tipo: 'venta', registroId: 'v', accion: 'crear' })), ['id', 'momento', 'tipo', 'registroId', 'accion']);
 revisar('Un tipo que no existe se rechaza', lanza(() => Bitacora.entrada({
   id: 'x', momento: 'm', tipo: 'producto', registroId: 'p', accion: 'crear' })), true);
 revisar('Una acción que no existe se rechaza', lanza(() => Bitacora.entrada({

@@ -74,18 +74,21 @@ const Bitacora = (() => {
     if (!TIPOS.includes(tipo)) throw new Error(`Tipo de bitácora desconocido: ${tipo}`);
     if (!ACCIONES[accion]) throw new Error(`Acción de bitácora desconocida: ${accion}`);
     if (!id || !momento || !registroId) throw new Error('A la entrada le falta el id, el momento o el registro.');
-    return {
-      id: String(id),
-      momento: String(momento),
-      tipo,
-      registroId: String(registroId),
-      accion,
-      antes: antes || {},
-      despues: despues || {},
-      motivo: texto(motivo).slice(0, LARGO_MOTIVO),
-      resumen: resumen || {},
-    };
+    // Lo que va vacío NO se guarda: la bitácora vive en el teléfono,
+    // que topa en unos 5 MB para toda la app, y un negocio con 30
+    // ventas al día suma más de 10.000 entradas al año. Quien la lee
+    // usa leer(), que devuelve los campos vacíos de vuelta.
+    const e = { id: String(id), momento: String(momento), tipo, registroId: String(registroId), accion };
+    if (antes && Object.keys(antes).length) e.antes = antes;
+    if (despues && Object.keys(despues).length) e.despues = despues;
+    const m = texto(motivo).slice(0, LARGO_MOTIVO);
+    if (m) e.motivo = m;
+    if (resumen && Object.keys(resumen).length) e.resumen = resumen;
+    return e;
   }
+
+  /** Una entrada con todos sus campos, aunque se haya guardado sin los vacíos. */
+  const leer = e => ({ antes: {}, despues: {}, motivo: '', resumen: {}, ...e });
 
   /** La bitácora con la entrada nueva al final. No toca la original. */
   function agregar(bitacora, nueva) {
@@ -96,7 +99,7 @@ const Bitacora = (() => {
 
   /** Todo lo que le pasó a un registro, del primero al último. */
   function historialDe(bitacora, registroId) {
-    return (bitacora || []).filter(e => e.registroId === registroId).sort(porMomento);
+    return (bitacora || []).filter(e => e.registroId === registroId).sort(porMomento).map(leer);
   }
 
   /** Lo que se anotó en un mes ('AAAA-MM'), del más nuevo al más viejo. */
@@ -104,7 +107,8 @@ const Bitacora = (() => {
     return (bitacora || [])
       .filter(e => typeof e.momento === 'string' && e.momento.slice(0, 7) === periodo)
       .sort(porMomento)
-      .reverse();
+      .reverse()
+      .map(leer);
   }
 
   /**
@@ -121,5 +125,5 @@ const Bitacora = (() => {
     return true;
   }
 
-  return { TIPOS, ACCIONES, LARGO_MOTIVO, diferencias, hayCambios, entrada, agregar, historialDe, delMes, soloCrecio };
+  return { TIPOS, ACCIONES, LARGO_MOTIVO, diferencias, hayCambios, entrada, leer, agregar, historialDe, delMes, soloCrecio };
 })();

@@ -522,7 +522,7 @@ const DatosNegocio = (() => {
     };
     neg().ventas.push(venta);
     anotar('venta', venta.id, 'crear', {
-      resumen: { folio: venta.folio, total, documento: venta.documento, estado },
+      resumen: { folio: venta.folio, total },
     });
 
     // Y sale de la bodega. Solo lo que lleva existencias: un servicio no.
@@ -638,7 +638,7 @@ const DatosNegocio = (() => {
     };
     neg().compras.push(compra);
     anotar('compra', compra.id, 'crear', {
-      resumen: { folio: compra.folio, total: monto, documento },
+      resumen: { folio: compra.folio, total: monto },
     });
 
     lineas.forEach(l => {
