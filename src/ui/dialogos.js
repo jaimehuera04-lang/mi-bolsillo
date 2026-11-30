@@ -43,7 +43,11 @@ const Dialogos = (() => {
         <div class="dialogo" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
           <h2>${esc(titulo)}</h2>
           ${texto ? `<p>${esc(texto)}</p>` : ''}
-          ${campo ? `
+          ${campo && campo.tipo === 'texto' ? `
+            <label for="dialogoCampo">${esc(campo.etiqueta || 'Escribe')}</label>
+            <input type="text" id="dialogoCampo" maxlength="${Number(campo.largo) || 200}"
+                   placeholder="${esc(campo.placeholder || '')}" autocomplete="off">`
+          : campo ? `
             <label for="dialogoCampo">${esc(campo.etiqueta || 'Monto')}</label>
             <input type="number" id="dialogoCampo" inputmode="numeric" min="1" step="1"
                    placeholder="${esc(campo.placeholder || '0')}"
@@ -81,6 +85,12 @@ const Dialogos = (() => {
 
       function aceptado() {
         if (!campo) return cerrar(true);
+        // Un texto vacío no cierra: es el motivo que va a leer el contador.
+        if (campo.tipo === 'texto') {
+          const t = entrada.value.trim();
+          if (!t) { entrada.classList.add('con-error'); entrada.focus(); return; }
+          return cerrar(t);
+        }
         const valor = Math.round(Number(entrada.value));
         // sin monto válido no cerramos: le marcamos el campo y lo dejamos corregir
         if (!Number.isFinite(valor) || valor <= 0) {
@@ -122,6 +132,10 @@ const Dialogos = (() => {
     /** Pide un monto en pesos. Devuelve el número, o null si cancelan. */
     pedirMonto: ({ titulo, texto = '', etiqueta = 'Monto', placeholder = '0', aceptar = 'Guardar' }) =>
       abrir({ titulo, texto, campo: { etiqueta, placeholder }, aceptar, cancelar: 'Cancelar' }),
+
+    /** Pide un texto corto (por ejemplo, el motivo de una anulación). Devuelve el texto, o null. */
+    pedirTexto: ({ titulo, texto = '', etiqueta = 'Escribe', placeholder = '', aceptar = 'Guardar', peligro = false, largo = 200 }) =>
+      abrir({ titulo, texto, campo: { tipo: 'texto', etiqueta, placeholder, largo }, aceptar, cancelar: 'Cancelar', peligro }),
 
     /** true si lo de más arriba es una de estas ventanas. */
     hayAbierto: () => {

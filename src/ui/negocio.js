@@ -159,6 +159,8 @@ const UiNegocio = (() => {
       { id: 'catalogo',    icono: '🌐', nombre: 'Mi catálogo',
         dato: `${DatosNegocio.productos().filter(p => p.enCatalogo !== false).length} publicados` },
       { id: 'estadisticas', icono: '📈', nombre: 'Estadísticas', dato: 'Cómo vas' },
+      { id: 'bitacora',    icono: '📓', nombre: 'Bitácora',
+        dato: `${DatosNegocio.bitacoraDelMes(Fechas.claveMes(anio, mes)).length} este mes` },
       { id: 'reportes',    icono: '📊', nombre: 'Reportes',    dato: 'Bajar planilla' },
       { id: 'retiros',     icono: '🌉', nombre: 'Pagarme',     dato: 'A mi bolsillo' },
       { id: 'ajustes',     icono: '⚙️', nombre: 'Mi negocio',  dato: 'Datos y ajustes' },
@@ -181,7 +183,7 @@ const UiNegocio = (() => {
     if (!caja || !vista.seccion) return;
     const pintores = {
       productos, ventas, gastos, cotizaciones, catalogo,
-      estadisticas, reportes, retiros,
+      estadisticas, reportes, retiros, bitacora,
       clientes:    () => fichas('clientes',    'Clientes',    '🙋', 'al cliente'),
       proveedores: () => fichas('proveedores', 'Proveedores', '🚚', 'al proveedor'),
       empleados:   () => fichas('empleados',   'Mi equipo',   '👥', 'a la persona'),
@@ -325,7 +327,8 @@ const UiNegocio = (() => {
     const { anio, mes } = window.App.mesEnPantalla();
     const lista = DatosNegocio.comprasDelMes(anio, mes)
       .filter(c => calza(`${c.descripcion} ${DatosNegocio.nombreDeFicha('proveedores', c.proveedorId)}`));
-    const total = lista.reduce((t, c) => t + c.monto, 0);
+    // Los anulados siguen en la lista (regla 19), pero no suman.
+    const total = lista.filter(c => c.estado !== 'anulada').reduce((t, c) => t + c.monto, 0);
 
     return cabecera(`Gastos de ${Fechas.nombreMes(anio, mes)}`, `
       <button class="boton" data-form="compra">+ Anotar un gasto o compra</button>
@@ -345,14 +348,15 @@ const UiNegocio = (() => {
 
   function lineaDeCompra(c) {
     const prov = DatosNegocio.nombreDeFicha('proveedores', c.proveedorId);
+    const anulada = c.estado === 'anulada';
     return `
-      <li class="movimiento" data-compra="${c.id}">
-        <span class="emoji">${Iconos.ico((c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
+      <li class="movimiento ${anulada ? 'anulado' : ''}" data-compra="${c.id}">
+        <span class="emoji">${Iconos.ico(anulada ? 'prohibido' : (c.lineas || []).length ? 'bandeja' : 'billetes-salen')}</span>
         <div class="info">
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
-          <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}</span>
+          <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}${anulada ? ' · anulado' : ''}</span>
         </div>
-        <div class="monto"><strong class="rojo">${dinero(c.monto)}</strong></div>
+        <div class="monto"><strong class="${anulada ? 'tachado' : 'rojo'}">${dinero(c.monto)}</strong></div>
       </li>`;
   }
 
@@ -417,6 +421,44 @@ const UiNegocio = (() => {
           `Agrega ${comoSeLlama.replace(/^a[l]? /, '')} y vas a poder ponerle nombre a cada venta.`));
   }
 
+  /* ---------------- La bitácora (regla 19) ----------------
+     Todo lo que se anotó, anuló o corrigió en el mes, lo más nuevo
+     arriba. Solo se lee: no hay botón para editar ni para borrar. */
+
+  const ICONO_ACCION = {
+    crear: 'lapiz', abonar: 'billetes', anular: 'prohibido',
+    documento: 'recibo', conteo: 'caja', ajuste: 'caja',
+  };
+
+  function tituloDeEntrada(e) {
+    const r = e.resumen || {};
+    if (e.tipo === 'venta') return r.folio ? `Venta N° ${r.folio}` : 'Venta';
+    if (e.tipo === 'compra') return r.folio ? `Gasto N° ${r.folio}` : 'Gasto';
+    if (e.tipo === 'retiro') return 'Pago a mí mismo';
+    return r.producto || 'Bodega';
+  }
+
+  function bitacora() {
+    const { anio, mes } = window.App.mesEnPantalla();
+    const lista = DatosNegocio.bitacoraDelMes(Fechas.claveMes(anio, mes));
+    return cabecera(`Bitácora de ${Fechas.nombreMes(anio, mes)}`, `
+      <p class="ayuda" style="margin:0 0 12px">
+        Todo lo que se anotó, se anuló o se corrigió en el negocio, con su fecha y su hora.
+        No se puede editar ni borrar: es lo que le permite a tu contador confiar en tus números.
+      </p>`)
+      + (lista.length ? `<ul class="lista lista-bitacora">${lista.map(e => `
+        <li class="movimiento">
+          <span class="emoji">${Iconos.ico(ICONO_ACCION[e.accion] || 'cuaderno')}</span>
+          <div class="info">
+            <strong>${esc(tituloDeEntrada(e))}</strong>
+            <span class="ayuda">${esc(describirEntrada(e))}</span>
+          </div>
+          ${e.resumen && e.resumen.total ? `<div class="monto"><span class="ayuda">${dinero(e.resumen.total)}</span></div>` : ''}
+        </li>`).join('')}</ul>` : vacio(
+          '📓', 'Sin cambios este mes',
+          'Cada venta, gasto o corrección que anotes va a quedar acá, con su fecha y su hora.'));
+  }
+
   /* ---------------- Pagarme (el puente) ---------------- */
 
   function retiros() {
@@ -437,13 +479,13 @@ const UiNegocio = (() => {
       </div>
       <button class="boton" data-form="retiro">${Iconos.ico('billetes-salen')} Pasarme plata a mi bolsillo</button>`)
       + (lista.length ? `<ul class="lista">${lista.map(x => `
-        <li class="movimiento" data-retiro="${x.id}">
-          <span class="emoji">${Iconos.ico('puente')}</span>
+        <li class="movimiento ${x.estado === 'anulada' ? 'anulado' : ''}" data-retiro="${x.id}">
+          <span class="emoji">${Iconos.ico(x.estado === 'anulada' ? 'prohibido' : 'puente')}</span>
           <div class="info">
             <strong>${esc(x.concepto)}</strong>
-            <span class="ayuda">${Fechas.fechaLegible(x.fecha)} · a ${esc(nombreDeCuenta(x.cuentaDestino))}</span>
+            <span class="ayuda">${Fechas.fechaLegible(x.fecha)} · a ${esc(nombreDeCuenta(x.cuentaDestino))}${x.estado === 'anulada' ? ' · anulado' : ''}</span>
           </div>
-          <div class="monto"><strong class="verde">${dinero(x.monto)}</strong></div>
+          <div class="monto"><strong class="${x.estado === 'anulada' ? 'tachado' : 'verde'}">${dinero(x.monto)}</strong></div>
         </li>`).join('')}</ul>` : vacio(
           '🌉', 'Todavía no te has pagado',
           'Cuando lo hagas, va a aparecer también en tus movimientos personales.'));
@@ -1738,7 +1780,9 @@ const UiNegocio = (() => {
     if (v.estado === 'anulada') {
       return Dialogos.avisar({
         titulo: `Venta N° ${v.folio} (anulada)`,
-        texto: `${detalle}\n\nSe anuló el ${Fechas.fechaLegible(v.anulada || v.fecha)}.`,
+        texto: `${detalle}\n\nSe anuló el ${Fechas.fechaLegible(v.anulada || v.fecha)}.`
+             + (v.motivoAnulacion ? `\nMotivo: ${v.motivoAnulacion}` : '')
+             + cambiosComoTexto(v.id),
       });
     }
 
@@ -1758,44 +1802,102 @@ const UiNegocio = (() => {
     const anular = await Dialogos.confirmar({
       titulo: `Venta N° ${v.folio}`,
       texto: `${cliente || 'Cliente de paso'}\n${Fechas.fechaLegible(v.fecha)}\n\n${detalle}\n\n`
-           + `Total: ${dinero(DatosNegocio.totalDe(v))}`,
+           + `Total: ${dinero(DatosNegocio.totalDe(v))}` + cambiosComoTexto(v.id),
       aceptar: 'Ver el comprobante', cancelar: 'Anular la venta',
     });
     if (anular) return mostrarComprobante(v);
 
-    const seguro = await Dialogos.confirmar({
-      titulo: '¿Anular esta venta?',
-      texto: 'La mercadería vuelve a la bodega y la venta queda marcada como anulada. '
-           + 'No se borra: así el folio no queda con un hueco que después nadie sabe explicar.',
-      aceptar: 'Sí, anular', peligro: true,
+    // Anular pide el motivo: es lo que va a leer el contador (regla 19).
+    const motivo = await Dialogos.pedirTexto({
+      titulo: '¿Por qué anulas esta venta?',
+      texto: 'La mercadería vuelve a la bodega y la venta queda a la vista, marcada como anulada. '
+           + 'No se borra: el motivo queda anotado para tu contador.',
+      etiqueta: 'Motivo', placeholder: 'El cliente la devolvió', aceptar: 'Anular la venta', peligro: true,
     });
-    if (!seguro) return;
-    DatosNegocio.anularVenta(id);
-    avisar('Venta anulada.');
+    if (motivo === null) return;
+    DatosNegocio.anularVenta(id, motivo);
+    avisar('Venta anulada. Quedó anotado el motivo.');
     dibujar();
     pintarSeccion();
+  }
+
+  /* ---------------- Lo que dice la bitácora (regla 19) ---------------- */
+
+  const DOS = n => String(n).padStart(2, '0');
+
+  /** "30 nov 2026, 14:05": la fecha y la hora locales de un momento ISO. */
+  function cuandoFue(momento) {
+    const d = new Date(momento);
+    if (Number.isNaN(d.getTime())) return '';
+    const dia = Fechas.aISO(d.getFullYear(), d.getMonth(), d.getDate());
+    return `${Fechas.fechaLegible(dia)}, ${DOS(d.getHours())}:${DOS(d.getMinutes())}`;
+  }
+
+  /** Un valor de la bitácora leído por una persona. */
+  function valorLegible(campo, valor) {
+    if (valor === null || valor === undefined || valor === '') return campo === 'documento' ? nombreDocumento(null) : '—';
+    if (campo === 'documento') return nombreDocumento(valor);
+    if (campo === 'pagado' || campo === 'ivaFactura') return dinero(valor);
+    if (campo === 'estado') return { anulada: 'anulado', vigente: 'vigente', pagada: 'pagada', fiada: 'fiada' }[valor] || String(valor);
+    return String(valor);
+  }
+
+  const NOMBRE_CAMPO = {
+    documento: 'documento', ivaFactura: 'IVA escrito', pagado: 'pagado',
+    estado: 'estado', existencias: 'existencias',
+  };
+
+  /** Una entrada en una línea: "Se anuló · 30 nov 2026, 14:05 · Motivo: …". */
+  function describirEntrada(e) {
+    const partes = [Bitacora.ACCIONES[e.accion] || 'Cambio', cuandoFue(e.momento)];
+    const campos = Object.keys(e.despues || {});
+    if (e.accion === 'abonar' && e.resumen && e.resumen.abono) partes.push(`abono de ${dinero(e.resumen.abono)}`);
+    else if (campos.length && e.accion !== 'anular') {
+      partes.push(campos.map(k =>
+        `${NOMBRE_CAMPO[k] || k}: ${valorLegible(k, e.antes[k])} → ${valorLegible(k, e.despues[k])}`).join(', '));
+    }
+    if (e.motivo) partes.push(`Motivo: ${e.motivo}`);
+    return partes.join(' · ');
+  }
+
+  /** Los cambios de un registro, para pegarlos al final de una ventana. */
+  function cambiosComoTexto(id) {
+    const historial = DatosNegocio.historialDe(id);
+    if (!historial.length) return '';
+    return '\n\nLo que quedó anotado:\n' + historial.map(e => `• ${describirEntrada(e)}`).join('\n');
   }
 
   async function abrirCompra(id) {
     const c = DatosNegocio.compraPorId(id);
     if (!c) return;
-    const borrar = await Dialogos.confirmar({
+    const base = `${Fechas.fechaLegible(c.fecha)}\n${dinero(c.monto)} · ${nombreDocumento(c.documento)}`
+      + ((c.lineas || []).length ? `\n\nTrajo ${c.lineas.length} productos a la bodega.` : '');
+
+    if (c.estado === 'anulada') {
+      return Dialogos.avisar({
+        titulo: `${c.descripcion || 'Gasto del negocio'} (anulado)`,
+        texto: base + cambiosComoTexto(c.id),
+      });
+    }
+
+    const cerrar = await Dialogos.confirmar({
       titulo: c.descripcion || 'Gasto del negocio',
-      texto: `${Fechas.fechaLegible(c.fecha)}\n${dinero(c.monto)}`
-           + ((c.lineas || []).length ? `\n\nTrajo ${c.lineas.length} productos a la bodega.` : ''),
-      aceptar: 'Cerrar', cancelar: 'Borrar',
+      texto: base + cambiosComoTexto(c.id),
+      aceptar: 'Cerrar', cancelar: 'Anular',
     });
-    if (borrar) return;
-    const seguro = await Dialogos.confirmar({
-      titulo: '¿Borrar este gasto?',
-      texto: (c.lineas || []).length
-        ? 'Lo que había entrado a la bodega con esta compra va a salir de nuevo.'
-        : 'No se puede deshacer.',
-      aceptar: 'Borrar', peligro: true,
+    if (cerrar) return;
+    // Un gasto ya no se borra: se anula con motivo (regla 19).
+    const motivo = await Dialogos.pedirTexto({
+      titulo: '¿Por qué anulas este gasto?',
+      texto: ((c.lineas || []).length
+        ? 'Lo que había entrado a la bodega con esta compra va a salir de nuevo. '
+        : '')
+        + 'El gasto deja de contar, pero queda a la vista con su motivo para tu contador.',
+      etiqueta: 'Motivo', placeholder: 'Lo anoté dos veces', aceptar: 'Anular el gasto', peligro: true,
     });
-    if (!seguro) return;
-    DatosNegocio.borrarCompra(id);
-    avisar('Gasto borrado.');
+    if (motivo === null) return;
+    DatosNegocio.anularCompra(id, motivo);
+    avisar('Gasto anulado. Quedó anotado el motivo.');
     dibujar();
     pintarSeccion();
   }
@@ -1803,15 +1905,22 @@ const UiNegocio = (() => {
   async function abrirRetiro(id) {
     const r = DatosNegocio.retiros().find(x => x.id === id);
     if (!r) return;
-    const seguro = await Dialogos.confirmar({
-      titulo: '¿Deshacer este pago?',
-      texto: `${r.concepto}\n${dinero(r.monto)}\n\nSe va a borrar también el ingreso que `
-           + 'creó en tus movimientos personales, para que tu mes no quede inflado.',
-      aceptar: 'Deshacer', cancelar: 'Dejarlo', peligro: true,
+    if (r.estado === 'anulada') {
+      return Dialogos.avisar({
+        titulo: `${r.concepto} (anulado)`,
+        texto: `${dinero(r.monto)}` + cambiosComoTexto(r.id),
+      });
+    }
+    // Un pago a ti mismo ya no se borra: se anula con motivo (regla 19).
+    const motivo = await Dialogos.pedirTexto({
+      titulo: '¿Por qué anulas este pago?',
+      texto: `${r.concepto} · ${dinero(r.monto)}\n\nEl pago queda a la vista, anulado, y se borra `
+           + 'el ingreso que creó en tus movimientos personales, para que tu mes no quede inflado.',
+      etiqueta: 'Motivo', placeholder: 'Me equivoqué de cuenta', aceptar: 'Anular el pago', peligro: true,
     });
-    if (!seguro) return;
-    DatosNegocio.borrarRetiro(id);
-    avisar('Deshecho, en los dos lados.');
+    if (motivo === null) return;
+    DatosNegocio.anularRetiro(id, motivo);
+    avisar('Pago anulado, en los dos lados.');
     dibujar();
     pintarSeccion();
   }
