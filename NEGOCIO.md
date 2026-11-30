@@ -118,9 +118,10 @@ texto vive en un solo lugar.
 
 ```bash
 node herramientas/probar-negocio.js        # 50 pruebas del motor
-node herramientas/probar-datos-negocio.js  # 100 pruebas de la puerta y del puente
-node herramientas/probar-iva.js            # 52 pruebas del IVA
+node herramientas/probar-datos-negocio.js  # 108 pruebas de la puerta y del puente
+node herramientas/probar-iva.js            # 56 pruebas del IVA
 node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
+node herramientas/probar-paquete.js        # 13 pruebas de los nombres y el LEEME del paquete
 ```
 
 ---
@@ -211,6 +212,23 @@ Desde la Fase 11 (G2, esquema 9), todo lo que tiene plata en el negocio deja ras
   **1,9 MB al año**, ya guardando solo lo que no va vacío. `localStorage` topa en unos 5 MB para
   toda la app, así que un negocio así lo llenaría en unos dos años. La salida prevista: al cerrar
   y mandar un mes (G4), su bitácora pasa a IndexedDB y viaja en el paquete del contador.
+
+## El respaldo de cada papel (Fase 11, G3)
+
+- **Adjuntar después.** Cada venta y gasto tiene su clip: apagado si no tiene papel, con el
+  número si tiene. Tocarlo adjunta una foto o PDF, guardado **tal cual** (sin recortar: es lo que
+  ve el contador). Se puede también en lo anulado. Queda en la bitácora ("Se adjuntó un
+  respaldo", solo el nombre del archivo). Un respaldo no se quita después (regla 19).
+- **Lo que falta.** `core/iva.js` cuenta lo que no tiene papel; la tarjeta del resumen dice cuántos
+  **gastos con factura** van sin respaldo (sin el papel, el crédito de IVA no se puede respaldar).
+  No obliga a adjuntar: vender sin el papel en la mano sigue siendo un toque.
+- **El paquete.** "Mandárselo a mi contador" manda un `.zip`: el Excel, `respaldos/` con cada
+  archivo nombrado para el contador (`2026-11-03 gasto 4 factura 119000.pdf`, armado por
+  `core/paquete.js`) y un `LEEME.txt` con lo que trae y lo que va sin papel. Antes de mandar, la
+  pantalla dice cuántos archivos van y cuánto pesa (regla 12). El `.zip` lo arma `armarZip` de
+  `excel.js`, sin librerías.
+- **Un respaldo que se quedó en otro teléfono** (los archivos no viajan por la nube) no está en
+  el paquete: cuenta como sin respaldo y el LEEME lo lista.
 
 ### La planilla
 

@@ -142,7 +142,7 @@ borrarse. Función pura en `/src/core` con su prueba; esquema 9 con migración y
 las dos cosas con su fecha y su valor anterior; y no existe en la app ninguna forma de borrar
 un registro del negocio sin dejar rastro.
 
-### G3 — Respaldo de cada papel
+### G3 — Respaldo de cada papel  ✅
 La app muestra qué venta o gasto no tiene su foto o PDF, y deja adjuntarlo desde la misma lista.
 El paquete para el contador pasa a ser un `.zip` con el Excel y los documentos del mes.
 
