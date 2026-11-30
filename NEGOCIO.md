@@ -118,10 +118,11 @@ texto vive en un solo lugar.
 
 ```bash
 node herramientas/probar-negocio.js        # 50 pruebas del motor
-node herramientas/probar-datos-negocio.js  # 108 pruebas de la puerta y del puente
+node herramientas/probar-datos-negocio.js  # 113 pruebas de la puerta y del puente
 node herramientas/probar-iva.js            # 56 pruebas del IVA
 node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
-node herramientas/probar-paquete.js        # 13 pruebas de los nombres y el LEEME del paquete
+node herramientas/probar-paquete.js        # 14 pruebas de los nombres y el LEEME del paquete
+node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
 ```
 
 ---
@@ -229,6 +230,26 @@ Desde la Fase 11 (G2, esquema 9), todo lo que tiene plata en el negocio deja ras
   `excel.js`, sin librerías.
 - **Un respaldo que se quedó en otro teléfono** (los archivos no viajan por la nube) no está en
   el paquete: cuenta como sin respaldo y el LEEME lo lista.
+
+## El cierre de mes (Fase 11, G4)
+
+- **La huella.** Al mandar el paquete, `core/cierre.js` saca un SHA-256 de todo lo que tiene plata
+  en el mes (cada venta, gasto y pago, con su monto, documento, estado y cuántos respaldos tiene),
+  armado siempre en el mismo orden. Un peso, un documento, una anulación o un respaldo la cambian;
+  el orden de anotación o una nota, no. Va impresa en la hoja Resumen y en el LEEME.
+- **El envío queda anotado** (`negocio.envios`, esquema 10): el mes, el momento, la huella y el
+  número de envío. Solo crece: la corrección de un mes es el envío 2.
+- **Si algo cambia después de mandar**, la tarjeta del resumen lo dice con el detalle de la
+  bitácora y el botón pasa a "Mandar la corrección". Si la huella no coincide y la bitácora no
+  explica por qué (un respaldo restaurado), también lo dice.
+- **La hoja Bitácora** del Excel trae los cambios del mes, en la hora del teléfono.
+- **La revisión antes de mandar** no bloquea: la ventana de "lo que va" dice cuántos van sin tipo,
+  sin documento o sin papel, y si es una corrección.
+- **Lo que no puede hacer:** si se restaura un respaldo viejo, se reemplazan también los envíos. Lo
+  nota el contador: la huella de su paquete no va a coincidir con la del próximo.
+- **La bitácora no se archiva** (decisión del 2026-11-30): sigue entera y viajando con la nube. Un
+  negocio de 30 ventas diarias junta ~1,9 MB al año; si un cliente se acerca al límite, se
+  resuelve ahí.
 
 ### La planilla
 

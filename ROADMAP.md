@@ -150,7 +150,7 @@ El paquete para el contador pasa a ser un `.zip` con el Excel y los documentos d
 los que faltan, y el `.zip` que llega por WhatsApp trae el Excel y cada documento con un nombre
 que el contador entiende.
 
-### G4 — Cierre de mes
+### G4 — Cierre de mes  ✅
 Una revisión antes de mandar: todo con documento, nada "sin tipo", respaldos completos. Al
 mandar, el mes queda marcado "enviado el día X" con una huella (SHA-256) de su contenido, que
 también va impresa en el Excel. Si después se toca algo de un mes enviado, la app lo muestra con
