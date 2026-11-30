@@ -264,6 +264,16 @@ const UiReportes = (() => {
               : `<div><span>Estimado a pagar de IVA</span><strong>${dinero(r.aPagar)}</strong></div>`}
           </div>`}
 
+        ${r.sinRespaldo.comprasConFactura ? `
+          <div class="aviso-respaldo">
+            <p class="ayuda"><strong>${r.sinRespaldo.comprasConFactura}
+              ${r.sinRespaldo.comprasConFactura === 1 ? 'gasto con factura no tiene' : 'gastos con factura no tienen'} su respaldo.</strong>
+              Sin el papel, tu contador no puede respaldar ese crédito de IVA. Toca el clip del gasto
+              para adjuntar la foto o el PDF.</p>
+            <button class="boton secundario chico" data-seccion="gastos">${Iconos.ico('clip')} Ver los gastos</button>
+          </div>` : (hayAlgo && !r.sinRespaldo.compras ? `
+          <p class="ayuda">${Iconos.ico('check', 'verde')} Todos los gastos del mes tienen su respaldo.</p>` : '')}
+
         ${r.sinDocumento ? `
           <p class="ayuda">${r.sinDocumento} ${r.sinDocumento === 1 ? 'venta fue' : 'ventas fueron'} sin documento:
              van en una línea aparte, sin IVA calculado, y tu contador decide cómo tratarlas.</p>` : ''}

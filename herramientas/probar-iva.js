@@ -185,6 +185,19 @@ revisar('Pero se cuenta aparte', r5.comprasAnuladas, 1);
 revisar('Un gasto "vigente" cuenta normal',
   Iva.resumenDelMes({ ventas: [], compras: [{ id: 'x', fecha: '2026-10-01', documento: 'factura', monto: 1190, estado: 'vigente' }] }, '2026-10').credito, 190);
 
+/* ---------------- Lo que no tiene su papel (G3) ---------------- */
+console.log('\nLo que no tiene su respaldo');
+
+const conPapeles = negocioDePrueba();
+conPapeles.compras[0].adjuntos = [{ id: 'a1', nombre: 'f.pdf' }];   // c1: factura con papel
+conPapeles.ventas[0].adjuntos = [{ id: 'a2', nombre: 'b.jpg' }];    // v1 con papel
+const r6 = Iva.resumenDelMes(conPapeles, '2026-10');
+revisar('Cuenta las facturas de compra sin papel (c2)', r6.sinRespaldo.comprasConFactura, 1);
+revisar('Cuenta todos los gastos sin papel', r6.sinRespaldo.compras, 4);
+revisar('Cuenta las ventas sin papel (la anulada no)', r6.sinRespaldo.ventas, 5);
+revisar('El detalle dice cuántos respaldos tiene cada uno',
+  r6.detalleCompras.find(c => c.id === 'c1').respaldos, 1);
+
 /* ---------------- Casos vacíos ---------------- */
 console.log('\nSin nada anotado');
 

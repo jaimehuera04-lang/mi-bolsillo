@@ -239,3 +239,7 @@
 }
 .clip-respaldo.con { color: var(--marca-texto); opacity: 1; }
 .clip-respaldo span { font-size: 11px; font-weight: 700; }
+.aviso-respaldo {
+  background: var(--marca-suave); border-radius: 12px; padding: 10px 12px; margin: 10px 0;
+}
+.aviso-respaldo .boton { margin-top: 6px; }

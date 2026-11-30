@@ -110,6 +110,7 @@ const Iva = (() => {
       detalleVentas.push({
         id: v.id, folio: v.folio, fecha: v.fecha, documento: tipo,
         total, neto, iva, estado: v.estado,
+        respaldos: Array.isArray(v.adjuntos) ? v.adjuntos.length : 0,
       });
     }
 
@@ -129,6 +130,7 @@ const Iva = (() => {
         id: c.id, folio: c.folio, fecha: c.fecha, documento: tipo,
         categoria: c.categoria, descripcion: c.descripcion || '',
         total, neto, iva, ivaEscrito: credito && c.ivaFactura !== null && c.ivaFactura !== undefined,
+        respaldos: Array.isArray(c.adjuntos) ? c.adjuntos.length : 0,
       });
     }
 
@@ -161,6 +163,13 @@ const Iva = (() => {
       // con números, no con retos.
       sinDocumento: ventas.sin_documento.cantidad,
       sinTipo: ventas.sin_tipo.cantidad + compras.sin_tipo.cantidad,
+      // Lo que no tiene su papel (G3). Las facturas de compra van aparte:
+      // sin el papel, el crédito de IVA no se puede respaldar ante el SII.
+      sinRespaldo: {
+        comprasConFactura: detalleCompras.filter(c => c.documento === 'factura' && !c.respaldos).length,
+        compras: detalleCompras.filter(c => !c.respaldos).length,
+        ventas: detalleVentas.filter(v => !v.respaldos).length,
+      },
     };
   }
 
