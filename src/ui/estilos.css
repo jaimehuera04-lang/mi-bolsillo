@@ -163,9 +163,22 @@ html, body {
    de la bienvenida aparecían desde el principio. */
 [hidden] { display: none !important; }
 
+/* La letra de la marca, Nunito, vive en /fuentes y no en Google Fonts:
+   así no sale ni una petición a otro dominio y abre sin internet.
+   Es un archivo "variable": uno solo sirve para todos los gruesos.
+   "swap" quiere decir que mientras llega se dibuja con la letra del
+   teléfono, en vez de dejar la pantalla en blanco. */
+@font-face {
+  font-family: "Nunito";
+  src: url("../../fuentes/Nunito.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--fondo);
   color: var(--texto);
   font-size: 16px;
