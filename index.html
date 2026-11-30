@@ -209,6 +209,15 @@
   <!-- ================= 1. INICIO (dashboard) ================= -->
   <main class="pantalla activa" id="pantalla-inicio">
 
+    <!-- ============================================================
+         EL SUELDO LIBRE — va PRIMERO, antes que nada.
+         Es la razón de existir de la app: no lo que gastaste, sino lo
+         que ya prometiste. Lo dibuja src/ui/sueldo.js.
+         ============================================================ -->
+    <div id="sueldoLibreHero"></div>
+
+    <!-- El aviso de instalar va DESPUÉS del sueldo libre: es útil una
+         vez, y no puede quitarle el primer lugar a la cifra de la app. -->
     <div class="aviso-instalar" id="avisoInstalar">
       <span style="font-size:22px"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#instalar"></use></svg></span>
       <div style="flex:1">
@@ -217,13 +226,6 @@
       </div>
       <button class="boton chico" id="botonInstalar">Instalar</button>
     </div>
-
-    <!-- ============================================================
-         EL SUELDO LIBRE — va PRIMERO, antes que nada.
-         Es la razón de existir de la app: no lo que gastaste, sino lo
-         que ya prometiste. Lo dibuja src/ui/sueldo.js.
-         ============================================================ -->
-    <div id="sueldoLibreHero"></div>
 
     <!-- Resumen grande del mes: lo que ya pasó. Va DESPUÉS del sueldo
          libre a propósito; esto es lo que hacen todas las demás apps. -->

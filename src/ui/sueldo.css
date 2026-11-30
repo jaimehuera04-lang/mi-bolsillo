@@ -10,23 +10,39 @@
    ============================================================ */
 
 /* ---------- La tarjeta principal ---------- */
+/* Es LA cifra de la app, y se nota: es lo más grande de la pantalla
+   por lejos, con más aire alrededor que cualquier otra tarjeta y una
+   sombra que la despega del fondo. Todo lo demás de Inicio es más
+   chico a propósito, para que el ojo caiga acá primero. */
 .hero-sueldo {
   background: linear-gradient(160deg, var(--marino-claro), var(--marino));
   color: #fff;
   cursor: pointer;
   position: relative;
   overflow: hidden;
+  padding: 22px 20px 18px;
+  border: 0;
+  box-shadow: 0 10px 28px rgba(11, 31, 58, .28);
 }
-.hero-sueldo.en-rojo { background: linear-gradient(160deg, #e2564d, #a8342c); }
-.hero-sueldo.vacia   { background: var(--tarjeta); color: var(--texto); cursor: default; }
+/* Una línea del azul de la marca arriba: la firma de la tarjeta. */
+.hero-sueldo::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: var(--azul-marca);
+}
+.hero-sueldo.en-rojo { background: linear-gradient(160deg, #e2564d, #a8342c); box-shadow: 0 10px 28px rgba(168, 52, 44, .3); }
+.hero-sueldo.en-rojo::before { background: rgba(255, 255, 255, .35); }
+.hero-sueldo.vacia   { background: var(--tarjeta); color: var(--texto); cursor: default; box-shadow: var(--sombra); border: 1px solid var(--borde); }
 
 .hero-rotulo {
-  font-size: 12.5px; opacity: .85; font-weight: 600;
-  letter-spacing: .01em; margin-bottom: 2px;
+  font-size: 14px; opacity: .88; font-weight: 700;
+  letter-spacing: .01em; margin-bottom: 4px;
 }
+/* El tamaño se adapta al ancho del teléfono (52 px en uno de 400, unos
+   47 en uno de 360) para que un número largo, como un mes en rojo de
+   −$1.250.000, quepa entero en una línea. */
 .hero-cifra {
-  font-size: 38px; font-weight: 800; line-height: 1.05;
-  letter-spacing: -.02em; margin-bottom: 8px;
+  font-size: clamp(40px, 13vw, 54px); font-weight: 800; line-height: 1.02;
+  letter-spacing: -.025em; margin-bottom: 10px; white-space: nowrap;
 }
 .hero-cifra.chica   { font-size: 26px; }
 .hero-cifra.apagada { color: var(--texto-suave); }
