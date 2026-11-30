@@ -58,6 +58,11 @@ revisar('Dice que es una estimación', t.includes('estimación'), true);
 const todo = Paquete.leeme({ negocio: 'X', mes: 'm', excel: 'e.xlsx', resumen: { detalleCompras: [], detalleVentas: [] }, respaldos: 0 });
 revisar('Sin faltantes lo dice', todo.includes('Todos los gastos y las facturas de venta traen su respaldo.'), true);
 
+const conHuella = Paquete.leeme({ negocio: 'X', mes: 'm', excel: 'e.xlsx', resumen: { detalleCompras: [], detalleVentas: [] },
+  respaldos: 0, huella: 'f'.repeat(64), numero: 2 });
+revisar('Con huella, la trae completa y dice qué envío es',
+  conHuella.includes('f'.repeat(64)) && conHuella.includes('Envío N° 2'), true);
+
 console.log('\n--------------------------------------');
 if (fallos) { console.log(`${fallos} de ${hechas} pruebas fallaron.`); process.exit(1); }
 console.log(`Las ${hechas} pruebas pasaron: el paquete se entiende sin abrir la app.`);

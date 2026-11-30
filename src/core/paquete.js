@@ -65,7 +65,7 @@ const Paquete = (() => {
    * El LEEME.txt: qué trae el paquete y qué no tiene respaldo. Texto
    * plano, con saltos de Windows para que se lea bien en cualquier lado.
    */
-  function leeme({ negocio, mes, excel, resumen, respaldos }) {
+  function leeme({ negocio, mes, excel, resumen, respaldos, huella, numero }) {
     const r = resumen;
     const faltan = [
       ...r.detalleCompras.filter(c => !c.respaldos).map(c =>
@@ -75,6 +75,11 @@ const Paquete = (() => {
     ];
     const lineas = [
       `${negocio || 'Mi negocio'} · Paquete para el contador · ${mes}`,
+      ...(huella ? [
+        `Envío N° ${numero || 1}. Huella del contenido (SHA-256):`,
+        huella,
+        'Si el próximo paquete de este mes trae otra huella, algo cambió: la hoja Bitácora del Excel dice qué.',
+      ] : []),
       '',
       'Qué trae:',
       `- ${excel}: el resumen del mes por documento, con el IVA, y el detalle de ventas y compras.`,

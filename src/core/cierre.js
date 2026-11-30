@@ -85,5 +85,5 @@ const Cierre = (() => {
       .filter(e => ids.has(e.registroId) && e.momento > envio.momento);
   }
 
-  return { contenidoDelMes, huellaDe, huellaCorta, ultimoEnvio, cambiosDesde };
+  return { contenidoDelMes, huellaDe, huellaCorta, ultimoEnvio, cambiosDesde, idsDelMes };
 })();
