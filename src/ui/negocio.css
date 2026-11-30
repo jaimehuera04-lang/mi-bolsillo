@@ -207,3 +207,20 @@
    se dibuja dentro de un marco de teléfono angosto, pero @media mide la
    VENTANA, no el marco: cuatro columnas se veían apretadas justo en la
    pantalla donde había espacio de sobra. Tres, siempre. */
+
+/* ---------- El resumen para el contador (Fase F) ---------- */
+/* La tarjeta lleva el borde del azul de la marca: es la que se manda. */
+.tarjeta-contador { border-left: 4px solid var(--marca); }
+/* Una cifra por fila: los rótulos del IVA son largos y en dos columnas
+   quedaban partidos en tres líneas. */
+.tarjeta-contador .negocio-detalle { grid-template-columns: 1fr; margin: 10px 0 4px; }
+/* Las ventas y compras de antes, sin tipo anotado, para corregir. */
+.contador-sin-tipo {
+  background: var(--fondo); border-radius: 12px;
+  padding: 10px 12px; margin: 10px 0;
+}
+.fila-sin-tipo {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 0; border-top: 1px solid var(--borde); font-size: 12.5px;
+}
+.fila-sin-tipo select { width: auto; margin: 0; padding: 6px 8px; font-size: 13px; }
