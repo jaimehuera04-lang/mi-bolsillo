@@ -314,7 +314,7 @@
     $$$('patrimonioInicio').textContent = dinero(total);
     $$$('patrimonioInicio').style.color = total < 0 ? 'var(--rojo)' : 'var(--texto)';
     $$$('detallePatrimonio').textContent = Datos.saldosDeCuentas()
-      .map(c => `${c.icono} ${c.nombre}: ${dinero(c.saldo)}`).join(' · ');
+      .map(c => `${c.nombre}: ${dinero(c.saldo)}`).join(' · ');
 
     // Tasa de ahorro
     const tasa = Math.max(0, r.tasaAhorro);
@@ -335,7 +335,7 @@
       // el mensaje cambia según si el mes está vacío o si de verdad no gastaste nada
       mensajeVacio: r.cantidad === 0
         ? 'Este mes todavía no tiene nada anotado'
-        : 'Sin gastos este mes 🎉',
+        : 'Sin gastos este mes',
     });
     dibujarTendencia();
     Graficos.reglaVisual($$$('graficoRegla'), Datos.reparto503020(vista.anio, vista.mes));
@@ -388,7 +388,7 @@
   function lineaDeMovimiento(m) {
     const nombreCuenta = id => {
       const c = Datos.cuentaPorId(id);
-      return c ? `${c.icono} ${c.nombre}` : 'Cuenta borrada';
+      return c ? c.nombre : 'Cuenta borrada';
     };
 
     // El clip va SIEMPRE, apagado cuando no hay nada: es la única forma
@@ -917,7 +917,7 @@
     cerrarHoja('telonCuenta');
     dibujarCuentas();
     dibujarInicioSiVisible();
-    avisar(vista.cuentaEditando ? 'Cuenta actualizada ✅' : 'Cuenta creada ✅');
+    avisar(vista.cuentaEditando ? 'Cuenta actualizada' : 'Cuenta creada');
   }
 
   const dibujarInicioSiVisible = () => { if (vista.pantalla === 'inicio') dibujarInicio(); };
@@ -1572,7 +1572,7 @@
     dibujarMovimientos();
     // si el visor está abierto, que muestre lo recién agregado
     if ($$$('telonAdjunto').classList.contains('abierto')) await pintarVisor(movimientoId);
-    avisar(fichas.length === 1 ? 'Respaldo guardado 📎' : `${fichas.length} respaldos guardados 📎`);
+    avisar(fichas.length === 1 ? 'Respaldo guardado' : `${fichas.length} respaldos guardados`);
   }
 
   /* ---------------- Leer una cartola completa ---------------- */
@@ -1697,7 +1697,7 @@
     if (r.errores.length) {
       avisar(`${r.anotados.length} anotados · ${r.errores.length} no se pudieron`);
     } else {
-      avisar(`${r.anotados.length} ${r.anotados.length === 1 ? 'movimiento anotado' : 'movimientos anotados'} ✅`);
+      avisar(`${r.anotados.length} ${r.anotados.length === 1 ? 'movimiento anotado' : 'movimientos anotados'}`);
     }
   }
 
@@ -1853,12 +1853,12 @@
     const correo = $$$('campoCorreo').value.trim();
 
     if (!correo) {
-      mostrarErrorCorreo('⚠️ Escribe tu correo para continuar');
+      mostrarErrorCorreo('Escribe tu correo para continuar');
       $$$('campoCorreo').focus();
       return;
     }
     if (!Datos.correoValido(correo)) {
-      mostrarErrorCorreo('⚠️ Ese correo no se ve bien. Revisa que tenga @ y un punto.');
+      mostrarErrorCorreo('Ese correo no se ve bien. Revisa que tenga @ y un punto.');
       $$$('campoCorreo').focus();
       return;
     }
@@ -1887,7 +1887,7 @@
     try {
       await Nube.mandarCodigo(correo);
     } catch (error) {
-      mostrarErrorCorreo('⚠️ ' + error.message);
+      mostrarErrorCorreo(error.message);
       return;
     } finally {
       boton.disabled = false;
@@ -1898,14 +1898,14 @@
     $$$('ayudaCodigo').textContent =
       'Te lo mandamos a ' + correo + '. Llega en menos de un minuto; '
       + 'si no lo ves, revisa la carpeta de spam.';
-    avisar('Código enviado 📬');
+    avisar('Código enviado');
   }
 
   /** Segundo paso: cambiar el código por una sesión. */
   async function entrarConElCodigo(correo) {
     const codigo = $$$('campoCodigo').value.replace(/\D/g, '');
     if (codigo.length < 6) {
-      mostrarErrorCodigo('⚠️ El código son 6 números');
+      mostrarErrorCodigo('El código son 6 números');
       $$$('campoCodigo').focus();
       return;
     }
@@ -1918,7 +1918,7 @@
     try {
       await Nube.entrarConCodigo(correo, codigo);
     } catch (error) {
-      mostrarErrorCodigo('⚠️ ' + error.message);
+      mostrarErrorCodigo(error.message);
       return;
     } finally {
       boton.disabled = false;
@@ -1947,7 +1947,7 @@
     dibujar();
 
     const nombre = Datos.obtener().ajustes.nombre;
-    avisar(nombre ? `Bienvenido, ${nombre} 👋` : 'Bienvenido 👋');
+    avisar(nombre ? `Bienvenido, ${nombre}` : 'Bienvenido');
   }
 
   /** El camino de siempre: sin cuenta, todo en este teléfono. */
@@ -1958,7 +1958,7 @@
     cargarAjustesEnFormulario();
 
     const nombre = Datos.obtener().ajustes.nombre;
-    avisar(nombre ? `Bienvenido, ${nombre} 👋` : 'Bienvenido 👋');
+    avisar(nombre ? `Bienvenido, ${nombre}` : 'Bienvenido');
   }
 
   /**
@@ -2011,7 +2011,7 @@
     const veredicto = await Nube.revisarAlAbrir();
 
     if (veredicto.accion === 'bajar') {
-      if (await traerDeLaNube(true)) avisar('Traído de tu nube ☁️');
+      if (await traerDeLaNube(true)) avisar('Traído de tu nube');
       return;
     }
 
@@ -2027,11 +2027,11 @@
       });
 
       if (quedarseConLaNube) {
-        if (await traerDeLaNube(true)) avisar('Traído de tu nube ☁️');
+        if (await traerDeLaNube(true)) avisar('Traído de tu nube');
       } else {
         // subirAhora se encarga de dejar la marca al día
         await Nube.subirAhora();
-        avisar('Guardado en tu nube ☁️');
+        avisar('Guardado en tu nube');
       }
     }
   }
@@ -2059,14 +2059,14 @@
     cargarAjustesEnFormulario();
     actualizarSaludo();
     dibujar();
-    if (!silencioso) avisar('Datos traídos de la nube ☁️');
+    if (!silencioso) avisar('Datos traídos de la nube');
     return true;
   }
 
   /* ---------------- 11. Tutorial ---------------- */
   const PASOS = [
     {
-      titulo: 'Bienvenido a Mi Bolsillo 👋',
+      titulo: 'Bienvenido a Mi Bolsillo',
       cuerpo: `<p>Esta app hace tres cosas:</p>
         <ul>
           <li><strong>Anota</strong> lo que entra y lo que sale.</li>
@@ -2076,13 +2076,13 @@
         <p>Todo se guarda solo en tu dispositivo. No hay cuenta, ni clave, ni nadie mirando.</p>`,
     },
     {
-      titulo: 'Lo único que tienes que hacer 📝',
+      titulo: 'Lo único que tienes que hacer',
       cuerpo: `<p>Toca el botón <strong>+</strong> verde y anota lo que gastaste. Toma cinco segundos.</p>
         <p>No intentes anotar el mes completo de memoria el primer día. Anota lo de <em>hoy</em>,
         y mañana lo de mañana. En una semana ya vas a ver patrones que hoy no ves.</p>`,
     },
     {
-      titulo: 'Lee tus gráficos 📊',
+      titulo: 'Lee tus gráficos',
       cuerpo: `<ul>
           <li><strong>La dona</strong> te dice en qué se te va la plata. La porción más grande es donde tienes más que ganar si quieres recortar.</li>
           <li><strong>Las barras</strong> comparan mes con mes. Ahí se ve si vas mejorando.</li>
@@ -2090,7 +2090,7 @@
         </ul>`,
     },
     {
-      titulo: 'Ponte una meta 🎯',
+      titulo: 'Ponte una meta',
       cuerpo: `<p>Ahorrar "por si acaso" cuesta. Ahorrar para algo con nombre cuesta mucho menos.</p>
         <p>Si no sabes por dónde partir, la mejor primera meta casi siempre es la misma:
         <strong>un fondo de emergencia</strong> equivalente a un mes de tus gastos básicos.
@@ -2121,7 +2121,7 @@
     const blob = new Blob([Datos.exportar()], { type: 'application/json' });
     descargar(blob, `mi-bolsillo-${Datos.hoyISO()}.json`);
     Datos.marcarRespaldo();
-    avisar('Copia descargada ✅');
+    avisar('Copia descargada');
   }
 
   /* ---------------- 12b. Las planillas de Excel ----------------
@@ -2431,7 +2431,7 @@
       hojaResumenMensual('Resumen mensual', Datos.historialMeses(vista.anio, vista.mes, 12)),
     ];
 
-    entregarPlanilla(hojas, `mi-bolsillo-${Datos.hoyISO()}.xlsx`, 'Planilla descargada 📊');
+    entregarPlanilla(hojas, `mi-bolsillo-${Datos.hoyISO()}.xlsx`, 'Planilla descargada');
   }
 
   /* ---------------- El análisis de un mes ---------------- */
@@ -2572,7 +2572,7 @@
 
     const claveMes = `${anio}-${String(mes + 1).padStart(2, '0')}`;
     entregarPlanilla(hojas, `mi-bolsillo-analisis-${claveMes}.xlsx`,
-      `Análisis de ${nombre} descargado 📊`);
+      `Análisis de ${nombre} descargado`);
   }
 
   /**
@@ -2669,8 +2669,8 @@
         ocultarRegistro();
         dibujar();
         avisar(r.migro
-          ? 'Datos restaurados y actualizados al formato nuevo ✅'
-          : 'Datos restaurados ✅');
+          ? 'Datos restaurados y actualizados al formato nuevo'
+          : 'Datos restaurados');
       } catch (e) {
         // el mensaje viene del validador y ya está escrito para una persona
         avisar(e.message || 'Ese archivo no se pudo leer');
@@ -2692,7 +2692,7 @@
   window.addEventListener('appinstalled', () => {
     $$$('avisoInstalar').classList.remove('visible');
     promesaInstalacion = null;
-    avisar('Listo, ya la tienes instalada 🎉');
+    avisar('Listo, ya la tienes instalada');
   });
 
   /* ---------------- 14. Eventos ---------------- */
@@ -2723,7 +2723,7 @@
       }
 
       if (!r.ok) {
-        mostrarError('⚠️ ' + r.mensaje);
+        mostrarError(r.mensaje);
         // si lo único que falta es la tabla, le mostramos el SQL acá mismo
         if (r.faltaTabla) {
           $$$('zonaSql').hidden = false;
@@ -2748,7 +2748,7 @@
       const campo = $$$(id);
       try {
         await navigator.clipboard.writeText(campo.value);
-        avisar(comoSeLlama + ' copiada ✅');
+        avisar(comoSeLlama + ' copiada');
       } catch (_) {
         campo.select();
         campo.setSelectionRange(0, 99999);   // en iPhone hace falta el rango
@@ -2763,7 +2763,7 @@
       const sql = $$$('bloqueSql').textContent;
       try {
         await navigator.clipboard.writeText(sql);
-        avisar('SQL copiado ✅');
+        avisar('SQL copiado');
       } catch (_) {
         // en algunos navegadores no se puede copiar solo: lo seleccionamos
         // para que baste con tocar "copiar"
@@ -2783,7 +2783,7 @@
       const sql = $$$('bloqueSqlAvisos').textContent;
       try {
         await navigator.clipboard.writeText(sql);
-        avisar('SQL copiado ✅');
+        avisar('SQL copiado');
       } catch (_) {
         const rango = document.createRange();
         rango.selectNodeContents($$$('bloqueSqlAvisos'));
@@ -2812,10 +2812,10 @@
       boton.disabled = true;
       try {
         await Nube.mandarCodigo($$$('campoCorreo').value.trim());
-        avisar('Te mandamos otro código 📬');
+        avisar('Te mandamos otro código');
         mostrarErrorCodigo('');
       } catch (error) {
-        mostrarErrorCodigo('⚠️ ' + error.message);
+        mostrarErrorCodigo(error.message);
       } finally {
         boton.disabled = false;
       }
@@ -2845,7 +2845,7 @@
 
     $$$('botonSubirNube').addEventListener('click', async () => {
       const ok = await Nube.subirAhora();
-      avisar(ok ? 'Guardado en tu nube ☁️' : (Nube.errorActual() || 'No se pudo subir ahora'));
+      avisar(ok ? 'Guardado en tu nube' : (Nube.errorActual() || 'No se pudo subir ahora'));
     });
 
     $$$('botonBajarNube').addEventListener('click', async () => {
@@ -2973,9 +2973,9 @@
       const [a, m] = ($$$('campoFecha').value || Datos.hoyISO()).split('-').map(Number);
       vista.anio = a; vista.mes = m - 1;
       dibujar();
-      avisar(t === 'gasto' ? 'Gasto anotado ✅'
-           : t === 'ingreso' ? 'Ingreso anotado ✅'
-           : 'Plata movida entre tus cuentas ✅');
+      avisar(t === 'gasto' ? 'Gasto anotado'
+           : t === 'ingreso' ? 'Ingreso anotado'
+           : 'Plata movida entre tus cuentas');
     });
 
     /* ---- Respaldos: adjuntar y leer ----
@@ -3149,7 +3149,7 @@
       }
       cerrarHoja('telonMeta');
       dibujarMetas();
-      avisar('Meta creada 🎯');
+      avisar('Meta creada');
     });
 
     $$$('listaMetas').addEventListener('click', async e => {
@@ -3167,7 +3167,7 @@
         if (monto !== null) {
           Datos.abonarMeta(abonar.dataset.abonar, monto);
           dibujarMetas();
-          avisar('Abono registrado 🐷');
+          avisar('Abono registrado');
         }
       }
       if (retirar) {
@@ -3288,7 +3288,7 @@
       guardarTopesDesdeFormulario();
       actualizarSaludo();
       dibujarEditorTopes();
-      avisar('Guardado ✅');
+      avisar('Guardado');
     });
 
     // los topes se guardan solos al salir del campo
@@ -3336,7 +3336,7 @@
         if (!seguro) return;
         try { Datos.archivarCuenta(id); }
         catch (error) { avisar(error.message); return; }
-        avisar('Cuenta archivada 📦');
+        avisar('Cuenta archivada');
       } else {
         const seguro = await Dialogos.confirmar({
           titulo: '¿Borrar esta cuenta?',
@@ -3375,7 +3375,7 @@
       Datos.cargarEjemplo();
       cargarAjustesEnFormulario();
       irA('inicio');
-      avisar('Datos de ejemplo cargados 🧪');
+      avisar('Datos de ejemplo cargados');
     });
 
     $$$('botonTutorial').addEventListener('click', abrirTutorial);
