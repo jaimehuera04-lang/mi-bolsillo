@@ -589,6 +589,35 @@ fijo). El punto de equilibrio en unidades es `⌈fijos × unidades ÷ MC total�
 - **Conclusión del completo:** 31 completos más, o subir a $2.557 (neto $2.149: 48 pesos más
   por completo × 600 = $28.800 ≥ $28.400).
 
+### Las pantallas (Fase 2)
+
+Tres archivos, en el grupo `negocio` del cargador:
+
+```
+src/core/costeo.js     el motor (puro)
+src/datos-costeo.js    la puerta: insumos, recetas, plantillas de gasto, recurrentes, equipo
+src/ui/costeo.js       Costos y márgenes, la ficha, Insumos y sus cinco formularios
+```
+
+`ui/negocio.js` no sabe del costeo: le pregunta a `UiCosteo.secciones` y `UiCosteo.formularios`
+cuando no conoce una pantalla, y `UiCosteo` escucha sus propios botones (`data-cst-*`). Así las
+cuatro hojas siguen siendo cuatro.
+
+- **Insumos.** Se crea con la primera compra en el mismo formulario. La compra es un gasto más
+  en `negocio.compras` (con su documento y su IVA) y, si hay bodega, anota stock con `insumoId`.
+  No se puede cambiar la unidad de un insumo con compras, ni borrar uno que se usa: se desactiva.
+- **Ficha.** La receta se arma en un formulario con vista previa en vivo, y "+ Insumo nuevo"
+  guarda la receta a medio armar y vuelve a ella. El CIF por unidad sale del último mes con
+  ventas (`DatosCosteo.contexto`); si no hay, va en $0 y la ficha lo dice.
+- **Gastos.** Diez plantillas (arriendo, luz, gas, …) que ya traen su clase y si es fijo o
+  variable. Un gasto marcado "se repite cada mes" **no se anota solo** el mes siguiente: aparece
+  como propuesta para confirmar con un toque (regla 12). Cambiar cómo se costea un gasto queda
+  en la bitácora con la acción `clasificar` (regla 19).
+- **Equipo.** La ficha de cada persona suma qué hace en el costo (`rolCosto`), cómo se le paga
+  y sus horas; de ahí sale su costo por minuto para las recetas "por su tiempo".
+
+Se prueba con `node herramientas/probar-datos-costeo.js`.
+
 ## El sueldo libre
 
 La cifra central del producto. Vive en `src/core/sueldo.js` y se calcula sobre cuatro
