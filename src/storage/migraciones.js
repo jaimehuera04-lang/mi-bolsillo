@@ -360,7 +360,37 @@ const Migraciones = (() => {
     return nuevo;
   }
 
-  /* La cadena. Para agregar el esquema 12, se suma una línea aquí. */
+  /* ------------------------------------------------------------
+     11 → 12: el costeo (Fase 10).
+     El negocio gana "insumos": [] y tres ajustes: margenObjetivo (60),
+     baseCif ('unidades') y descontarInsumos (apagado).
+     NADA más se toca: un producto sin receta sigue con su costo
+     manual, un gasto viejo sin claseCosto queda "sin clasificar" (el
+     motor lo informa, no adivina qué era) y las ventas cerradas
+     conservan el costo que ya tenían fotografiado.
+     ------------------------------------------------------------ */
+  function migrate_11_a_12(viejo) {
+    const nuevo = { ...viejo };
+    const n = viejo.negocio;
+    if (n && typeof n === 'object') {
+      const a = n.ajustes || {};
+      const margen = Number(a.margenObjetivo);
+      nuevo.negocio = {
+        ...n,
+        insumos: Array.isArray(n.insumos) ? n.insumos : [],
+        ajustes: {
+          ...a,
+          margenObjetivo: Number.isInteger(margen) && margen > 0 && margen < 100 ? margen : 60,
+          baseCif: a.baseCif === 'mpd' ? 'mpd' : 'unidades',
+          descontarInsumos: a.descontarInsumos === true,
+        },
+      };
+    }
+    nuevo.meta = { ...(viejo.meta || {}), schemaVersion: 12 };
+    return nuevo;
+  }
+
+  /* La cadena. Para agregar el esquema 13, se suma una línea aquí. */
   const CADENA = {
     1: migrate_1_a_2,
     2: migrate_2_a_3,
@@ -372,6 +402,7 @@ const Migraciones = (() => {
     8: migrate_8_a_9,
     9: migrate_9_a_10,
     10: migrate_10_a_11,
+    11: migrate_11_a_12,
   };
 
   /** Que versión tiene este objeto. El esquema 1 usaba 'versión' suelto. */
@@ -411,5 +442,5 @@ const Migraciones = (() => {
     return { estado: actual, desde, hasta: v, migro: desde !== v };
   }
 
-  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9, migrate_9_a_10, migrate_10_a_11 };
+  return { aplicar, versionDe, migrate_1_a_2, migrate_2_a_3, migrate_3_a_4, migrate_4_a_5, migrate_5_a_6, migrate_6_a_7, migrate_7_a_8, migrate_8_a_9, migrate_9_a_10, migrate_10_a_11, migrate_11_a_12 };
 })();

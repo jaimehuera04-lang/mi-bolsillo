@@ -291,6 +291,42 @@ function main() {
     Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { ajustes: { diaF29: 12 } } }).negocio.ajustes.diaF29 === 12
     && Migraciones.migrate_10_a_11({ meta: { schemaVersion: 10 }, negocio: { ajustes: { diaF29: 99 } } }).negocio.ajustes.diaF29 === 20);
 
+  /* --- 6g. Esquema 12: el costeo (Fase 10) ---
+     Un negocio de esquema 11 con un producto sin receta, una venta ya
+     cerrada con su costo fotografiado, un gasto viejo sin clase y un
+     empleado. Todo eso tiene que salir IGUAL: solo se suman los insumos
+     y tres ajustes. */
+  const negocio11 = {
+    activo: true,
+    productos: [{ id: 'p1', nombre: 'Polera', precio: 9990, costo: 4000, unidad: 'unidad', controlaStock: true }],
+    empleados: [{ id: 'e1', nombre: 'Pedro', rol: 'Cocina', sueldo: 520000, activo: true }],
+    ventas: [{ id: 'v1', folio: 1, fecha: '2026-11-03', estado: 'pagada', documento: 'boleta', pagado: 9990,
+               lineas: [{ productoId: 'p1', nombre: 'Polera', cantidad: 1, precio: 9990, costo: 4000 }] }],
+    compras: [{ id: 'c1', folio: 1, fecha: '2026-11-02', monto: 200000, categoria: 'Arriendo', documento: null,
+                ivaFactura: null, estado: 'vigente', lineas: [] }],
+    stock: [{ productoId: 'p1', cantidad: 10, motivo: 'compra', fecha: '2026-11-01' }],
+    bitacora: [{ id: 'b1', accion: 'crear' }], envios: [], pendientes: [],
+    ajustes: { folioVenta: 2, documentoHabitual: 'boleta', exentoIva: false, diaF29: 20 },
+  };
+  const antes12 = JSON.stringify(negocio11);
+  const doce = Migraciones.migrate_11_a_12({ meta: { schemaVersion: 11 }, negocio: negocio11 });
+  revisar('El paso 11 a 12 marca el esquema 12 y nace sin insumos',
+    doce.meta.schemaVersion === 12 && JSON.stringify(doce.negocio.insumos) === '[]');
+  revisar('Los ajustes del costeo nacen con su valor de fábrica (60 %, por unidades, sin descontar)',
+    doce.negocio.ajustes.margenObjetivo === 60 && doce.negocio.ajustes.baseCif === 'unidades'
+    && doce.negocio.ajustes.descontarInsumos === false);
+  const sinLoNuevo = JSON.parse(JSON.stringify(doce.negocio));
+  delete sinLoNuevo.insumos;
+  ['margenObjetivo', 'baseCif', 'descontarInsumos'].forEach(k => delete sinLoNuevo.ajustes[k]);
+  revisar('Productos, ventas, gastos, empleados, stock y bitácora salen idénticos',
+    JSON.stringify(sinLoNuevo) === antes12, 'algo del negocio cambió');
+  revisar('El objeto de esquema 11 no se tocó (la migración no muta)', JSON.stringify(negocio11) === antes12);
+  revisar('Un margen objetivo que ya venía se respeta; uno raro vuelve a 60',
+    Migraciones.migrate_11_a_12({ meta: { schemaVersion: 11 }, negocio: { ajustes: { margenObjetivo: 45 } } }).negocio.ajustes.margenObjetivo === 45
+    && Migraciones.migrate_11_a_12({ meta: { schemaVersion: 11 }, negocio: { ajustes: { margenObjetivo: 140 } } }).negocio.ajustes.margenObjetivo === 60);
+  revisar('Sin negocio, no inventa uno',
+    Migraciones.migrate_11_a_12({ meta: { schemaVersion: 11 } }).negocio === undefined);
+
   /* --- 7. Regla 7: una transferencia no mueve el patrimonio --- */
   const cuentaA = nuevo.cuentas[0];
   const cuentaB = {

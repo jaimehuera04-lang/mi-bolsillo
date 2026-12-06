@@ -10,7 +10,7 @@
 
 const Esquema = (() => {
 
-  const VERSION_ESQUEMA = 11;
+  const VERSION_ESQUEMA = 12;
 
   // La llave ya no lleva el número de versión: la versión vive DENTRO
   // del objeto. Poner "v1" en el nombre invita a crear otra llave en
@@ -239,6 +239,28 @@ const Esquema = (() => {
          borran: quedan resueltos. */
       pendientes: [],
 
+      /* insumos (esquema 12): los ingredientes con que se hace lo que
+         vendes. { id, nombre, unidad: 'g' | 'ml' | 'unidad',
+         clase: 'mpd' | 'mpi', activo }. El costo NO se guarda: sale del
+         historial de compras por promedio ponderado (core/costeo.js),
+         igual que el stock sale del libro.
+
+         Lo demás del costeo se cuelga de lo que ya existía, para no
+         tener dos registros de lo mismo:
+         - productos[].receta = { mpd: [{ insumoId, cantidad }],
+             mod: { modo: 'por_unidad' | 'por_minuto', valor, trabajadorId },
+             mermaPct }. Sin receta, el producto usa su 'costo' de siempre.
+         - compras[] son también los gastos: claseCosto ('mpi' | 'moi' |
+             'cif_otro' | 'distribucion' | 'administracion' | 'financiero' |
+             'mod' | 'inventario'), comportamiento ('fijo' | 'variable') y
+             recurrente. Las líneas de insumo: { insumoId, cantidad,
+             unidadCompra, precio }. Así el IVA, la bitácora, los papeles
+             y el cierre siguen siendo uno solo.
+         - empleados[] son el equipo: rolCosto ('mod' | 'moi' | 'venta' |
+             'admin'), pago ('mensual' | 'por_dia' | 'por_unidad'),
+             sueldo (el monto), horasSemana, diasSemana. */
+      insumos: [],
+
       ajustes: {
         folioVenta: 1,
         folioCotizacion: 1,
@@ -252,6 +274,10 @@ const Esquema = (() => {
         // El día del mes siguiente en que vence el F29 (G5): 20 para quien
         // emite factura electrónica y declara por internet; 12 si no.
         diaF29: 20,
+        // El costeo (esquema 12). Ver core/costeo.js y ESPEC-COSTEO.md.
+        margenObjetivo: 60,          // %, para el semáforo y el precio sugerido
+        baseCif: 'unidades',         // cómo se reparten los indirectos: 'unidades' | 'mpd'
+        descontarInsumos: false,     // cada venta descuenta de bodega lo de su receta
         avisarStockBajo: true,
         catalogo: {
           whatsapp: '',
