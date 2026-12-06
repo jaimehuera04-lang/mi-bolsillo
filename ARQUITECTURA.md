@@ -513,6 +513,82 @@ barrido de huérfanos del arranque los borra.
 
 El detalle completo está en [NEGOCIO.md](NEGOCIO.md).
 
+## El costeo (Fase 10)
+
+Cuánto cuesta hacer cada producto, cuánto deja, y si el mes dio o no dio. Vive entero en
+`src/core/costeo.js` (puro) y se prueba con `node herramientas/probar-costeo.js`, que corre el
+caso del carro de completos de [ESPEC-COSTEO.md](ESPEC-COSTEO.md) §6. La IA no calcula nada de
+esto, ni sugiere precios (regla 1).
+
+### Milipesos
+
+2 g de sal a $800 el kilo cuestan $1,6. Redondear eso a $2 en cada ingrediente descuadra el costo
+de un producto sin que nadie sepa por qué, y usar decimales rompe la regla 3. Por eso **el costo
+unitario de insumos y recetas se lleva en milipesos: pesos × 1.000, siempre enteros.** La palta
+a $4.500 el kilo son 4.500 milipesos por gramo.
+
+Se pasa a pesos enteros solo en dos momentos:
+1. **al mostrar** la ficha de costo: cada parte (MPD, MOD, CIF) se redondea a peso y el costo
+   unitario **es la suma de esas partes**, así lo que se ve siempre suma; la merma es "lo que
+   falta" entre el MPD redondeado y sus líneas, igual que el IVA en `core/iva.js`;
+2. **al fotografiar una venta**: `lineas[].costo` = MPD + MOD en pesos, y `lineas[].costeo` =
+   `{ mpd, mod }`. El CIF no se fotografía: se suma al cierre con lo que de verdad se gastó.
+
+Lo que se reparte (el neto de una compra entre sus líneas, el neto de una venta entre sus
+productos, el CIF del mes entre lo vendido) usa `Costeo.repartir`, por mayor resto: la suma de
+las partes es siempre el total.
+
+### Promedio ponderado (PPP), no FIFO
+
+Cada compra mezcla lo nuevo con lo que había en bodega, en proporción a las cantidades:
+`costo = (valor en bodega + valor comprado) ÷ (stock + cantidad comprada)`. Usar un insumo baja
+el stock pero no cambia su costo unitario. Si la bodega llega a cero, la compra siguiente parte de
+nuevo. FIFO obliga a seguir cada lote y, para un negocio chico, no cambia ninguna decisión.
+
+Con `ajustes.descontarInsumos` apagado la app no sabe cuánto queda en bodega, así que el promedio
+usa **solo las compras de los últimos 90 días** (o la última, si no hubo); si no, un precio de
+hace un año pesaría para siempre. El costo no se guarda: se calcula del historial, igual que el
+stock.
+
+### Al neto (regla 4)
+
+Compras con factura en un negocio afecto: se costean al neto (el IVA es crédito fiscal).
+Boleta, sin papel o negocio exento: al total. El margen se mide sobre el precio neto,
+`Iva.separar(precio).neto`. La tasa vive solo en `Iva.TASA`.
+
+### Dónde vive cada cosa
+
+- **Insumos:** `negocio.insumos` (esquema 12). Sus compras son líneas `{ insumoId, cantidad,
+  unidadCompra, precio }` dentro de `negocio.compras`.
+- **Recetas:** `productos[].receta`. Sin receta, el producto sigue con su `costo` manual.
+- **Gastos:** son `negocio.compras` con `claseCosto` y `comportamiento`, **no un cajón aparte**
+  (la espec proponía `negocio.gastos`). Si fueran otro cajón, el IVA, la bitácora sin borrar
+  (regla 19), los papeles, el paquete y el cierre del mes tendrían que existir dos veces. Un gasto
+  sin `claseCosto` (todos los de antes) queda *sin clasificar* y el motor lo informa; no adivina.
+- **Equipo:** son `negocio.empleados`, con `rolCosto`, `pago`, `sueldo`, `horasSemana` y
+  `diasSemana`. El costo por minuto de un sueldo mensual es `sueldo ÷ (horasSemana × 260)`
+  (un mes son 52/12 semanas de 60 minutos la hora).
+
+### Estado de resultados y costeo variable
+
+Por función: ventas netas − costo de ventas (MPD + MOD + mercadería + CIF real del mes) = margen
+bruto − distribución − administración = resultado operacional − financieros = resultado del mes.
+Un gasto de clase `mod` (el sueldo de quien arma) no se resta: ya entró al costo por la receta.
+
+El costeo variable usa los mismos números, así que **da el mismo resultado**: lo directo de lo
+vendido es variable, y de los gastos, lo que se marcó (sin marca: la MPI es variable, lo demás
+fijo). El punto de equilibrio en unidades es `⌈fijos × unidades ÷ MC total⌉`, con enteros.
+
+### Redondeos que difieren de la espec, y por qué
+
+- **Precio sugerido:** `precio = costo × 119 ÷ (100 − margen)`, redondeado al final. Con el
+  completo da $3.466, como la espec, aunque ese precio deja 59,99 % y no 60 % exacto.
+- **Margen %:** se calcula con los pesos que se muestran (936 ÷ 2.101 = 44,6 %), no con los
+  milipesos (44,5 %): el porcentaje tiene que calzar con lo que la persona ve en pantalla.
+- **Punto de equilibrio en pesos:** $1.325.387 netos (la espec traía un número ilustrativo).
+- **Conclusión del completo:** 31 completos más, o subir a $2.557 (neto $2.149: 48 pesos más
+  por completo × 600 = $28.800 ≥ $28.400).
+
 ## El sueldo libre
 
 La cifra central del producto. Vive en `src/core/sueldo.js` y se calcula sobre cuatro
