@@ -113,7 +113,8 @@ const UiCosteo = (() => {
     const sinInsumos = !DatosCosteo.insumos().length;
 
     return h.cabecera('Costos y márgenes', `
-      <p class="ayuda" style="margin:0 0 10px">
+      <button class="boton" data-form="producto">+ Producto nuevo</button>
+      <p class="ayuda" style="margin:10px 0 10px">
         Cuánto te cuesta hacer cada cosa y cuánto te deja, sobre el precio sin IVA.
         Verde: llega a tu ${objetivo} %. Amarillo: entre 30 % y ${objetivo} %. Rojo: menos de 30 %.
       </p>
@@ -127,7 +128,7 @@ const UiCosteo = (() => {
       ${h.buscador('Buscar un producto…')}`)
       + (fichas.length ? `<ul class="lista">${fichas.map(lineaDeFicha).join('')}</ul>` : h.vacio(
           '📦', 'Todavía no hay productos',
-          'Agrega lo que vendes en Inventario y vuelve acá a armar su receta.'));
+          'Toca «+ Producto nuevo», ponle nombre y precio, y después le armas la receta.'));
   }
 
   function lineaDeFicha(f) {
@@ -304,8 +305,16 @@ const UiCosteo = (() => {
   function insumos(h) {
     const lista = DatosCosteo.insumos(true).filter(i => h.calza(i.nombre));
     const descontar = !!DatosNegocio.ajustes().descontarInsumos;
+    const hayInsumos = DatosCosteo.insumos().length > 0;
     return h.cabecera('Insumos', `
       <button class="boton" data-cst-form="insumo">+ Agregar un insumo</button>
+      ${hayInsumos ? `
+        <div class="consejo" style="margin-top:10px">
+          <strong>${Iconos.ico('calculadora')} ¿Ya están tus ingredientes?</strong>
+          Ahora crea lo que vendes (el completo, la torta) y dile qué lleva. Con eso la app
+          saca cuánto te cuesta cada uno.
+          <button class="boton secundario" data-form="producto" style="margin-top:10px">+ Producto nuevo</button>
+        </div>` : ''}
       <p class="ayuda" style="margin:10px 0 0">
         Los ingredientes con que haces lo que vendes. Su costo sale de lo que pagaste en tus
         compras (promedio ponderado), sin IVA si te dieron factura.

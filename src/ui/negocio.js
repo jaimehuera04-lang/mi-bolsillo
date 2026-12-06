@@ -893,6 +893,10 @@ const UiNegocio = (() => {
   function formProducto({ id }) {
     const p = id ? DatosNegocio.productoPorId(id) : null;
     const hay = p ? DatosNegocio.stockTotalDe(p) : 0;
+    // Creado desde el costeo: el costo lo saca la receta, en el paso siguiente,
+    // y lo que se hace al momento (un completo) no se cuenta en bodega.
+    const conReceta = !p && (vista.seccion === 'costos' || vista.seccion === 'insumos');
+    const stock = p ? p.controlaStock !== false : !conReceta;
 
     return tituloForm(p ? 'Editar producto' : 'Producto nuevo') + `
       <form id="formNegocio" data-guardar="producto" data-id="${p ? p.id : ''}">
@@ -906,21 +910,23 @@ const UiNegocio = (() => {
             <input type="number" id="pPrecio" inputmode="numeric" min="0" step="1"
                    value="${p ? p.precio : ''}" placeholder="1990">
           </div>
-          <div>
+          ${conReceta ? '' : `<div>
             <label for="pCosto">Te cuesta</label>
             <input type="number" id="pCosto" inputmode="numeric" min="0" step="1"
                    value="${p ? p.costo : ''}" placeholder="1200">
-          </div>
+          </div>`}
         </div>
-        <p class="ayuda">Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.</p>
+        <p class="ayuda">${conReceta
+          ? 'Lo que te cuesta no lo escribes: al guardar le armas la receta y la app lo calcula.'
+          : 'Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.'}</p>
 
         <label class="interruptor">
-          <input type="checkbox" id="pControlaStock" ${!p || p.controlaStock !== false ? 'checked' : ''}>
+          <input type="checkbox" id="pControlaStock" ${stock ? 'checked' : ''}>
           <span>Llevar la cuenta de cuántos quedan</span>
         </label>
         <p class="ayuda">Apágalo si es un servicio: un corte de pelo no se acaba.</p>
 
-        <div id="zonaStock" ${!p || p.controlaStock !== false ? '' : 'hidden'}>
+        <div id="zonaStock" ${stock ? "" : "hidden"}>
           <div class="fila-dos">
             <div>
               <label for="pStock">${p ? 'Hay ahora' : '¿Cuántos tienes?'}</label>
@@ -1634,10 +1640,12 @@ const UiNegocio = (() => {
         ficha: guardarFicha, compra: guardarCompra, cotizacion: guardarCotizacion,
         retiro: guardarRetiro, perfil: guardarPerfil, pendiente: guardarPendiente,
       };
-      await guardadores[d.guardar](d);
-      window.App.cerrarHoja('telonNegocioForm');
+      const r = await guardadores[d.guardar](d);
       dibujar();
       if (vista.seccion) pintarSeccion();
+      // La hoja queda abierta y se rellena con el paso siguiente.
+      if (r && r.siguiente) return abrirFormulario(...r.siguiente);
+      window.App.cerrarHoja('telonNegocioForm');
     } catch (error) {
       avisar(error.message);
     }
@@ -1682,7 +1690,13 @@ const UiNegocio = (() => {
     } else {
       datos.stockInicial = num('pStock') || 0;
       datos.fotos = vista.fotosPendientes;
-      DatosNegocio.agregarProducto(datos);
+      const nuevo = DatosNegocio.agregarProducto(datos);
+      vista.fotosPendientes = [];
+      // Si lo creó desde el costeo, lo que sigue es armar su receta.
+      if (vista.seccion === 'costos' || vista.seccion === 'insumos') {
+        avisar('Producto agregado. Ahora dime qué lleva.');
+        return { siguiente: ['receta', { id: nuevo.id }] };
+      }
       avisar('Producto agregado.');
     }
     vista.fotosPendientes = [];
