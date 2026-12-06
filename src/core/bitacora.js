@@ -34,6 +34,8 @@ const Bitacora = (() => {
     conteo: 'Se contó la bodega',
     ajuste: 'Se ajustó la bodega',
     adjuntar: 'Se adjuntó un respaldo',
+    // El costeo (esquema 12): cambia el estado de resultados, no la plata.
+    clasificar: 'Se cambió cómo se costea',
   };
 
   const LARGO_MOTIVO = 200;

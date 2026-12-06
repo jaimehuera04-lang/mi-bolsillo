@@ -87,6 +87,8 @@ const Negocio = (() => {
   function existencias(negocio) {
     const mapa = {};
     ((negocio && negocio.stock) || []).forEach(m => {
+      // Los insumos (esquema 12) comparten el libro, pero no son productos.
+      if (m.insumoId) return;
       const llave = llaveDeStock(m.productoId, m.varianteId);
       mapa[llave] = cantidadDe((mapa[llave] || 0) + cantidadDe(m.cantidad));
     });
