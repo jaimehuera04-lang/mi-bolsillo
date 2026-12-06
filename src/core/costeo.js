@@ -122,7 +122,10 @@ const Costeo = (() => {
   /** El neto de cada línea de una compra, repartido para que sume exacto. */
   function netosDeLineas(compra, exento) {
     const lineas = (compra && compra.lineas) || [];
-    const totales = lineas.map(l => Math.round(cantidadDe(l.cantidad) * entero(l.precio)));
+    // Una línea de insumo trae su 'total' (lo que dice la boleta); una de
+    // producto, cantidad × precio.
+    const totales = lineas.map(l => (l.total !== undefined
+      ? entero(l.total) : Math.round(cantidadDe(l.cantidad) * entero(l.precio))));
     return repartir(netoDeCompra(compra, exento), totales);
   }
 
@@ -221,7 +224,9 @@ const Costeo = (() => {
     let eventos;
     if (descontar) {
       const usos = (n.stock || [])
-        .filter(m => m.insumoId === insumo.id && m.fecha && m.fecha <= hastaISO)
+        // Las entradas por compra (y su anulación) ya vienen de las compras.
+        .filter(m => m.insumoId === insumo.id && m.fecha && m.fecha <= hastaISO
+                  && m.motivo !== 'compra' && m.motivo !== 'anulacion')
         .map(m => ({ tipo: cantidadDe(m.cantidad) > 0 ? 'ajuste' : 'uso', fecha: m.fecha, cantidad: m.cantidad }))
         // Un ajuste positivo (encontraste más de lo que creías) entra al costo de hoy.
         .map(e => e.tipo === 'ajuste' ? { ...e, tipo: 'compra', valorMili: null } : e);
@@ -414,6 +419,32 @@ const Costeo = (() => {
       foto: { costo: mpd + mod, costeo: { mpd, mod } },
       faltanCostos: lineas.filter(l => l.sinCosto).map(l => l.nombre),
     });
+  }
+
+  /**
+   * La alternativa que acompaña a la ficha (VOZ.md, regla 2): el insumo
+   * que más pesa en el costo y qué pasa con el margen si se usa un poco
+   * menos. Solo propone bajar lo que se mide en g o ml, en pasos de 10
+   * (60 g → 50 g); una vienesa no se usa "un poco menos".
+   * Devuelve null si no hay nada que proponer.
+   */
+  function alternativaDeFicha(producto, ficha, contexto) {
+    if (!ficha || ficha.manual || !ficha.lineas || !ficha.lineas.length || ficha.costoUnitario <= 0) return null;
+    const mayor = ficha.lineas.slice().sort((a, b) => b.totalMili - a.totalMili)[0];
+    const pesoPorMil = porMil(mayor.pesos, ficha.costoUnitario);
+    const r = { insumoId: mayor.insumoId, nombre: mayor.nombre, pesoPorMil, cantidad: mayor.cantidad,
+                unidad: mayor.unidad, nuevaCantidad: null, nuevoMargenPorMil: null };
+    if ((mayor.unidad === 'g' || mayor.unidad === 'ml') && mayor.cantidad > 10) {
+      const nueva = Math.ceil(mayor.cantidad / 10) * 10 - 10;
+      const receta = {
+        ...producto.receta,
+        mpd: producto.receta.mpd.map(l => (l.insumoId === mayor.insumoId ? { ...l, cantidad: nueva } : l)),
+      };
+      const otra = fichaDeCosto({ ...producto, receta }, contexto);
+      r.nuevaCantidad = nueva;
+      r.nuevoMargenPorMil = otra.margenPorMil;
+    }
+    return r;
   }
 
   /** Mover el precio y ver qué pasa, sin guardar nada. */
@@ -858,6 +889,7 @@ const Costeo = (() => {
     costoPorMinutoMili, costoMod,
     // ficha
     MARGEN_OBJETIVO_POR_DEFECTO, semaforo, precioSugerido, fichaDeCosto, simularPrecio,
+    alternativaDeFicha,
     // el mes
     CLASES, CLASES_CIF, comportamientoDe, gastosDelMes, ventasDelMes,
     estadoDeResultados, historialDeResultados, cifEstimado, costeoVariable,

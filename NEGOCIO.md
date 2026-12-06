@@ -98,8 +98,11 @@ creer que te fue bien un mes que te dejó sin plata para reponer.
 ```
 src/core/negocio.js      funciones puras: entra el negocio, sale un número
 src/core/iva.js          el IVA del mes y el resumen para el contador (Fase F)
+src/core/costeo.js       costo por producto, margen, resultados (Fase 10)
 src/datos-negocio.js     la puerta: valida, llama y guarda. Acá vive el puente.
+src/datos-costeo.js      la puerta del costeo: insumos, recetas, gastos que se repiten
 src/ui/negocio.js        las pantallas
+src/ui/costeo.js         Costos y márgenes, la ficha de costo e Insumos
 src/ui/negocio.css       sus estilos, aparte para poder sacarlos enteros
 src/ui/fotos.js          dejar presentable una foto de producto
 src/ui/catalogo.js       armar el .html del catálogo
@@ -124,6 +127,8 @@ node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
 node herramientas/probar-paquete.js        # 15 pruebas de los nombres y el LEEME del paquete
 node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
 node herramientas/probar-fechas-sii.js     # 18 pruebas del vencimiento del F29
+node herramientas/probar-costeo.js         # 82 pruebas del costeo (el carro de completos)
+node herramientas/probar-datos-costeo.js   # 43 pruebas de insumos, recetas y gastos
 ```
 
 ---

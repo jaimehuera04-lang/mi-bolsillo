@@ -141,6 +141,14 @@ const DatosNegocio = (() => {
     }
     if (datos.exentoIva !== undefined) a.exentoIva = Boolean(datos.exentoIva);
     if (datos.diaF29 !== undefined) a.diaF29 = Number(datos.diaF29) === 12 ? 12 : 20;
+    // El costeo (esquema 12).
+    if (datos.margenObjetivo !== undefined) {
+      const m = entero(datos.margenObjetivo);
+      if (m < 1 || m > 95) throw new Error('El margen objetivo va entre 1 % y 95 %.');
+      a.margenObjetivo = m;
+    }
+    if (datos.baseCif !== undefined) a.baseCif = datos.baseCif === 'mpd' ? 'mpd' : 'unidades';
+    if (datos.descontarInsumos !== undefined) a.descontarInsumos = Boolean(datos.descontarInsumos);
     if (datos.catalogo) {
       if (datos.catalogo.whatsapp !== undefined) a.catalogo.whatsapp = texto(datos.catalogo.whatsapp);
       if (datos.catalogo.mostrarPrecios !== undefined) a.catalogo.mostrarPrecios = Boolean(datos.catalogo.mostrarPrecios);
@@ -329,6 +337,19 @@ const DatosNegocio = (() => {
   /* ---------------- Existencias ---------------- */
 
   /** Anota una entrada o salida en el libro. No guarda: guarda quien llama. */
+  /** Lo mismo, para un insumo: el mismo libro, con insumoId en vez de productoId. */
+  function anotarStockDeInsumo(insumoId, cuanto, motivo, referencia, fecha) {
+    neg().stock.push({
+      id: Esquema.nuevoId(),
+      fecha: fecha || Fechas.hoyISO(),
+      insumoId,
+      cantidad: cantidad(cuanto),
+      motivo: motivo || 'ajuste',
+      referencia: referencia || null,
+      creado: new Date().toISOString(),
+    });
+  }
+
   function anotarStock(productoId, varianteId, cuanto, motivo, referencia, fecha) {
     neg().stock.push({
       id: Esquema.nuevoId(),
@@ -389,6 +410,22 @@ const DatosNegocio = (() => {
 
   const CAMPOS_FICHA = ['nombre', 'rut', 'telefono', 'correo', 'direccion', 'nota'];
 
+  /* Lo que el costeo necesita de cada persona del equipo (esquema 12):
+     qué papel cumple (quien HACE el producto es mano de obra directa;
+     quien reparte es gasto de distribución) y cómo se le paga. 'sueldo'
+     es el monto: al mes, al día o por unidad, según 'pago'. */
+  const ROLES_COSTO = ['mod', 'moi', 'venta', 'admin'];
+  const PAGOS = ['mensual', 'por_dia', 'por_unidad'];
+  function datosDeCosto(datos, previo) {
+    const r = {};
+    if (datos.rolCosto !== undefined) r.rolCosto = ROLES_COSTO.includes(datos.rolCosto) ? datos.rolCosto : null;
+    if (datos.pago !== undefined) r.pago = PAGOS.includes(datos.pago) ? datos.pago : 'mensual';
+    const horas = v => Math.max(0, Math.min(168, Math.round((Number(v) || 0) * 10) / 10));
+    if (datos.horasSemana !== undefined) r.horasSemana = horas(datos.horasSemana);
+    if (datos.diasSemana !== undefined) r.diasSemana = Math.max(0, Math.min(7, entero(datos.diasSemana)));
+    return r;
+  }
+
   function agregarFicha(lista, datos, comoSeLlama) {
     const nombre = texto(datos.nombre);
     if (!nombre) throw new Error(`Ponle un nombre ${comoSeLlama}.`);
@@ -399,6 +436,7 @@ const DatosNegocio = (() => {
       ficha.rol = texto(datos.rol);
       ficha.sueldo = entero(datos.sueldo);
       ficha.activo = true;
+      Object.assign(ficha, datosDeCosto(datos, {}));
     }
     neg()[lista].push(ficha);
     guardar();
@@ -414,6 +452,7 @@ const DatosNegocio = (() => {
       if (datos.rol !== undefined) f.rol = texto(datos.rol);
       if (datos.sueldo !== undefined) f.sueldo = entero(datos.sueldo);
       if (datos.activo !== undefined) f.activo = Boolean(datos.activo);
+      Object.assign(f, datosDeCosto(datos, f));
     }
     guardar();
     return f;
@@ -605,16 +644,54 @@ const DatosNegocio = (() => {
    * Ojo: esto NO es un gasto tuyo. No baja tu sueldo libre. Es plata
    * del negocio comprando cosas del negocio.
    */
+  /* El costeo (esquema 12). Las clases y el comportamiento de un gasto
+     viven también en core/costeo.js; están repetidas acá porque esta
+     puerta existe desde el arranque y costeo.js llega con la pestaña. */
+  const CLASES_COSTO = ['mpi', 'moi', 'cif_otro', 'distribucion', 'administracion', 'financiero', 'mod', 'inventario'];
+  const claseCostoDe = v => (CLASES_COSTO.includes(v) ? v : null);
+  const comportamientoDe = v => (v === 'fijo' || v === 'variable' ? v : null);
+  const recurrenteDe = r => (r && r.cadaMes
+    ? { cadaMes: true, dia: Math.max(1, Math.min(31, entero(r.dia) || 1)) }
+    : null);
+
+  /**
+   * Las líneas de una compra de insumos: { insumoId, nombre, cantidad,
+   * unidadCompra, total }. 'total' es lo que dice la boleta por esa línea
+   * (con IVA si lo trae); el neto lo saca core/costeo.js. La cantidad va
+   * en la unidad en que se compró (2 kg), y el motor la pasa a la de uso.
+   */
+  function prepararLineasDeInsumo(lineas) {
+    const insumos = neg().insumos || [];
+    const listas = (lineas || []).map(l => {
+      const ins = insumos.find(i => i.id === l.insumoId);
+      if (!ins) throw new Error('Ese insumo ya no está.');
+      return {
+        insumoId: ins.id,
+        nombre: ins.nombre,
+        cantidad: cantidad(l.cantidad),
+        unidadCompra: texto(l.unidadCompra) || ins.unidad,
+        total: entero(l.total),
+      };
+    }).filter(l => l.cantidad > 0 && l.total > 0);
+    if (!listas.length) throw new Error('Escribe cuánto compraste y cuánto pagaste.');
+    return listas;
+  }
+
   function registrarCompra(datos) {
     const fecha = datos.fecha || Fechas.hoyISO();
-    const lineas = Array.isArray(datos.lineas) && datos.lineas.length
-      ? prepararLineas(datos.lineas.map(l => ({ ...l, precio: l.precio !== undefined ? l.precio : l.costo })))
-      : [];
+    const deInsumos = Array.isArray(datos.lineasInsumo) && datos.lineasInsumo.length;
+    const lineas = deInsumos
+      ? prepararLineasDeInsumo(datos.lineasInsumo)
+      : Array.isArray(datos.lineas) && datos.lineas.length
+        ? prepararLineas(datos.lineas.map(l => ({ ...l, precio: l.precio !== undefined ? l.precio : l.costo })))
+        : [];
 
     // Si hay líneas, el monto sale de ellas; si no, del campo escrito.
-    const monto = lineas.length
-      ? lineas.reduce((t, l) => t + Math.round(l.cantidad * l.precio), 0)
-      : entero(datos.monto);
+    const monto = deInsumos
+      ? lineas.reduce((t, l) => t + l.total, 0)
+      : lineas.length
+        ? lineas.reduce((t, l) => t + Math.round(l.cantidad * l.precio), 0)
+        : entero(datos.monto);
     if (monto <= 0) throw new Error('¿Cuánto te costó? Escribe un monto mayor que cero.');
 
     const documento = documentoDe(datos.documento);
@@ -625,12 +702,17 @@ const DatosNegocio = (() => {
       folio: siguienteFolio('compra'),
       fecha,
       proveedorId: datos.proveedorId || null,
-      categoria: texto(datos.categoria) || 'mercaderia',
+      categoria: texto(datos.categoria) || (deInsumos ? 'insumos' : 'mercaderia'),
       descripcion: texto(datos.descripcion),
       lineas,
       monto,
       documento,
       ivaFactura,
+      // El costeo (esquema 12). null = sin clasificar: el motor lo informa.
+      claseCosto: claseCostoDe(datos.claseCosto),
+      comportamiento: comportamientoDe(datos.comportamiento),
+      recurrente: recurrenteDe(datos.recurrente),
+      recurrenteDe: datos.recurrenteDe ? texto(datos.recurrenteDe) : null,
       medioPago: texto(datos.medioPago) || 'efectivo',
       nota: texto(datos.nota),
       adjuntos: Array.isArray(datos.adjuntos) ? datos.adjuntos : [],
@@ -642,7 +724,17 @@ const DatosNegocio = (() => {
       resumen: { folio: compra.folio, total: monto },
     });
 
-    lineas.forEach(l => {
+    // Los insumos entran a su propio libro de bodega, en la unidad de uso.
+    if (deInsumos) {
+      lineas.forEach(l => {
+        const ins = neg().insumos.find(i => i.id === l.insumoId);
+        const enUso = typeof Costeo !== 'undefined'
+          ? Costeo.convertir(l.cantidad, l.unidadCompra, ins.unidad) : null;
+        if (enUso) anotarStockDeInsumo(l.insumoId, enUso, 'compra', compra.id, fecha);
+      });
+    }
+
+    if (!deInsumos) lineas.forEach(l => {
       const p = productoPorId(l.productoId);
       if (p && p.controlaStock) {
         anotarStock(l.productoId, l.varianteId, l.cantidad, 'compra', compra.id, fecha);
@@ -684,6 +776,10 @@ const DatosNegocio = (() => {
       const p = productoPorId(l.productoId);
       if (p && p.controlaStock) anotarStock(l.productoId, l.varianteId, -l.cantidad, 'anulacion', c.id);
     });
+    // Lo que entró de insumos con esta compra vuelve a salir, tal cual entró.
+    (neg().stock || [])
+      .filter(m => m.insumoId && m.referencia === c.id && m.motivo === 'compra')
+      .forEach(m => anotarStockDeInsumo(m.insumoId, -m.cantidad, 'anulacion', c.id));
     const antes = { estado: c.estado || 'vigente' };
     c.estado = 'anulada';
     c.anulada = Fechas.hoyISO();
@@ -692,6 +788,31 @@ const DatosNegocio = (() => {
       ...Bitacora.diferencias(antes, { estado: 'anulada' }),
       motivo: porQue,
       resumen: { folio: c.folio, total: entero(c.monto), documento: c.documento },
+    });
+    guardar();
+    return c;
+  }
+
+  /**
+   * Cambia cómo se costea un gasto ya anotado: su clase, si es fijo o
+   * variable, y si se repite cada mes. No toca la plata ni el documento,
+   * pero cambia el estado de resultados, así que queda en la bitácora
+   * (regla 19) con lo que era antes.
+   */
+  function cambiarCosteoDeCompra(id, datos) {
+    const c = compraPorId(id);
+    if (!c) throw new Error('Ese gasto ya no está.');
+    const antes = { claseCosto: c.claseCosto || null, comportamiento: c.comportamiento || null,
+                    recurrente: c.recurrente || null };
+    const despues = { ...antes };
+    if (datos.claseCosto !== undefined) despues.claseCosto = claseCostoDe(datos.claseCosto);
+    if (datos.comportamiento !== undefined) despues.comportamiento = comportamientoDe(datos.comportamiento);
+    if (datos.recurrente !== undefined) despues.recurrente = recurrenteDe(datos.recurrente);
+    if (JSON.stringify(antes) === JSON.stringify(despues)) return c;
+    Object.assign(c, despues);
+    anotar('compra', c.id, 'clasificar', {
+      ...Bitacora.diferencias(antes, despues),
+      resumen: { folio: c.folio, total: entero(c.monto) },
     });
     guardar();
     return c;
@@ -1068,6 +1189,8 @@ const DatosNegocio = (() => {
     // compras
     compras: () => neg().compras,
     compraPorId, registrarCompra, anularCompra, comprasDelMes,
+    // el costeo (esquema 12)
+    cambiarCosteoDeCompra, CLASES_COSTO,
     // el documento de cada venta y compra (IVA, esquema 8)
     DOCUMENTOS, cambiarDocumento, adjuntar,
     // el cierre de mes (G4): se registra y se lee; no se edita
