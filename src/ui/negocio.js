@@ -151,6 +151,10 @@ const UiNegocio = (() => {
     return [
       { id: 'productos',   icono: '📦', nombre: 'Inventario',
         dato: bajos ? `${bajos} por reponer` : `${DatosNegocio.productos().length} productos` },
+      // El costeo (Fase 10): cuánto cuesta hacer cada cosa y cuánto deja.
+      { id: 'costos',      icono: '🧮', nombre: 'Costos y márgenes', dato: UiCosteo.datoDeCostos() },
+      { id: 'insumos',     icono: '⚖️', nombre: 'Insumos',
+        dato: `${DatosCosteo.insumos().length} ingredientes` },
       { id: 'ventas',      icono: '🧾', nombre: 'Ventas',
         dato: fiados ? `${fiados} sin cobrar` : `${DatosNegocio.ventasDelMes(anio, mes).length} este mes` },
       { id: 'gastos',      icono: '💸', nombre: 'Gastos',
@@ -196,7 +200,12 @@ const UiNegocio = (() => {
       empleados:   () => fichas('empleados',   'Mi equipo',   '👥', 'a la persona'),
       ajustes:     ajustesDelNegocio,
     };
-    caja.innerHTML = (pintores[vista.seccion] || (() => ''))();
+    // Las secciones del costeo viven en ui/costeo.js.
+    const pintar = pintores[vista.seccion]
+      || (UiCosteo.secciones[vista.seccion] && (() => UiCosteo.secciones[vista.seccion]({ cabecera, vacio, buscador, calza })))
+      || (() => '');
+    caja.innerHTML = pintar();
+    UiCosteo.despuesDePintar(vista.seccion);
 
     // Los gráficos necesitan el elemento ya puesto en la página para
     // poder medirlo, así que van después del innerHTML, no dentro.
@@ -347,7 +356,8 @@ const UiNegocio = (() => {
     const total = lista.filter(c => c.estado !== 'anulada').reduce((t, c) => t + c.monto, 0);
 
     return cabecera(`Gastos de ${Fechas.nombreMes(anio, mes)}`, `
-      <button class="boton" data-form="compra">+ Anotar un gasto o compra</button>
+      ${UiCosteo.extraDeGastos(Fechas.claveMes(anio, mes))}
+      <button class="boton secundario" data-form="compra">+ Mercadería u otro gasto</button>
       <p class="ayuda" style="margin:10px 0 0">
         Esto es plata del negocio, no tuya: no baja tu sueldo libre.
         Si la compra trae productos, entran solos a la bodega.
@@ -371,6 +381,7 @@ const UiNegocio = (() => {
         <div class="info">
           <strong>${esc(c.descripcion || 'Gasto del negocio')}</strong>
           <span class="ayuda">${Fechas.fechaLegible(c.fecha)} · ${nombreDocumento(c.documento)}${prov ? ` · ${esc(prov)}` : ''}${anulada ? ' · anulado' : ''}</span>
+          ${anulada ? '' : UiCosteo.chipDeGasto(c)}
         </div>
         ${botonRespaldo('compra', c)}
         <div class="monto"><strong class="${anulada ? 'tachado' : 'rojo'}">${dinero(c.monto)}</strong></div>
@@ -430,7 +441,8 @@ const UiNegocio = (() => {
           <span class="emoji">${Iconos.deEmoji(icono)}</span>
           <div class="info">
             <strong>${esc(f.nombre)}${f.activo === false ? ' · inactivo' : ''}</strong>
-            <span class="ayuda">${esc(f.telefono || f.rut || f.rol || 'Sin más datos')}</span>
+            <span class="ayuda">${lista === 'empleados' ? UiCosteo.resumenDePersona(f)
+                                 : esc(f.telefono || f.rut || f.rol || 'Sin más datos')}</span>
           </div>
           <div class="monto"><span class="ayuda">${DatosNegocio.usosDeFicha(lista, f.id)}</span></div>
         </li>`).join('')}</ul>` : vacio(
@@ -444,7 +456,7 @@ const UiNegocio = (() => {
 
   const ICONO_ACCION = {
     crear: 'lapiz', abonar: 'billetes', anular: 'prohibido',
-    documento: 'recibo', conteo: 'caja', ajuste: 'caja',
+    documento: 'recibo', conteo: 'caja', ajuste: 'caja', clasificar: 'calculadora',
   };
 
   function tituloDeEntrada(e) {
@@ -860,11 +872,13 @@ const UiNegocio = (() => {
       cotizacion: formCotizacion, retiro: formRetiro, variante: formVariante,
       stock: formStock, perfil: formPerfil, pendiente: formPendiente,
     };
-    const pintar = pintores[tipo];
+    const pintar = pintores[tipo]
+      || (UiCosteo.formularios[tipo] && (x => UiCosteo.formularios[tipo](x, { tituloForm })));
     if (!pintar) return;
     caja.dataset.tipo = tipo;
     caja.dataset.extra = JSON.stringify(extra || {});
     caja.innerHTML = pintar(extra || {});
+    UiCosteo.despuesDeFormulario(tipo, extra || {});
     window.App.abrirHoja('telonNegocioForm');
   }
 
@@ -1057,12 +1071,8 @@ const UiNegocio = (() => {
               <input type="text" id="fRol" value="${esc(f ? f.rol : '')}"
                      placeholder="Vendedora" autocomplete="off">
             </div>
-            <div>
-              <label for="fSueldo">Sueldo mensual</label>
-              <input type="number" id="fSueldo" inputmode="numeric" min="0" step="1"
-                     value="${f ? f.sueldo : ''}">
-            </div>
           </div>
+          ${UiCosteo.camposDeEquipo(f)}
           ${f ? `
             <label class="interruptor">
               <input type="checkbox" id="fActivo" ${f.activo !== false ? 'checked' : ''}>
@@ -1340,6 +1350,16 @@ const UiNegocio = (() => {
           <input type="checkbox" id="aExento" ${a.exentoIva ? 'checked' : ''}>
           <span>Mi negocio vende exento de IVA</span>
         </label>
+
+        <label for="aMargen">Margen que buscas en cada producto (%)</label>
+        <input type="number" id="aMargen" inputmode="numeric" min="0" max="95" step="1" value="${a.margenObjetivo || 60}">
+        <p class="ayuda">Con esto se pinta el semáforo de cada producto y se calcula el precio sugerido.</p>
+        <label for="aBaseCif">Los costos indirectos (gas, luz de la cocina, mayo) se reparten</label>
+        <select id="aBaseCif">
+          <option value="unidades" ${a.baseCif !== 'mpd' ? 'selected' : ''}>Por unidades vendidas</option>
+          <option value="mpd" ${a.baseCif === 'mpd' ? 'selected' : ''}>Según lo que cuesta su materia prima</option>
+        </select>
+        <p class="ayuda">Por unidades es lo más simple: cada producto vendido carga lo mismo.</p>
         <button class="boton secundario" id="guardarAjustesNegocio">Guardar</button>
       </div>
 
@@ -1425,6 +1445,8 @@ const UiNegocio = (() => {
     document.addEventListener('submit', alEnviar);
     document.addEventListener('input', alEscribir);
     document.addEventListener('change', alCambiar);
+    // Las pantallas del costeo tienen sus propios escuchas (data-cst-*).
+    UiCosteo.conectar();
   }
 
   /* Los nombres que reconoce el escucha de toques.
@@ -1447,6 +1469,10 @@ const UiNegocio = (() => {
   /** Sube desde donde se tocó hasta encontrar algo que nos interese. */
   function objetivo(desde) {
     for (let el = desde; el && el !== document; el = el.parentElement) {
+      // Lo que es del costeo (data-cst-*) lo atiende ui/costeo.js. Sin
+      // esto, un botón del costeo dentro de una fila de gasto abriría
+      // también el gasto.
+      if (el.dataset && Object.keys(el.dataset).some(k => k.startsWith('cst'))) return null;
       if (el.id && IDS.has(el.id)) return el;
       if (el.dataset && ATRIBUTOS.some(a => el.dataset[a] !== undefined)) return el;
     }
@@ -1693,6 +1719,7 @@ const UiNegocio = (() => {
       datos.rol = txt('fRol');
       datos.sueldo = num('fSueldo') || 0;
       if ($$$('fActivo')) datos.activo = marcado('fActivo');
+      Object.assign(datos, UiCosteo.leerCamposDeEquipo());
     }
     const comoSeLlama = { clientes: 'al cliente', proveedores: 'al proveedor', empleados: 'a la persona' }[d.lista];
     if (d.id) DatosNegocio.editarFicha(d.lista, d.id, datos);
@@ -2025,12 +2052,15 @@ const UiNegocio = (() => {
     if (campo === 'documento') return nombreDocumento(valor);
     if (campo === 'pagado' || campo === 'ivaFactura') return dinero(valor);
     if (campo === 'estado') return { anulada: 'anulado', vigente: 'vigente', pagada: 'pagada', fiada: 'fiada' }[valor] || String(valor);
+    if (campo === 'recurrente') return valor && valor.cadaMes ? `cada mes, el ${valor.dia}` : 'no se repite';
+    if (campo === 'claseCosto') return UiCosteo.NOMBRE_CLASE[valor] || String(valor);
     return String(valor);
   }
 
   const NOMBRE_CAMPO = {
     documento: 'documento', ivaFactura: 'IVA escrito', pagado: 'pagado',
     estado: 'estado', existencias: 'existencias',
+    claseCosto: 'tipo', comportamiento: 'fijo o variable', recurrente: 'se repite',
   };
 
   /** Una entrada en una línea: "Se anuló · 30 nov 2026, 14:05 · Motivo: …". */
@@ -2243,13 +2273,18 @@ const UiNegocio = (() => {
   }
 
   function guardarAjustesDesdeLaHoja() {
-    DatosNegocio.guardarAjustes({
-      avisarStockBajo: marcado('aStockBajo'),
-      diasCotizacion: num('aDias'),
-      documentoHabitual: txt('aDocumento'),
-      diaF29: Number(txt('aDiaF29')),
-      exentoIva: marcado('aExento'),
-    });
+    try {
+      DatosNegocio.guardarAjustes({
+        avisarStockBajo: marcado('aStockBajo'),
+        diasCotizacion: num('aDias'),
+        documentoHabitual: txt('aDocumento'),
+        diaF29: Number(txt('aDiaF29')),
+        exentoIva: marcado('aExento'),
+        // El costeo (esquema 12)
+        margenObjetivo: num('aMargen'),
+        baseCif: txt('aBaseCif') || undefined,
+      });
+    } catch (error) { return avisar(error.message); }
     avisar('Guardado.');
     dibujar();
   }

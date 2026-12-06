@@ -69,6 +69,7 @@ const Iconos = (() => {
     '📄': 'documento', '⚠️': 'alerta', '⚠': 'alerta', '💸': 'billetes-salen',
     '🙋': 'persona', '🚚': 'camion', '👥': 'personas', '🌐': 'globo', '📊': 'planilla',
     '🌉': 'puente', '⚙️': 'engranaje', '⚙': 'engranaje', '🚫': 'prohibido', '🕓': 'reloj',
+    '🧮': 'calculadora', '🔄': 'repetir',
     '📋': 'portapapeles', '✅': 'check', '📥': 'bandeja', '✏️': 'lapiz', '✏': 'lapiz', '❌': 'cerrar', '⌛': 'arena',
   };
 

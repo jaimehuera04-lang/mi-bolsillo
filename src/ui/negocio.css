@@ -253,3 +253,72 @@
 @media (prefers-color-scheme: dark) { .estado-envio.cambio { background: #33280f; } }
 .cambios-envio { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--texto-suave); }
 #huellaVerificada:empty { display: none; }
+
+/* ============================================================
+   El costeo (Fase 10): ficha de costo, semáforo, plantillas
+   ============================================================ */
+
+/* El semáforo del margen: verde llega al objetivo, amarillo entre
+   30 % y el objetivo, rojo bajo 30 %. */
+.semaforo {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+.semaforo-verde    { background: var(--verde-suave); color: var(--verde-oscuro); }
+.semaforo-amarillo { background: #fdf3e2; color: #8a5a10; }
+.semaforo-rojo     { background: var(--rojo-suave); color: #a8322a; }
+.monto .semaforo   { margin-top: 3px; }
+
+.ficha-precio { display: flex; justify-content: space-between; align-items: baseline;
+  font-weight: 800; font-size: 17px; margin-bottom: 10px; }
+.ficha-fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto;
+  gap: 6px; padding: 5px 0; align-items: baseline; font-size: 14px; }
+.ficha-fila .detalle { color: var(--texto-suave); font-size: 12.5px; }
+.ficha-fila .monto { text-align: right; font-variant-numeric: tabular-nums; }
+.ficha-fila.sub { padding-left: 12px; font-size: 13px; }
+.ficha-fila.total { border-top: 2px solid var(--texto); margin-top: 6px; padding-top: 8px; }
+.ficha-nota { margin: 0 0 4px 12px; font-size: 12px; }
+.ficha-margen { display: flex; justify-content: space-between; align-items: center;
+  margin: 8px 0 4px; font-size: 15px; }
+.ficha-frase { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
+  background: var(--marca-suave); color: var(--marca-oscuro); font-size: 14px; }
+.vista-previa { margin-top: 14px; }
+
+/* La barra apilada: MPD / MOD / CIF / margen */
+.barra-apilada { display: flex; height: 14px; border-radius: 7px; overflow: hidden;
+  background: var(--borde); margin-top: 10px; }
+.barra-apilada span, .barra-leyenda i { display: block; }
+.barra-leyenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px;
+  font-size: 11.5px; color: var(--texto-suave); }
+.barra-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.barra-leyenda i { width: 10px; height: 10px; border-radius: 3px; }
+.barra-apilada .mpd, .barra-leyenda .mpd         { background: var(--marino); }
+.barra-apilada .mod, .barra-leyenda .mod         { background: var(--azul-marca); }
+.barra-apilada .cif, .barra-leyenda .cif         { background: var(--morado); }
+.barra-apilada .margen, .barra-leyenda .margen   { background: var(--verde); }
+.barra-apilada .perdida, .barra-leyenda .perdida { background: var(--rojo); }
+
+/* Las plantillas de un toque */
+.rejilla-plantillas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.plantilla {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 9px 4px; border-radius: 14px; border: 1px solid var(--borde);
+  background: var(--tarjeta); color: var(--texto); font: inherit; font-size: 11px;
+  font-weight: 700; cursor: pointer; text-align: center; line-height: 1.15;
+}
+.plantilla:active { transform: scale(.95); }
+.plantilla .ico { width: 22px; height: 22px; color: var(--marca-texto); }
+
+.chip-clase {
+  display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto-suave);
+  font: inherit; font-size: 11px; cursor: pointer;
+}
+.chip-clase.sin { border-color: var(--amarillo); color: #8a5a10; background: #fdf3e2; font-weight: 700; }
+
+.linea-receta { grid-template-columns: minmax(0, 1fr) 76px 26px auto; }
+.linea-receta .cst-unidad { font-size: 13px; color: var(--texto-suave); align-self: center; }
+.mas-opciones { margin: 12px 0 0; }
+.mas-opciones summary { cursor: pointer; color: var(--marca-texto); font-weight: 700; font-size: 14px; }
+button.enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--marca-texto);
+  text-decoration: underline; cursor: pointer; }
