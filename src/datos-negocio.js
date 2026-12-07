@@ -508,9 +508,14 @@ const DatosNegocio = (() => {
         (p ? (v ? `${p.nombre} — ${v.nombre}` : p.nombre) : 'Producto');
       const precio = l.precio !== undefined && l.precio !== ''
         ? entero(l.precio) : entero(v ? v.precio : (p ? p.precio : 0));
-      const costo = l.costo !== undefined && l.costo !== ''
-        ? entero(l.costo) : entero(v ? v.costo : (p ? p.costo : 0));
-      return {
+      // Con receta, el costo es el de la receta hoy (materia prima + mano
+      // de obra) y se guarda su desglose; los indirectos se suman al cierre.
+      const foto = p && !v && p.receta && (l.costo === undefined || l.costo === '')
+        && typeof DatosCosteo !== 'undefined' ? DatosCosteo.costoParaVender(p.id) : null;
+      const costo = foto ? foto.costo
+        : l.costo !== undefined && l.costo !== ''
+          ? entero(l.costo) : entero(v ? v.costo : (p ? p.costo : 0));
+      const linea = {
         productoId: l.productoId || null,
         varianteId: l.varianteId || null,
         nombre,
@@ -518,6 +523,8 @@ const DatosNegocio = (() => {
         precio,
         costo,
       };
+      if (foto) linea.costeo = { mpd: foto.costeo.mpd, mod: foto.costeo.mod };
+      return linea;
     }).filter(l => l.cantidad > 0);
 
     if (!listas.length) throw new Error('Agrega al menos un producto.');

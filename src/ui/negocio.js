@@ -295,7 +295,7 @@ const UiNegocio = (() => {
         </div>
         <div class="monto">
           <strong>${dinero(p.precio)}</strong>
-          <span class="ayuda">te cuesta ${dinero(p.costo)}</span>
+          <span class="ayuda">te cuesta ${dinero(p.costo)}${p.receta ? " · receta" : ""}</span>
         </div>
       </li>`;
   }
@@ -792,7 +792,8 @@ const UiNegocio = (() => {
         nombre: v ? `${p.nombre} — ${v.nombre}` : p.nombre,
         cantidad: 1,
         precio: v ? v.precio : p.precio,
-        costo: v ? v.costo : p.costo,
+        // Con receta el costo lo pone la receta al guardar la venta.
+        costo: v ? v.costo : (p.receta ? undefined : p.costo),
       });
     }
     window.App.vibrar(6);
@@ -910,7 +911,10 @@ const UiNegocio = (() => {
             <input type="number" id="pPrecio" inputmode="numeric" min="0" step="1"
                    value="${p ? p.precio : ''}" placeholder="1990">
           </div>
-          ${conReceta ? '' : `<div>
+          ${conReceta ? '' : p && p.receta ? `<div>
+            <label>Te cuesta</label>
+            <p style="margin:8px 0 0"><strong>${dinero(p.costo)}</strong></p>
+          </div>` : `<div>
             <label for="pCosto">Te cuesta</label>
             <input type="number" id="pCosto" inputmode="numeric" min="0" step="1"
                    value="${p ? p.costo : ''}" placeholder="1200">
@@ -918,7 +922,9 @@ const UiNegocio = (() => {
         </div>
         <p class="ayuda">${conReceta
           ? 'Lo que te cuesta no lo escribes: al guardar le armas la receta y la app lo calcula.'
-          : 'Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.'}</p>
+          : p && p.receta
+            ? 'Lo calcula su receta (ingredientes y mano de obra) y cambia cuando cambian tus compras. Para cambiarla: Costos y márgenes.'
+            : 'Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.'}</p>
 
         <label class="interruptor">
           <input type="checkbox" id="pControlaStock" ${stock ? 'checked' : ''}>
@@ -1668,7 +1674,8 @@ const UiNegocio = (() => {
     const datos = {
       nombre: txt('pNombre'),
       precio: num('pPrecio') || 0,
-      costo: num('pCosto') || 0,
+      // Sin el campo (tiene receta), el costo no se toca.
+      costo: $$$('pCosto') ? (num('pCosto') || 0) : undefined,
       controlaStock: marcado('pControlaStock'),
       stockMinimo: num('pMinimo') || 0,
       descripcion: txt('pDescripcion'),

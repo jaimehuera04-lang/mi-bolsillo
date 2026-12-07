@@ -138,6 +138,18 @@ let f = DatosCosteo.fichaDe(completo.id);
 revisar('Sin un mes anterior, el CIF estimado es $0: costo $955 (805 + 150)',
   [f.mpd, f.mod, f.cif, f.costoUnitario], [805, 150, 0, 955]);
 revisar('Y el contexto lo dice', DatosCosteo.contexto().cifHayHistoria, false);
+revisar('Con su primera receta y sin nada en bodega, deja de contar stock',
+  DatosNegocio.productoPorId(completo.id).controlaStock, false);
+revisar('El costo del producto queda igual al de la receta: $955',
+  DatosNegocio.productoPorId(completo.id).costo, 955);
+
+const ventaConReceta = DatosNegocio.registrarVenta({ lineas: [{ productoId: completo.id, cantidad: 2 }] });
+revisar('Al venderlo se fotografía el costo de la receta, con su desglose',
+  { costo: ventaConReceta.lineas[0].costo, costeo: ventaConReceta.lineas[0].costeo },
+  { costo: 955, costeo: { mpd: 805, mod: 150 } });
+revisar('Aunque la línea venga del carrito sin costo, no queda en $0',
+  DatosNegocio.registrarVenta({ lineas: [{ productoId: completo.id, cantidad: 1, costo: undefined }] }).lineas[0].costo, 955);
+DatosNegocio.ventas().slice().forEach(v => DatosNegocio.anularVenta(v.id, 'Prueba del costo de la receta'));
 revisarQueSeQueje('Un insumo que usa una receta no se borra', () => DatosCosteo.borrarInsumo(palta.id));
 
 /* El mes anterior del caso: 600 completos y $126.000 de CIF. Se cargan

@@ -141,7 +141,7 @@ const DatosCosteo = (() => {
   function comprarInsumos(datos) {
     const lineas = (datos.lineas || []).filter(l => l.insumoId);
     const nombres = lineas.map(l => (insumoPorId(l.insumoId) || {}).nombre).filter(Boolean);
-    return DatosNegocio.registrarCompra({
+    const compra = DatosNegocio.registrarCompra({
       descripcion: texto(datos.descripcion) || (nombres.length === 1 ? `Compra de ${nombres[0]}` : 'Compra de insumos'),
       lineasInsumo: lineas,
       fecha: datos.fecha,
@@ -150,6 +150,10 @@ const DatosCosteo = (() => {
       proveedorId: datos.proveedorId || null,
       adjuntos: datos.adjuntos,
     });
+    // El precio nuevo cambia lo que cuesta cada receta que lo usa.
+    alinearCostos();
+    guardar();
+    return compra;
   }
 
   /* ================================================================
@@ -187,9 +191,43 @@ const DatosCosteo = (() => {
     if (!limpia.mpd.length && !limpia.mod) {
       throw new Error('Agrega al menos un ingrediente o la mano de obra.');
     }
+    // Lo que se hace con receta se hace al momento: si es su primera
+    // receta y no tiene nada en bodega, deja de contar cuántos quedan
+    // (si no, cada venta avisaría que no queda y el stock iría a negativo).
+    if (!p.receta && p.controlaStock !== false && DatosNegocio.stockTotalDe(p) <= 0) {
+      p.controlaStock = false;
+    }
     p.receta = limpia;
+    alinearCostos([p]);
     guardar();
     return p;
+  }
+
+  /**
+   * Lo que se fotografía al vender un producto con receta: lo directo
+   * (materia prima + mano de obra), con su desglose. Sin receta, null y
+   * la venta usa el costo escrito a mano, como siempre.
+   */
+  function costoParaVender(productoId) {
+    const p = DatosNegocio.productoPorId(productoId);
+    if (!p || !p.receta) return null;
+    const f = fichaDe(p.id);
+    return f ? f.foto : null;
+  }
+
+  /**
+   * Deja el 'costo' de cada producto con receta igual a lo que dice su
+   * receta hoy. Lo leen el inventario, sus planillas y el valor de la
+   * bodega, que no saben de recetas. No guarda: lo hace quien llama.
+   */
+  function alinearCostos(productos) {
+    const lista = (productos || DatosNegocio.productos(true)).filter(p => p.receta);
+    if (!lista.length) return;
+    const ctx = contexto();
+    lista.forEach(p => {
+      const f = Costeo.fichaDeCosto(p, ctx);
+      if (f && f.foto) p.costo = f.foto.costo;
+    });
   }
 
   /** Vuelve al costo manual de siempre. La receta no se guarda aparte. */
@@ -377,6 +415,13 @@ const DatosCosteo = (() => {
     }));
   }
 
+  // Este archivo llega al abrir la pestaña Negocio. Al llegar, cuadra el
+  // costo de los productos con receta: las recetas guardadas antes de que
+  // existiera este paso, y lo que cambió desde la última vez (un sueldo,
+  // una compra anulada), quedan al día en memoria y se guardan con lo
+  // próximo que se anote.
+  try { alinearCostos(); } catch (_) { /* sin negocio todavía */ }
+
   return {
     // insumos
     insumos, insumoPorId, agregarInsumo, editarInsumo, borrarInsumo, usosDeInsumo,
@@ -384,6 +429,7 @@ const DatosCosteo = (() => {
     UNIDADES_COMPRA, NOMBRE_UNIDAD,
     // recetas
     guardarReceta, quitarReceta, contexto, fichaDe, fichas, alternativaDe, baseDeEquilibrio,
+    costoParaVender, alinearCostos,
     // gastos
     PLANTILLAS, CLASE_DEL_ROL, anotarGasto, recurrentesPorConfirmar, confirmarRecurrente,
     dejarDeRepetir, sinClasificar,
