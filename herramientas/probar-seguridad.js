@@ -352,30 +352,6 @@ console.log('\n7. Un archivo adjunto no puede ejecutarse al abrirlo');
   revisar('el visor usa urlParaVer y no el blob crudo',
     /Adjuntos\.urlParaVer/.test(visor) && !/createObjectURL\(registro\.blob\)/.test(visor));
 
-  // ---- El botón de asesoría (src/ui/marca.js) ----
-  // Un toque en "Escribir por WhatsApp" no puede mandar nada de la
-  // persona ni llevar a otro sitio. Se carga marca.js con una página
-  // de mentira y se le prueban enlaces buenos y malos.
-  console.log('');
-  console.log('El botón de asesoría:');
-  const fuenteMarca = leer('src/ui/marca.js');
-  const cajaMarca = { document: { querySelectorAll: () => [] } };
-  vm.runInNewContext(fuenteMarca + ';this.Marca = Marca;', cajaMarca);
-  const M = cajaMarca.Marca;
-  revisar('acepta el enlace corto de WhatsApp Business',
-    M.enlaceValido('https://wa.me/message/ABC123XYZ'));
-  revisar('no acepta un enlace con texto agregado (?text=...)',
-    !M.enlaceValido('https://wa.me/56912345678?text=gaste%20500000'));
-  revisar('no acepta otro sitio que se haga pasar por WhatsApp',
-    !M.enlaceValido('https://wa.me.trampa.cl/x') && !M.enlaceValido('https://otro.cl/wa.me/x'));
-  revisar('no acepta http sin candado',
-    !M.enlaceValido('http://wa.me/message/ABC'));
-  revisar('marca.js no lee los datos de la persona',
-    !/Datos\.|localStorage|Almacenamiento|Nube\./.test(fuenteMarca));
-  revisar('el enlace del repo está vacío o es uno corto, nunca un número a la vista',
-    M.ENLACE_WHATSAPP === '' ||
-    (M.enlaceValido(M.ENLACE_WHATSAPP) && !/wa\.me\/\+?\d/.test(M.ENLACE_WHATSAPP)));
-
   final();
 })();
 

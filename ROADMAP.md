@@ -112,8 +112,8 @@ subfases, cada una con su plan aprobado:
 - **A.** Los colores de "Jaime Huera · Asesoría contable" y la letra Nunito guardada en la app.
 - **B.** 94 íconos propios en vez de emojis (`iconos/iconos.svg`, `src/ui/iconos.js`).
 - **C.** El zorro de la marca (sin nombre): bienvenida, arranque, listas vacías e ícono de la app.
-- **D.** La asesoría al pie del menú y en Ajustes (`src/ui/marca.js`). El botón de WhatsApp
-  aparece cuando haya enlace corto: todavía falta.
+- **D.** ~~La asesoría al pie del menú y en Ajustes.~~ Quitada el 2026-12-06: la app ya no
+  muestra el nombre de la asesoría ni el botón de WhatsApp, y `src/ui/marca.js` se borró.
 - **E.** El sueldo libre como lo más grande de Inicio.
 - **F.** El IVA en Negocio y el "Resumen para mi contador" en Excel. Esquema 8.
 
