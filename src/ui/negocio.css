@@ -85,7 +85,9 @@
 .boton.grande { padding: 16px; font-size: 17px; }
 
 /* ---------- Hoja alta: las listas largas parten casi arriba ---------- */
-.hoja.alta { max-height: 96%; min-height: 78%; }
+/* Alto fijo: la hoja no crece ni se encoge al pasar de una lista a una
+   ficha o al buscar, que es lo que la hacía "saltar" como una página. */
+.hoja.alta { height: 92%; max-height: 92%; }
 
 .buscador-negocio {
   margin: 12px 0 4px;
@@ -157,7 +159,8 @@
   display: grid; grid-template-columns: 1fr 62px 82px 34px; gap: 6px;
   align-items: center; margin-bottom: 7px;
 }
-.linea-editable select, .linea-editable input { margin: 0; padding: 9px 8px; font-size: 13px; }
+/* 16 px: con menos, el iPhone se acerca solo al tocar el campo y la pantalla se mueve. */
+.linea-editable select, .linea-editable input { margin: 0; padding: 9px 8px; font-size: 16px; }
 .linea-editable .boton { padding: 8px 0; }
 
 .lista-simple { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.65; }

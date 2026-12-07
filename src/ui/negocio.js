@@ -186,6 +186,9 @@ const UiNegocio = (() => {
     vista.seccion = nombre;
     vista.buscar = '';
     pintarSeccion();
+    // Una pantalla nueva parte de arriba, no a la altura de la anterior.
+    const hoja = document.querySelector('#telonNegocioSeccion .hoja');
+    if (hoja) hoja.scrollTop = 0;
     window.App.abrirHoja('telonNegocioSeccion');
   }
 
@@ -879,6 +882,8 @@ const UiNegocio = (() => {
     caja.dataset.tipo = tipo;
     caja.dataset.extra = JSON.stringify(extra || {});
     caja.innerHTML = pintar(extra || {});
+    const hoja = caja.closest('.hoja');
+    if (hoja) hoja.scrollTop = 0;
     UiCosteo.despuesDeFormulario(tipo, extra || {});
     window.App.abrirHoja('telonNegocioForm');
   }

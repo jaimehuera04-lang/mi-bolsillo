@@ -694,6 +694,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca); out
   background: var(--tarjeta); width: 100%; max-width: 520px;
   border-radius: 24px 24px 0 0; padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
   max-height: 92%; overflow-y: auto;
+  /* Solo de arriba abajo: si algo de adentro quedara un pelo más ancho,
+     la hoja no puede correrse de lado como una página web. */
+  overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
   transform: translateY(101%);
@@ -707,6 +710,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca); out
 .hoja-agarradera {
   width: 42px; height: 4px; border-radius: 3px; background: var(--borde);
   margin: 0 auto 12px;
+}
+
+/* El título de una hoja (con su "Cerrar") se queda arriba mientras lo
+   de abajo se desplaza, como en una app. top negativo = el relleno de
+   la hoja, para que nada asome por encima del título. */
+.hoja .tarjeta-titulo:first-child {
+  position: sticky; top: -18px; z-index: 3;
+  margin: 0 -18px 12px; padding: 6px 18px 10px;
+  background: var(--tarjeta);
 }
 
 /* ---------- Barras de progreso ---------- */
