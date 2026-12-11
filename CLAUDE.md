@@ -108,6 +108,7 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 - [AVISOS.md](AVISOS.md) — las notificaciones al celular y cómo se instalan.
 - [NEGOCIO.md](NEGOCIO.md) — la pestaña Negocio: la frontera con lo personal y cómo está armada.
 - [SEGURIDAD.md](SEGURIDAD.md) — qué protege la app, qué no, y lo que falta hacer en Supabase.
+- [PLAY-STORE.md](PLAY-STORE.md) — cómo se envuelve en una TWA para Google Play, el `assetlinks.json` y lo que falta pagar.
 - [ESPEC-COSTEO.md](ESPEC-COSTEO.md) — Fase 10, el costeo: costo por producto, margen, resultados y punto de equilibrio. Cómo quedó armado: *El costeo* en ARQUITECTURA.md.
 
 ## Protocolo
