@@ -468,6 +468,44 @@ revisar('El día del F29 se puede cambiar a 12', DatosNegocio.ajustes().diaF29, 
 DatosNegocio.guardarAjustes({ diaF29: 7 });
 revisar('Un día que no es 12 vuelve a 20', DatosNegocio.ajustes().diaF29, 20);
 
+console.log('\nPrecio al detalle y por mayor');
+
+const harina = DatosNegocio.agregarProducto({
+  nombre: 'Harina 1 kg', precio: 1500, precioMayor: 1200, costo: 900, stockInicial: 50,
+});
+revisar('El producto guarda su precio por mayor', harina.precioMayor, 1200);
+revisar('Sin precio por mayor queda en 0', bebida.precioMayor, 0);
+revisar('Al detalle, el precio de siempre', DatosNegocio.precioDe(harina, null, false), 1500);
+revisar('Por mayor, el precio por mayor', DatosNegocio.precioDe(harina, null, true), 1200);
+const bebidaHoy = DatosNegocio.productoPorId(bebida.id);
+revisar('Sin precio por mayor, pedir mayor da el de detalle',
+  DatosNegocio.precioDe(bebidaHoy, null, true), bebidaHoy.precio);
+
+const ventaMayor = DatosNegocio.registrarVenta({
+  lineas: [
+    { productoId: harina.id, cantidad: 10, mayor: true },
+    { productoId: harina.id, cantidad: 2 },
+    { productoId: bebida.id, cantidad: 1, mayor: true },
+  ],
+  medioPago: 'efectivo', estado: 'pagada',
+});
+revisar('La línea por mayor se cobra a 1.200', ventaMayor.lineas[0].precio, 1200);
+revisar('Y queda marcada por mayor para el contador', ventaMayor.lineas[0].mayor, true);
+revisar('La del detalle se cobra a 1.500 y no lleva marca',
+  [ventaMayor.lineas[1].precio, ventaMayor.lineas[1].mayor], [1500, undefined]);
+revisar('Un producto sin precio por mayor se vende al detalle aunque se pida mayor',
+  [ventaMayor.lineas[2].precio, ventaMayor.lineas[2].mayor], [bebidaHoy.precio, undefined]);
+revisar('El total suma bien', DatosNegocio.totalDe(ventaMayor), 10 * 1200 + 2 * 1500 + bebidaHoy.precio);
+
+DatosNegocio.editarProducto(harina.id, { precioMayor: 1100 });
+revisar('Cambiar el precio por mayor no toca la venta de ayer',
+  DatosNegocio.ventaPorId(ventaMayor.id).lineas[0].precio, 1200);
+
+const saco = DatosNegocio.agregarVariante(harina.id, { nombre: 'Saco 25 kg', precio: 30000 });
+revisar('La variante hereda el precio por mayor del producto', saco.precioMayor, 1100);
+DatosNegocio.editarVariante(harina.id, saco.id, { precioMayor: 26000 });
+revisar('Y puede tener el suyo', DatosNegocio.precioMayorDe(DatosNegocio.productoPorId(harina.id), saco), 26000);
+
 revisar('Los respaldos de un gasto cuentan como vivos (no los barre el arranque)',
   Datos.idsDeAdjuntosVivos().has('adj-1'), true);
 

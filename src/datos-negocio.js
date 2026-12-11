@@ -197,6 +197,9 @@ const DatosNegocio = (() => {
       descripcion: texto(datos.descripcion),
       categoria: texto(datos.categoria),
       precio: entero(datos.precio),
+      // El precio por mayor es opcional: 0 quiere decir que el producto
+      // se vende a un solo precio, como siempre.
+      precioMayor: entero(datos.precioMayor),
       costo: entero(datos.costo),
       unidad: texto(datos.unidad) || 'unidad',
       controlaStock: datos.controlaStock !== false,
@@ -231,6 +234,7 @@ const DatosNegocio = (() => {
       if (datos[c] !== undefined) p[c] = texto(datos[c]);
     });
     if (datos.precio !== undefined) p.precio = entero(datos.precio);
+    if (datos.precioMayor !== undefined) p.precioMayor = entero(datos.precioMayor);
     if (datos.costo !== undefined) p.costo = entero(datos.costo);
     if (datos.stockMinimo !== undefined) p.stockMinimo = cantidad(datos.stockMinimo);
     if (datos.controlaStock !== undefined) p.controlaStock = Boolean(datos.controlaStock);
@@ -283,7 +287,7 @@ const DatosNegocio = (() => {
      propio: si lo llevara habría dos números para lo mismo y algún
      día no calzarían.                                            */
 
-  function agregarVariante(productoId, { nombre, sku, precio, costo, stockInicial }) {
+  function agregarVariante(productoId, { nombre, sku, precio, precioMayor, costo, stockInicial }) {
     const p = productoPorId(productoId);
     if (!p) throw new Error('Ese producto ya no está.');
     const limpio = texto(nombre);
@@ -294,6 +298,7 @@ const DatosNegocio = (() => {
       nombre: limpio,
       sku: texto(sku),
       precio: precio === undefined || precio === '' ? p.precio : entero(precio),
+      precioMayor: precioMayor === undefined || precioMayor === '' ? entero(p.precioMayor) : entero(precioMayor),
       costo:  costo  === undefined || costo  === '' ? p.costo  : entero(costo),
     };
     p.variantes.push(variante);
@@ -316,6 +321,7 @@ const DatosNegocio = (() => {
     }
     if (datos.sku !== undefined) v.sku = texto(datos.sku);
     if (datos.precio !== undefined) v.precio = entero(datos.precio);
+    if (datos.precioMayor !== undefined) v.precioMayor = entero(datos.precioMayor);
     if (datos.costo !== undefined) v.costo = entero(datos.costo);
     guardar();
     return v;
@@ -491,6 +497,23 @@ const DatosNegocio = (() => {
     return f ? f.nombre : '';
   };
 
+  /* ---------------- Precio al detalle y por mayor ----------------
+     Algunos productos se venden a dos precios: al detalle (el de
+     siempre) y por mayor. El precio por mayor es opcional; 0 o vacío
+     quiere decir que no tiene. Una variante sin el suyo usa el del
+     producto.                                                     */
+
+  function precioMayorDe(p, v) {
+    if (v && entero(v.precioMayor) > 0) return entero(v.precioMayor);
+    return p ? entero(p.precioMayor) : 0;
+  }
+
+  function precioDe(p, v, mayor) {
+    const detalle = entero(v ? v.precio : (p ? p.precio : 0));
+    const porMayor = mayor ? precioMayorDe(p, v) : 0;
+    return porMayor > 0 ? porMayor : detalle;
+  }
+
   /* ---------------- Ventas ---------------- */
 
   /**
@@ -506,8 +529,11 @@ const DatosNegocio = (() => {
       const v = p && l.varianteId ? (p.variantes || []).find(x => x.id === l.varianteId) : null;
       const nombre = texto(l.nombre) ||
         (p ? (v ? `${p.nombre} — ${v.nombre}` : p.nombre) : 'Producto');
+      // Por mayor solo si el producto tiene ese precio: sin él, la línea
+      // se vende al detalle aunque alguien haya pedido mayor.
+      const mayor = Boolean(l.mayor) && precioMayorDe(p, v) > 0;
       const precio = l.precio !== undefined && l.precio !== ''
-        ? entero(l.precio) : entero(v ? v.precio : (p ? p.precio : 0));
+        ? entero(l.precio) : precioDe(p, v, mayor);
       // Con receta, el costo es el de la receta hoy (materia prima + mano
       // de obra) y se guarda su desglose; los indirectos se suman al cierre.
       const foto = p && !v && p.receta && (l.costo === undefined || l.costo === '')
@@ -523,6 +549,8 @@ const DatosNegocio = (() => {
         precio,
         costo,
       };
+      // Queda anotado: el contador ve por qué esa venta salió más barata.
+      if (mayor) linea.mayor = true;
       if (foto) linea.costeo = { mpd: foto.costeo.mpd, mod: foto.costeo.mod };
       return linea;
     }).filter(l => l.cantidad > 0);
@@ -1176,6 +1204,7 @@ const DatosNegocio = (() => {
 
     // productos y variantes
     productos, productoPorId, agregarProducto, editarProducto,
+    precioMayorDe, precioDe,
     archivarProducto, reactivarProducto, borrarProducto, ventasDeProducto,
     agregarVariante, editarVariante, borrarVariante,
 

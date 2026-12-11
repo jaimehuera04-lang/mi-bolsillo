@@ -298,6 +298,7 @@ const UiNegocio = (() => {
         </div>
         <div class="monto">
           <strong>${dinero(p.precio)}</strong>
+          ${p.precioMayor > 0 ? `<span class="ayuda">por mayor ${dinero(p.precioMayor)}</span>` : ''}
           <span class="ayuda">te cuesta ${dinero(p.costo)}${p.receta ? " · receta" : ""}</span>
         </div>
       </li>`;
@@ -664,6 +665,7 @@ const UiNegocio = (() => {
     vista.empleadoVenta = null;
     vista.descuentoVenta = 0;
     vista.documentoVenta = null;
+    vista.ventaMayor = false;
     pintarVender();
     window.App.abrirHoja('telonNegocioVender');
   }
@@ -676,6 +678,9 @@ const UiNegocio = (() => {
     const total = Math.max(0, bruto - vista.descuentoVenta);
     const disponibles = DatosNegocio.productos()
       .filter(p => calza(`${p.nombre} ${p.sku}`));
+    // El selector de precio solo aparece si algún producto tiene precio
+    // por mayor. Quien vende a un solo precio no ve nada nuevo.
+    const hayMayor = DatosNegocio.productos().some(tienePrecioMayor);
 
     caja.innerHTML = `
       <div class="tarjeta-titulo">
@@ -683,13 +688,23 @@ const UiNegocio = (() => {
         <button class="boton fantasma chico" data-cerrar-negocio="telonNegocioVender">Cerrar</button>
       </div>
 
+      ${hayMayor ? `
+        <div class="pestanas-grafico precio-venta" role="group" aria-label="¿A qué precio vendes?">
+          <button type="button" data-modo-precio="detalle" class="${vista.ventaMayor ? '' : 'activa'}"
+                  aria-pressed="${!vista.ventaMayor}">Al detalle</button>
+          <button type="button" data-modo-precio="mayor" class="${vista.ventaMayor ? 'activa' : ''}"
+                  aria-pressed="${Boolean(vista.ventaMayor)}">Por mayor</button>
+        </div>` : ''}
+
       ${vista.carrito.length ? `
         <ul class="lista carrito">
           ${vista.carrito.map((l, i) => `
             <li class="linea-carrito">
               <div class="info">
                 <strong>${esc(l.nombre)}</strong>
-                <span class="ayuda">${dinero(l.precio)} cada uno</span>
+                <span class="ayuda">${dinero(l.precio)} cada uno${l.mayor ? ' · por mayor' : ''}
+                  ${lineaConMayor(l) ? ` · <button type="button" class="enlace" data-cambiar-precio="${i}">${
+                    l.mayor ? 'cobrar al detalle' : 'cobrar por mayor'}</button>` : ''}</span>
               </div>
               <div class="contador">
                 <button type="button" class="boton fantasma chico" data-menos="${i}">−</button>
@@ -766,7 +781,7 @@ const UiNegocio = (() => {
                   data-vender="${p.id}" data-variante="${v.id}">
             <span class="nombre">${esc(p.nombre)}</span>
             <span class="variante">${esc(v.nombre)}</span>
-            <span class="precio">${dinero(v.precio)}</span>
+            <span class="precio">${dinero(DatosNegocio.precioDe(p, v, vista.ventaMayor))}</span>
             ${p.controlaStock === false ? '' : `<span class="stock">${verCantidad(hay)}</span>`}
           </button>`;
       }).join('');
@@ -776,16 +791,72 @@ const UiNegocio = (() => {
       <button class="boton-producto ${hay <= 0 && p.controlaStock !== false ? 'sin-stock' : ''}"
               data-vender="${p.id}">
         <span class="nombre">${esc(p.nombre)}</span>
-        <span class="precio">${dinero(p.precio)}</span>
+        <span class="precio">${dinero(DatosNegocio.precioDe(p, null, vista.ventaMayor))}</span>
         ${p.controlaStock === false ? '<span class="stock">servicio</span>' : `<span class="stock">${verCantidad(hay)}</span>`}
       </button>`;
+  }
+
+  /* ---------------- Al detalle o por mayor ----------------
+     El modo de arriba decide a qué precio entra lo que tocas. Cada
+     línea se puede cambiar sola, porque a veces se lleva una caja por
+     mayor y un par de cosas sueltas al detalle.                    */
+
+  const tienePrecioMayor = p =>
+    DatosNegocio.precioMayorDe(p, null) > 0 ||
+    (p.variantes || []).some(v => DatosNegocio.precioMayorDe(p, v) > 0);
+
+  function productoYVariante(l) {
+    const p = DatosNegocio.productoPorId(l.productoId);
+    const v = p && l.varianteId ? (p.variantes || []).find(x => x.id === l.varianteId) : null;
+    return { p, v };
+  }
+
+  function lineaConMayor(l) {
+    const { p, v } = productoYVariante(l);
+    return Boolean(p) && DatosNegocio.precioMayorDe(p, v) > 0;
+  }
+
+  /** Pone una línea al detalle o por mayor, y la junta con su gemela si ya estaba. */
+  function ponerPrecio(l, mayor) {
+    const { p, v } = productoYVariante(l);
+    if (!p) return;
+    l.mayor = mayor && DatosNegocio.precioMayorDe(p, v) > 0;
+    l.precio = DatosNegocio.precioDe(p, v, l.mayor);
+  }
+
+  function juntarLineasIguales() {
+    const juntas = [];
+    vista.carrito.forEach(l => {
+      const gemela = juntas.find(x => x.productoId === l.productoId
+        && x.varianteId === l.varianteId && Boolean(x.mayor) === Boolean(l.mayor));
+      if (gemela) gemela.cantidad = Math.round((gemela.cantidad + l.cantidad) * 1000) / 1000;
+      else juntas.push(l);
+    });
+    vista.carrito = juntas;
+  }
+
+  function cambiarModoPrecio(modo) {
+    vista.ventaMayor = modo === 'mayor';
+    vista.carrito.forEach(l => ponerPrecio(l, vista.ventaMayor));
+    juntarLineasIguales();
+    pintarVender();
+  }
+
+  function cambiarPrecioDeLinea(indice) {
+    const l = vista.carrito[indice];
+    if (!l) return;
+    ponerPrecio(l, !l.mayor);
+    juntarLineasIguales();
+    pintarVender();
   }
 
   function alCarrito(productoId, varianteId) {
     const p = DatosNegocio.productoPorId(productoId);
     if (!p) return;
     const v = varianteId ? (p.variantes || []).find(x => x.id === varianteId) : null;
-    const ya = vista.carrito.find(l => l.productoId === productoId && l.varianteId === (varianteId || null));
+    const mayor = Boolean(vista.ventaMayor) && DatosNegocio.precioMayorDe(p, v) > 0;
+    const ya = vista.carrito.find(l => l.productoId === productoId
+      && l.varianteId === (varianteId || null) && Boolean(l.mayor) === mayor);
     if (ya) {
       ya.cantidad = Math.round((ya.cantidad + 1) * 1000) / 1000;
     } else {
@@ -794,7 +865,8 @@ const UiNegocio = (() => {
         varianteId: varianteId || null,
         nombre: v ? `${p.nombre} — ${v.nombre}` : p.nombre,
         cantidad: 1,
-        precio: v ? v.precio : p.precio,
+        precio: DatosNegocio.precioDe(p, v, mayor),
+        mayor,
         // Con receta el costo lo pone la receta al guardar la venta.
         costo: v ? v.costo : (p.receta ? undefined : p.costo),
       });
@@ -931,6 +1003,11 @@ const UiNegocio = (() => {
             ? 'Lo calcula su receta (ingredientes y mano de obra) y cambia cuando cambian tus compras. Para cambiarla: Costos y márgenes.'
             : 'Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.'}</p>
 
+        <label for="pPrecioMayor">Precio por mayor (opcional)</label>
+        <input type="number" id="pPrecioMayor" inputmode="numeric" min="0" step="1"
+               value="${p && p.precioMayor > 0 ? p.precioMayor : ''}" placeholder="Déjalo vacío si lo vendes a un solo precio">
+        <p class="ayuda">Si a quien te compra harto le cobras menos. Al vender eliges cuál de los dos precios va.</p>
+
         <label class="interruptor">
           <input type="checkbox" id="pControlaStock" ${stock ? 'checked' : ''}>
           <span>Llevar la cuenta de cuántos quedan</span>
@@ -1027,6 +1104,10 @@ const UiNegocio = (() => {
                    value="${v ? v.costo : p.costo}">
           </div>
         </div>
+        <label for="vPrecioMayor">Por mayor (opcional)</label>
+        <input type="number" id="vPrecioMayor" inputmode="numeric" min="0" step="1"
+               value="${(v ? v.precioMayor : p.precioMayor) > 0 ? (v ? v.precioMayor : p.precioMayor) : ''}"
+               placeholder="Vacío: usa el del producto, si tiene">
         ${v ? '' : `
           <label for="vStock">¿Cuántas tienes?</label>
           <input type="number" id="vStock" inputmode="decimal" min="0" step="any" value="0">`}
@@ -1474,7 +1555,7 @@ const UiNegocio = (() => {
      lista, agregar una rama es agregar una palabra acá al lado. */
   const ATRIBUTOS = [
     'negocio', 'respaldo', 'pendiente', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
-    'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar',
+    'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar', 'modoPrecio', 'cambiarPrecio',
     'nuevaVariante', 'varianteDe', 'borrarProducto', 'borrarFicha',
     'borrarCotizacion', 'borrarVariante', 'convertir', 'quitarLinea',
   ];
@@ -1528,6 +1609,8 @@ const UiNegocio = (() => {
     if (d.mas !== undefined)        return cambiarCantidad(Number(d.mas), 1);
     if (d.menos !== undefined)      return cambiarCantidad(Number(d.menos), -1);
     if (d.cobrar)                   return cobrar(d.cobrar);
+    if (d.modoPrecio)               return cambiarModoPrecio(d.modoPrecio);
+    if (d.cambiarPrecio !== undefined) return cambiarPrecioDeLinea(Number(d.cambiarPrecio));
 
     /* --- abrir un elemento de una lista --- */
     if (d.producto)                 return abrirFormulario('producto', { id: d.producto });
@@ -1679,6 +1762,7 @@ const UiNegocio = (() => {
     const datos = {
       nombre: txt('pNombre'),
       precio: num('pPrecio') || 0,
+      precioMayor: num('pPrecioMayor') || 0,
       // Sin el campo (tiene receta), el costo no se toca.
       costo: $$$('pCosto') ? (num('pCosto') || 0) : undefined,
       controlaStock: marcado('pControlaStock'),
@@ -1717,11 +1801,11 @@ const UiNegocio = (() => {
   function guardarVariante(d) {
     if (d.variante) {
       DatosNegocio.editarVariante(d.id, d.variante, {
-        nombre: txt('vNombre'), precio: num('vPrecio'), costo: num('vCosto'),
+        nombre: txt('vNombre'), precio: num('vPrecio'), precioMayor: num('vPrecioMayor') || 0, costo: num('vCosto'),
       });
     } else {
       DatosNegocio.agregarVariante(d.id, {
-        nombre: txt('vNombre'), precio: num('vPrecio'), costo: num('vCosto'),
+        nombre: txt('vNombre'), precio: num('vPrecio'), precioMayor: num('vPrecioMayor') || 0, costo: num('vCosto'),
         stockInicial: num('vStock') || 0,
       });
     }
@@ -2014,7 +2098,7 @@ const UiNegocio = (() => {
     const cliente = DatosNegocio.nombreDeFicha('clientes', v.clienteId);
 
     const detalle = v.lineas.map(l =>
-      `${verCantidad(l.cantidad)} × ${l.nombre} — ${dinero(DatosNegocio.totalDeLinea(l))}`).join('\n');
+      `${verCantidad(l.cantidad)} × ${l.nombre}${l.mayor ? ' (por mayor)' : ''} — ${dinero(DatosNegocio.totalDeLinea(l))}`).join('\n');
 
     if (v.estado === 'anulada') {
       return Dialogos.avisar({
