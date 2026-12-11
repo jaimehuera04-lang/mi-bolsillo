@@ -1,0 +1,51 @@
+{
+  "packageId": "io.github.jaimehuera04lang.mibolsillo",
+  "host": "jaimehuera04-lang.github.io",
+  "name": "Mi Bolsillo - el cuaderno de tu negocio",
+  "launcherName": "Mi Bolsillo",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#0B1F3A",
+  "themeColorDark": "#0B1F3A",
+  "navigationColor": "#0B1F3A",
+  "navigationColorDark": "#0B1F3A",
+  "navigationDividerColor": "#0B1F3A",
+  "navigationDividerColorDark": "#0B1F3A",
+  "backgroundColor": "#0B1F3A",
+  "enableNotifications": true,
+  "startUrl": "/mi-bolsillo/index.html",
+  "fullScopeUrl": "https://jaimehuera04-lang.github.io/mi-bolsillo/",
+  "webManifestUrl": "https://jaimehuera04-lang.github.io/mi-bolsillo/manifest.json",
+  "iconUrl": "https://jaimehuera04-lang.github.io/mi-bolsillo/iconos/icono-512.png",
+  "maskableIconUrl": "https://jaimehuera04-lang.github.io/mi-bolsillo/iconos/icono-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./mi-bolsillo.keystore",
+    "alias": "mibolsillo"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [
+    {
+      "name": "Anotar un gasto",
+      "shortName": "Gasto",
+      "url": "/mi-bolsillo/index.html?accion=gasto",
+      "chosenIconUrl": "https://jaimehuera04-lang.github.io/mi-bolsillo/iconos/icono-192.png"
+    },
+    {
+      "name": "Ver mis movimientos",
+      "shortName": "Movimientos",
+      "url": "/mi-bolsillo/index.html?ir=movimientos",
+      "chosenIconUrl": "https://jaimehuera04-lang.github.io/mi-bolsillo/iconos/icono-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": { "enabled": false },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "fingerprints": []
+}

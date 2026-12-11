@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Mi Bolsillo - control de gastos",
+  "name": "Mi Bolsillo - el cuaderno de tu negocio",
   "short_name": "Mi Bolsillo",
-  "description": "Lleva tus ingresos, gastos y metas de ahorro con gráficos simples y técnicas para aprender a manejar tu plata.",
+  "description": "Anota las ventas y compras de tu negocio con su boleta, sin borrar nada, y mándale el mes ordenado a tu contador. Tu plata personal va aparte, con tu sueldo libre.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -12,7 +12,7 @@
   "theme_color": "#0B1F3A",
   "lang": "es-CL",
   "dir": "ltr",
-  "categories": ["finance", "productivity", "education"],
+  "categories": ["business", "finance", "productivity"],
   "launch_handler": { "client_mode": "navigate-existing" },
   "prefer_related_applications": false,
   "shortcuts": [
