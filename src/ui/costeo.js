@@ -506,6 +506,9 @@ const UiCosteo = (() => {
       <form id="formCosteo" data-guardar="receta" data-id="${esc(p.id)}">
         <p class="ayuda">Lo que lleva UNA unidad. Lo que se usa sin medir (hilo, sal) no va acá:
            se reparte solo.</p>
+        ${DatosCosteo.insumos().some(i => i.clase !== 'mpi') ? '' : `
+          <p class="consejo">Todavía no tienes insumos. Toca «+ Insumo nuevo» para crear el primero
+             (la tela, la polera lisa, la harina), o guarda así y armas la receta después.</p>`}
         <div id="cstLineas">${(r.mpd || []).map(lineaDeReceta).join('')}</div>
         <div class="fila-botones">
           <button type="button" class="boton secundario" data-cst-linea>+ Ingrediente</button>
@@ -514,7 +517,7 @@ const UiCosteo = (() => {
 
         <label for="cstMerma">Merma: lo que se pierde (%)</label>
         <input type="number" id="cstMerma" inputmode="numeric" min="0" max="50" step="1" value="${r.mermaPct || 0}">
-        <p class="ayuda">La palta que se pone negra, el pan que se quema. Entre 0 y 50.</p>
+        <p class="ayuda">Lo que se corta de más en la tela, el pan que se quema. Entre 0 y 50.</p>
 
         <hr class="separador">
         <h3>Mano de obra directa</h3>
@@ -959,7 +962,14 @@ const UiCosteo = (() => {
   async function alEnviar(e) {
     if (e.target.id !== 'formCosteo') return;
     e.preventDefault();
-    const d = e.target.dataset;
+    if (guardando) return;
+    guardando = true;
+    try { await guardarFormulario(e.target.dataset); } finally { guardando = false; }
+  }
+
+  let guardando = false;
+
+  async function guardarFormulario(d) {
     const v = id => ($$$(id) || {}).value;
     try {
       if (d.guardar === 'insumo') {
@@ -993,7 +1003,15 @@ const UiCosteo = (() => {
         return terminar('Compra anotada. El costo ya se actualizó.');
       }
       if (d.guardar === 'receta') {
-        DatosCosteo.guardarReceta(d.id, leerReceta());
+        const r = leerReceta();
+        const p = DatosNegocio.productoPorId(d.id);
+        if (p && !p.receta && !r.mpd.some(l => l.cantidad > 0) && !r.mod) {
+          estado.fichaId = d.id;
+          window.App.cerrarHoja('telonNegocioForm');
+          avisar('Quedó sin receta por ahora. La armas cuando quieras.');
+          return UiNegocio.abrirSeccion('ficha');
+        }
+        DatosCosteo.guardarReceta(d.id, r);
         estado.fichaId = d.id;
         window.App.cerrarHoja('telonNegocioForm');
         avisar('Receta guardada.');

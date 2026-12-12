@@ -1669,10 +1669,21 @@ const UiNegocio = (() => {
 
   /* ---------------- Guardar ---------------- */
 
+  /* Mientras se guarda, un segundo toque en «Guardar» no hace nada. En un
+     teléfono lento el doble toque anotaba dos veces, o el segundo se
+     quejaba de que el producto ya existía cuando el primero ya había
+     pasado a la receta, y parecía que la app se trababa. */
+  let guardando = false;
+
   async function alEnviar(e) {
     if (e.target.id !== 'formNegocio') return;
     e.preventDefault();
-    const d = e.target.dataset;
+    if (guardando) return;
+    guardando = true;
+    try { await guardarFormulario(e.target.dataset); } finally { guardando = false; }
+  }
+
+  async function guardarFormulario(d) {
     try {
       const guardadores = {
         producto: guardarProducto, variante: guardarVariante, stock: guardarStock,
