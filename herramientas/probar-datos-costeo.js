@@ -251,5 +251,17 @@ Datos.cargar();
 revisar('La ficha es la misma después de recargar', JSON.stringify(DatosCosteo.fichaDe(completo.id)), antes);
 revisar('El esquema es el 12', Datos.obtener().meta.schemaVersion, 12);
 
+/* ---------------------------------------------------------------- */
+console.log('\nMercadería anotada desde Gastos');
+
+const inventarioAntes = Costeo.gastosDelMes(DatosNegocio.todo(), periodo).inventario;
+const gastoAntes = Costeo.gastosDelMes(DatosNegocio.todo(), periodo).administracion;
+const poleras = DatosCosteo.anotarGasto({ descripcion: 'Poleras para revender', monto: 50000, fecha: hoy, claseCosto: 'inventario' });
+revisar('Queda como compra de mercadería', [poleras.categoria, poleras.claseCosto], ['mercaderia', 'inventario']);
+revisar('Va a bodega, no al gasto del mes',
+  Costeo.gastosDelMes(DatosNegocio.todo(), periodo).inventario - inventarioAntes, 50000);
+revisar('No toca los gastos de administración', Costeo.gastosDelMes(DatosNegocio.todo(), periodo).administracion, gastoAntes);
+revisar('Y no queda sin tipo', DatosCosteo.sinClasificar(periodo).some(c => c.id === poleras.id), false);
+
 console.log(`\n${fallos ? `${fallos} de ${hechas} pruebas fallaron.` : `Las ${hechas} pruebas pasaron: la ficha de las pantallas calza con el motor.`}`);
 if (fallos) process.exit(1);

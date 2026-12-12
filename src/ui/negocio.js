@@ -910,13 +910,24 @@ const UiNegocio = (() => {
         <input type="text" id="pNombre" value="${esc(p ? p.nombre : '')}" required
                placeholder="Bebida 1,5 L" autocomplete="off">
 
+        ${conReceta ? `
+          <label for="pOrigen">¿Cómo lo consigues?</label>
+          <select id="pOrigen">
+            <option value="hago">Lo hago yo (con receta)</option>
+            <option value="compro">Lo compro hecho y lo revendo</option>
+          </select>` : ''}
+
         <div class="fila-dos">
           <div>
             <label for="pPrecio">Lo vendes en</label>
             <input type="number" id="pPrecio" inputmode="numeric" min="0" step="1"
                    value="${p ? p.precio : ''}" placeholder="1990">
           </div>
-          ${conReceta ? '' : p && p.receta ? `<div>
+          ${conReceta ? `<div id="zonaCostoReventa" hidden>
+            <label for="pCosto">Te cuesta</label>
+            <input type="number" id="pCosto" inputmode="numeric" min="0" step="1"
+                   value="" placeholder="1200">
+          </div>` : p && p.receta ? `<div>
             <label>Te cuesta</label>
             <p style="margin:8px 0 0"><strong>${dinero(p.costo)}</strong></p>
           </div>` : `<div>
@@ -925,7 +936,7 @@ const UiNegocio = (() => {
                    value="${p ? p.costo : ''}" placeholder="1200">
           </div>`}
         </div>
-        <p class="ayuda">${conReceta
+        <p class="ayuda" id="ayudaCostoProducto">${conReceta
           ? 'Lo que te cuesta no lo escribes: al guardar le armas la receta y la app lo calcula.'
           : p && p.receta
             ? 'Lo calcula su receta (ingredientes y mano de obra) y cambia cuando cambian tus compras. Para cambiarla: Costos y márgenes.'
@@ -1593,6 +1604,23 @@ const UiNegocio = (() => {
   }
 
   function alCambiar(e) {
+    if (e.target.id === 'pOrigen') {
+      // Desde Costos: lo que se compra hecho (una polera, una bebida) no
+      // lleva receta; su costo se escribe a mano y se cuenta en bodega.
+      const compro = e.target.value === 'compro';
+      const zona = $$$('zonaCostoReventa');
+      if (zona) zona.hidden = !compro;
+      const ayuda = $$$('ayudaCostoProducto');
+      if (ayuda) ayuda.textContent = compro
+        ? 'Escribe lo que te costó cada uno. Con eso la app sabe cuánto te deja cada venta.'
+        : 'Lo que te cuesta no lo escribes: al guardar le armas la receta y la app lo calcula.';
+      const stock = $$$('pControlaStock');
+      if (stock && stock.checked !== compro) {
+        stock.checked = compro;
+        const zonaStock = $$$('zonaStock');
+        if (zonaStock) zonaStock.hidden = !compro;
+      }
+    }
     if (e.target.id === 'pControlaStock') {
       const zona = $$$('zonaStock');
       if (zona) zona.hidden = !e.target.checked;
@@ -1641,10 +1669,21 @@ const UiNegocio = (() => {
 
   /* ---------------- Guardar ---------------- */
 
+  /* Mientras se guarda, un segundo toque en «Guardar» no hace nada. En un
+     teléfono lento el doble toque anotaba dos veces, o el segundo se
+     quejaba de que el producto ya existía cuando el primero ya había
+     pasado a la receta, y parecía que la app se trababa. */
+  let guardando = false;
+
   async function alEnviar(e) {
     if (e.target.id !== 'formNegocio') return;
     e.preventDefault();
-    const d = e.target.dataset;
+    if (guardando) return;
+    guardando = true;
+    try { await guardarFormulario(e.target.dataset); } finally { guardando = false; }
+  }
+
+  async function guardarFormulario(d) {
     try {
       const guardadores = {
         producto: guardarProducto, variante: guardarVariante, stock: guardarStock,
@@ -1705,7 +1744,7 @@ const UiNegocio = (() => {
       const nuevo = DatosNegocio.agregarProducto(datos);
       vista.fotosPendientes = [];
       // Si lo creó desde el costeo, lo que sigue es armar su receta.
-      if (vista.seccion === 'costos' || vista.seccion === 'insumos') {
+      if ((vista.seccion === 'costos' || vista.seccion === 'insumos') && txt('pOrigen') !== 'compro') {
         avisar('Producto agregado. Ahora dime qué lleva.');
         return { siguiente: ['receta', { id: nuevo.id }] };
       }

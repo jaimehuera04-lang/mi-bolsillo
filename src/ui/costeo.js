@@ -55,22 +55,23 @@ const UiCosteo = (() => {
 
   const NOMBRE_CLASE = {
     mpi: 'Materia prima indirecta',
-    moi: 'Ayuda en la cocina o el taller',
-    cif_otro: 'Gasto de la cocina o el taller',
+    moi: 'Ayuda en el taller o la cocina',
+    cif_otro: 'Gasto del taller o la cocina',
     distribucion: 'Reparto y venta',
     administracion: 'Administración',
     financiero: 'Financiero',
     mod: 'Sueldo de quien hace el producto',
-    inventario: 'Mercadería o insumos',
+    inventario: 'Mercadería para revender o insumos',
   };
   const EJEMPLO_CLASE = {
-    mpi: 'mayo, sal, aceite, servilletas',
+    mpi: 'lo que se usa sin medir: hilo, etiquetas, bolsas, sal, aceite',
     moi: 'quien limpia o compra los insumos',
-    cif_otro: 'gas, luz de la cocina, arriendo de la cocina',
+    cif_otro: 'luz, gas o arriendo del taller o la cocina',
     distribucion: 'repartidor, bencina, comisión de las apps, bolsas',
     administracion: 'arriendo del local, contador, patente, internet',
     financiero: 'intereses, comisiones del banco',
     mod: 'ya está en el costo por la receta: no se resta dos veces',
+    inventario: 'lo que compras para vender o para hacer tus productos: poleras, telas, ingredientes. Va a bodega, no al gasto del mes',
   };
   const ROLES = [
     { id: 'mod',   nombre: 'Hace el producto',          ejemplo: 'arma los completos, cose, cocina' },
@@ -177,8 +178,11 @@ const UiCosteo = (() => {
                  Mientras tanto, la ganancia de cada venta se ve más alta de lo que es.</p>`}
           <p class="ayuda">Si lo haces tú (un completo, una torta, una polera estampada), arma su
              receta y la app calcula el costo con lo que de verdad pagas por cada ingrediente.
-             Si lo compras hecho para revender (una bebida), el costo a mano está bien.</p>
-          <button class="boton" data-cst-form="receta" data-id="${esc(p.id)}">Armar su receta</button>
+             Si lo compras hecho para revender (una polera, una bebida), basta con escribir lo que te cuesta.</p>
+          <div class="fila-botones">
+            <button class="boton secundario" data-producto="${esc(p.id)}">${Iconos.ico('lapiz')} ${f.costoUnitario > 0 ? 'Cambiar precio o costo' : 'Escribir lo que me cuesta'}</button>
+            <button class="boton" data-cst-form="receta" data-id="${esc(p.id)}">Armar su receta</button>
+          </div>
         </div>`;
     }
 
@@ -247,6 +251,7 @@ const UiCosteo = (() => {
 
       <div class="fila-botones">
         <button class="boton secundario" data-cst-form="receta" data-id="${esc(p.id)}">${Iconos.ico('lapiz')} Editar receta</button>
+        <button class="boton secundario" data-producto="${esc(p.id)}">${Iconos.ico('etiqueta')} Nombre y precio</button>
         <button class="boton secundario" data-cst-simular>${Iconos.ico('calculadora')} Simular precio</button>
       </div>
       <div id="cstSimulador" class="tarjeta" ${estado.simulando ? '' : 'hidden'}>
@@ -345,18 +350,18 @@ const UiCosteo = (() => {
   function formInsumo({ id, volverA }, { tituloForm }) {
     const i = id ? DatosCosteo.insumoPorId(id) : null;
     const usos = i ? DatosCosteo.usosDeInsumo(i.id) : { compras: 0, recetas: [] };
-    const unidadUso = i ? i.unidad : 'g';
+    const unidadUso = i ? i.unidad : 'unidad';
     return tituloForm(i ? i.nombre : 'Insumo nuevo') + `
       <form id="formCosteo" data-guardar="insumo" data-id="${i ? esc(i.id) : ''}" data-volver-a="${esc(volverA || '')}">
         <label for="cstINombre">¿Cómo se llama?</label>
-        <input type="text" id="cstINombre" required autocomplete="off" value="${esc(i ? i.nombre : '')}" placeholder="Palta Hass">
+        <input type="text" id="cstINombre" required autocomplete="off" value="${esc(i ? i.nombre : '')}" placeholder="Polera lisa, tela, palta">
 
         <label for="cstIUnidad">¿En qué lo mides en la receta?</label>
         <select id="cstIUnidad" ${usos.compras ? 'disabled' : ''}>
           ${opciones([
-            { id: 'g', nombre: 'Gramos (palta, carne, harina)' },
-            { id: 'ml', nombre: 'Mililitros (aceite, salsas, leche)' },
-            { id: 'unidad', nombre: 'Unidades (pan, vienesas, huevos)' },
+            { id: 'unidad', nombre: 'Unidades (poleras lisas, botones, pan, huevos)' },
+            { id: 'g', nombre: 'Gramos (harina, carne, tela al peso)' },
+            { id: 'ml', nombre: 'Mililitros (tinta, pintura, aceite, leche)' },
           ], unidadUso)}
         </select>
         ${usos.compras ? '<p class="ayuda">Ya tiene compras anotadas, así que la unidad queda fija.</p>' : ''}
@@ -365,10 +370,11 @@ const UiCosteo = (() => {
         <select id="cstIClase">
           ${opciones([
             { id: 'mpd', nombre: 'Se mide en cada producto (va en la receta)' },
-            { id: 'mpi', nombre: 'Se usa sin medir: mayo, sal, aceite (se reparte)' },
+            { id: 'mpi', nombre: 'Se usa sin medir: hilo, etiquetas, sal (se reparte)' },
           ], i ? i.clase : 'mpd')}
         </select>
-        <p class="ayuda">Lo que se usa sin medir no va en la receta: su compra se reparte entre todo lo que vendes.</p>
+        <p class="ayuda">Lo que se usa sin medir no va en la receta: su compra se reparte entre todo lo que vendes.
+           Si lo compras hecho para revender tal cual, no es un insumo: anótalo como producto con su costo.</p>
 
         ${i ? fichaDelInsumo(i, usos) : `
           <hr class="separador">
@@ -498,8 +504,11 @@ const UiCosteo = (() => {
 
     return tituloForm(`Receta de ${p.nombre}`) + `
       <form id="formCosteo" data-guardar="receta" data-id="${esc(p.id)}">
-        <p class="ayuda">Lo que lleva UNA unidad. Lo que se usa sin medir (mayo, sal) no va acá:
+        <p class="ayuda">Lo que lleva UNA unidad. Lo que se usa sin medir (hilo, sal) no va acá:
            se reparte solo.</p>
+        ${DatosCosteo.insumos().some(i => i.clase !== 'mpi') ? '' : `
+          <p class="consejo">Todavía no tienes insumos. Toca «+ Insumo nuevo» para crear el primero
+             (la tela, la polera lisa, la harina), o guarda así y armas la receta después.</p>`}
         <div id="cstLineas">${(r.mpd || []).map(lineaDeReceta).join('')}</div>
         <div class="fila-botones">
           <button type="button" class="boton secundario" data-cst-linea>+ Ingrediente</button>
@@ -508,7 +517,7 @@ const UiCosteo = (() => {
 
         <label for="cstMerma">Merma: lo que se pierde (%)</label>
         <input type="number" id="cstMerma" inputmode="numeric" min="0" max="50" step="1" value="${r.mermaPct || 0}">
-        <p class="ayuda">La palta que se pone negra, el pan que se quema. Entre 0 y 50.</p>
+        <p class="ayuda">Lo que se corta de más en la tela, el pan que se quema. Entre 0 y 50.</p>
 
         <hr class="separador">
         <h3>Mano de obra directa</h3>
@@ -690,7 +699,7 @@ const UiCosteo = (() => {
           <label for="cstGClase">¿De qué tipo es?</label>
           <select id="cstGClase">
             ${t.claseCosto || esSueldo ? '' : '<option value="">Elige uno…</option>'}
-            ${opcionesClase(esSueldo ? claseDeSueldo(equipo[0]) : t.claseCosto, false)}
+            ${opcionesClase(esSueldo ? claseDeSueldo(equipo[0]) : t.claseCosto, true)}
           </select>
           <p class="ayuda" id="cstGEjemplo">${esc(EJEMPLO_CLASE[esSueldo ? claseDeSueldo(equipo[0]) : t.claseCosto] || '')}</p>
           <label for="cstGComp">¿Cambia con lo que vendes?</label>
@@ -953,7 +962,14 @@ const UiCosteo = (() => {
   async function alEnviar(e) {
     if (e.target.id !== 'formCosteo') return;
     e.preventDefault();
-    const d = e.target.dataset;
+    if (guardando) return;
+    guardando = true;
+    try { await guardarFormulario(e.target.dataset); } finally { guardando = false; }
+  }
+
+  let guardando = false;
+
+  async function guardarFormulario(d) {
     const v = id => ($$$(id) || {}).value;
     try {
       if (d.guardar === 'insumo') {
@@ -987,7 +1003,15 @@ const UiCosteo = (() => {
         return terminar('Compra anotada. El costo ya se actualizó.');
       }
       if (d.guardar === 'receta') {
-        DatosCosteo.guardarReceta(d.id, leerReceta());
+        const r = leerReceta();
+        const p = DatosNegocio.productoPorId(d.id);
+        if (p && !p.receta && !r.mpd.some(l => l.cantidad > 0) && !r.mod) {
+          estado.fichaId = d.id;
+          window.App.cerrarHoja('telonNegocioForm');
+          avisar('Quedó sin receta por ahora. La armas cuando quieras.');
+          return UiNegocio.abrirSeccion('ficha');
+        }
+        DatosCosteo.guardarReceta(d.id, r);
         estado.fichaId = d.id;
         window.App.cerrarHoja('telonNegocioForm');
         avisar('Receta guardada.');
