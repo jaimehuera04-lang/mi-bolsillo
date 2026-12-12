@@ -1455,14 +1455,8 @@
     const mov = Datos.obtener().movimientos.find(m => m.id === movimientoId);
     if (!mov) return;
 
-    // Sin respaldos, el clip no abre una ventana vacía: va derecho a
-    // elegir el archivo, que es lo único que se puede hacer ahí.
-    if (!(mov.adjuntos || []).length) {
-      vista.adjuntandoA = movimientoId;
-      $$$('archivoRespaldoSuelto').click();
-      return;
-    }
-
+    // Sin respaldos, la ventana ofrece las dos formas de agregar uno:
+    // sacar la foto ahí mismo o elegir una que ya está en el teléfono.
     $$$('visorAdjunto').innerHTML = '<p class="ayuda">Abriendo…</p>';
     abrirHoja('telonAdjunto');
     await pintarVisor(movimientoId);
@@ -1475,11 +1469,33 @@
     if (!mov) return;
 
     const visor = $$$('visorAdjunto');
+    const fichas = mov.adjuntos || [];
+
+    if (!fichas.length) {
+      $$$('tituloAdjunto').textContent = 'Agregar un respaldo';
+      visor.innerHTML = `
+        <p class="ayuda" style="margin-bottom:14px">
+          ¿Tienes la boleta o el comprobante a mano? Sácale una foto y queda guardada con
+          este movimiento, para verla cuando la necesites.
+        </p>
+        <button type="button" class="boton" data-sacar-foto="${esc(mov.id)}">
+          ${Iconos.ico('camara')} Sacar foto
+        </button>
+        <button type="button" class="boton secundario" data-agregar-respaldo="${esc(mov.id)}"
+                style="margin-top:10px">
+          ${Iconos.ico('imagen')} Elegir foto o archivo
+        </button>
+        <p class="ayuda" style="margin-top:14px">
+          Las fotos se quedan en este teléfono: no suben a la nube.
+        </p>`;
+      return;
+    }
+
     $$$('tituloAdjunto').textContent =
-      mov.adjuntos.length === 1 ? 'El respaldo' : `Los ${mov.adjuntos.length} respaldos`;
+      fichas.length === 1 ? 'El respaldo' : `Los ${fichas.length} respaldos`;
 
     const partes = [];
-    for (const ficha of mov.adjuntos) {
+    for (const ficha of fichas) {
       const registro = await Adjuntos.obtener(ficha.id);
 
       if (!registro) {
@@ -1529,10 +1545,14 @@
     }
 
     visor.innerHTML = partes.join('') + `
-      <button type="button" class="boton secundario" data-agregar-respaldo="${esc(mov.id)}"
-              style="margin-top:16px">
-        ${Iconos.ico('clip')} Agregar otro respaldo
-      </button>
+      <div class="fila-botones" style="margin-top:16px">
+        <button type="button" class="boton secundario" data-sacar-foto="${esc(mov.id)}">
+          ${Iconos.ico('camara')} Sacar otra foto
+        </button>
+        <button type="button" class="boton secundario" data-agregar-respaldo="${esc(mov.id)}">
+          ${Iconos.ico('clip')} Agregar otro
+        </button>
+      </div>
       <button type="button" class="boton fantasma chico" data-quitar-respaldos="${esc(mov.id)}"
               style="margin-top:8px">
         Quitar los respaldos de este movimiento
@@ -2983,6 +3003,13 @@
        el input que trae el navegador dice "Examinar… ningún archivo
        seleccionado" y delata al tiro que esto es una página. */
     $$$('botonAdjuntar').addEventListener('click', () => $$$('archivoAdjunto').click());
+    $$$('botonSacarFoto').addEventListener('click', () => $$$('fotoAdjunto').click());
+
+    $$$('fotoAdjunto').addEventListener('change', async e => {
+      const archivos = [...e.target.files];
+      e.target.value = '';
+      if (archivos.length) await adjuntarArchivos(archivos);
+    });
 
     $$$('archivoAdjunto').addEventListener('change', async e => {
       const archivos = [...e.target.files];
@@ -3021,18 +3048,28 @@
       if (e.target.closest('#botonDeshacerLectura')) deshacerLectura();
     });
 
-    // Adjuntarle un respaldo a un movimiento que ya está anotado.
-    $$$('archivoRespaldoSuelto').addEventListener('change', async e => {
-      const archivos = [...e.target.files];
-      e.target.value = '';
-      const movimientoId = vista.adjuntandoA;
-      vista.adjuntandoA = null;
-      if (archivos.length && movimientoId) {
-        await adjuntarAMovimientoExistente(movimientoId, archivos);
-      }
-    });
+    // Adjuntarle un respaldo a un movimiento que ya está anotado,
+    // eligiéndolo o sacando la foto ahí mismo.
+    for (const idInput of ['archivoRespaldoSuelto', 'fotoRespaldoSuelto']) {
+      $$$(idInput).addEventListener('change', async e => {
+        const archivos = [...e.target.files];
+        e.target.value = '';
+        const movimientoId = vista.adjuntandoA;
+        vista.adjuntandoA = null;
+        if (archivos.length && movimientoId) {
+          await adjuntarAMovimientoExistente(movimientoId, archivos);
+        }
+      });
+    }
 
     $$$('visorAdjunto').addEventListener('click', async e => {
+      const foto = e.target.closest('[data-sacar-foto]');
+      if (foto) {
+        vista.adjuntandoA = foto.dataset.sacarFoto;
+        $$$('fotoRespaldoSuelto').click();
+        return;
+      }
+
       const agregar = e.target.closest('[data-agregar-respaldo]');
       if (agregar) {
         vista.adjuntandoA = agregar.dataset.agregarRespaldo;

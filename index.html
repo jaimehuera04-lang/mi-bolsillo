@@ -340,6 +340,8 @@
            Sin "accept", por lo mismo que el de arriba: acá casi siempre se
            adjunta una foto, y es justo la que Safari escondía. -->
       <input type="file" id="archivoRespaldoSuelto" multiple hidden>
+      <!-- Lo mismo, pero directo a la cámara. Ver "fotoAdjunto". -->
+      <input type="file" id="fotoRespaldoSuelto" accept="image/*" capture="environment" hidden>
     </div>
   </main>
 
@@ -752,6 +754,9 @@ create policy "cada quien actualiza lo suyo"
            antes de escribir, los campos de abajo se llenan solos. -->
       <div class="zona-respaldo">
         <div class="fila-botones">
+          <button type="button" class="boton secundario" id="botonSacarFoto">
+            <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#camara"></use></svg> Sacar foto
+          </button>
           <button type="button" class="boton secundario" id="botonAdjuntar">
             <svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#clip"></use></svg> Adjuntar
           </button>
@@ -764,7 +769,13 @@ create policy "cada quien actualiza lo suyo"
              sea que no te deja elegir la foto. Da lo mismo lo que elijas:
              la app mira el archivo y decide sola qué puede hacer con él. -->
         <input type="file" id="archivoAdjunto" multiple hidden>
+        <!-- La cámara directa. Este SÍ lleva "accept" y "capture": es solo
+             para fotos y queremos la cámara de atrás, sin pasar por el
+             selector. Si el teléfono no entiende "capture" (un computador),
+             se abre el selector de imágenes de siempre, que también sirve. -->
+        <input type="file" id="fotoAdjunto" accept="image/*" capture="environment" hidden>
         <p class="ayuda" id="ayudaAdjuntar">
+          Saca la foto de la boleta y queda guardada con el movimiento.
           De un PDF, un Excel o un CSV llenamos los datos solos. De una captura de pantalla,
           cópiale el texto en Fotos y toca <strong>Pegar texto</strong>.
         </p>

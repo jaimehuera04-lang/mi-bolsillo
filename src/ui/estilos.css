@@ -1089,3 +1089,7 @@ input[readonly] {
    deja leer el portapapeles solos. */
 #zonaPegar { margin-top: 12px; }
 #zonaPegar textarea { resize: vertical; min-height: 90px; line-height: 1.45; }
+
+/* "Sacar foto" va solo en su fila: es lo que más se hace con un
+   comprobante en la mano, así que es el botón más ancho. */
+.zona-respaldo #botonSacarFoto { grid-column: 1 / -1; }
