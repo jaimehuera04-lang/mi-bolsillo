@@ -506,6 +506,26 @@ revisar('La variante hereda el precio por mayor del producto', saco.precioMayor,
 DatosNegocio.editarVariante(harina.id, saco.id, { precioMayor: 26000 });
 revisar('Y puede tener el suyo', DatosNegocio.precioMayorDe(DatosNegocio.productoPorId(harina.id), saco), 26000);
 
+const polerita = DatosNegocio.agregarProducto({
+  nombre: 'Polera básica', precio: 5000, precioMayor: 3500, mayorDesde: 10, costo: 2500, stockInicial: 40,
+});
+revisar('Guarda desde cuántas va el precio por mayor', polerita.mayorDesde, 10);
+revisar('Con 9 todavía no llega', DatosNegocio.llegaAMayor(polerita, null, 9), false);
+revisar('Con 10 ya llega', DatosNegocio.llegaAMayor(polerita, null, 10), true);
+revisar('Sin mínimo, nunca llega solo', DatosNegocio.llegaAMayor(DatosNegocio.productoPorId(harina.id), null, 500), false);
+const ventaPoleras = DatosNegocio.registrarVenta({
+  lineas: [{ productoId: polerita.id, cantidad: 10 }, { productoId: polerita.id, cantidad: 3 }],
+  medioPago: 'efectivo', estado: 'pagada',
+});
+revisar('10 poleras sin elegir nada salen a 3.500 cada una',
+  [ventaPoleras.lineas[0].precio, ventaPoleras.lineas[0].mayor], [3500, true]);
+revisar('3 poleras salen a 5.000', ventaPoleras.lineas[1].precio, 5000);
+const forzada = DatosNegocio.registrarVenta({
+  lineas: [{ productoId: polerita.id, cantidad: 12, mayor: false }],
+  medioPago: 'efectivo', estado: 'pagada',
+});
+revisar('Si se eligió al detalle a mano, se respeta aunque lleve 12', forzada.lineas[0].precio, 5000);
+
 revisar('Los respaldos de un gasto cuentan como vivos (no los barre el arranque)',
   Datos.idsDeAdjuntosVivos().has('adj-1'), true);
 

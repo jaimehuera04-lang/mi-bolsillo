@@ -78,7 +78,10 @@ momento. Si mañana subes el precio, el total de un mes cerrado no cambia solo.
 **Precio al detalle y por mayor.** El producto (y cada variante) puede tener un
 `precioMayor` opcional; 0 quiere decir que se vende a un solo precio, y una variante sin el
 suyo usa el del producto. Al vender, arriba se elige *Al detalle* o *Por mayor*, y cada línea
-se puede cambiar sola. La línea por mayor queda con `mayor: true` y su precio fotografiado, así
+se puede cambiar sola. Si el producto dice desde cuántas unidades va (`mayorDesde`, por
+ejemplo 10 poleras), el carro cambia al precio por mayor solo al llegar a esa cantidad y
+vuelve al detalle si se bajan; una línea que la persona cambió a mano se queda como la dejó.
+La línea por mayor queda con `mayor: true` y su precio fotografiado, así
 el contador ve por qué esa venta salió más barata. Si nadie tiene precio por mayor, la pantalla
 de vender no muestra nada nuevo.
 

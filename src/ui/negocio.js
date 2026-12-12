@@ -298,7 +298,8 @@ const UiNegocio = (() => {
         </div>
         <div class="monto">
           <strong>${dinero(p.precio)}</strong>
-          ${p.precioMayor > 0 ? `<span class="ayuda">por mayor ${dinero(p.precioMayor)}</span>` : ''}
+          ${p.precioMayor > 0 ? `<span class="ayuda">por mayor ${dinero(p.precioMayor)}${
+            p.mayorDesde > 0 ? ` desde ${verCantidad(p.mayorDesde)}` : ''}</span>` : ''}
           <span class="ayuda">te cuesta ${dinero(p.costo)}${p.receta ? " · receta" : ""}</span>
         </div>
       </li>`;
@@ -824,6 +825,18 @@ const UiNegocio = (() => {
     l.precio = DatosNegocio.precioDe(p, v, l.mayor);
   }
 
+  /**
+   * El precio que le toca a una línea por sí sola: por mayor si arriba
+   * dice "Por mayor" o si la cantidad llegó al mínimo del producto. Una
+   * línea que la persona cambió a mano (l.manual) se queda como la dejó.
+   */
+  function precioSolo(l) {
+    if (l.manual) return;
+    const { p, v } = productoYVariante(l);
+    if (!p) return;
+    ponerPrecio(l, Boolean(vista.ventaMayor) || DatosNegocio.llegaAMayor(p, v, l.cantidad));
+  }
+
   function juntarLineasIguales() {
     const juntas = [];
     vista.carrito.forEach(l => {
@@ -837,7 +850,7 @@ const UiNegocio = (() => {
 
   function cambiarModoPrecio(modo) {
     vista.ventaMayor = modo === 'mayor';
-    vista.carrito.forEach(l => ponerPrecio(l, vista.ventaMayor));
+    vista.carrito.forEach(l => { l.manual = false; precioSolo(l); });
     juntarLineasIguales();
     pintarVender();
   }
@@ -846,6 +859,7 @@ const UiNegocio = (() => {
     const l = vista.carrito[indice];
     if (!l) return;
     ponerPrecio(l, !l.mayor);
+    l.manual = true;
     juntarLineasIguales();
     pintarVender();
   }
@@ -855,10 +869,14 @@ const UiNegocio = (() => {
     if (!p) return;
     const v = varianteId ? (p.variantes || []).find(x => x.id === varianteId) : null;
     const mayor = Boolean(vista.ventaMayor) && DatosNegocio.precioMayorDe(p, v) > 0;
-    const ya = vista.carrito.find(l => l.productoId === productoId
-      && l.varianteId === (varianteId || null) && Boolean(l.mayor) === mayor);
+    // Se suma a la línea que la app maneja sola; una cambiada a mano
+    // solo si ya está al precio que se pediría ahora.
+    const mismo = l => l.productoId === productoId && l.varianteId === (varianteId || null);
+    const ya = vista.carrito.find(l => mismo(l) && !l.manual)
+      || vista.carrito.find(l => mismo(l) && Boolean(l.mayor) === mayor);
     if (ya) {
       ya.cantidad = Math.round((ya.cantidad + 1) * 1000) / 1000;
+      precioSolo(ya);
     } else {
       vista.carrito.push({
         productoId,
@@ -870,6 +888,7 @@ const UiNegocio = (() => {
         // Con receta el costo lo pone la receta al guardar la venta.
         costo: v ? v.costo : (p.receta ? undefined : p.costo),
       });
+      precioSolo(vista.carrito[vista.carrito.length - 1]);
     }
     window.App.vibrar(6);
     pintarVender();
@@ -1003,10 +1022,21 @@ const UiNegocio = (() => {
             ? 'Lo calcula su receta (ingredientes y mano de obra) y cambia cuando cambian tus compras. Para cambiarla: Costos y márgenes.'
             : 'Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.'}</p>
 
-        <label for="pPrecioMayor">Precio por mayor (opcional)</label>
-        <input type="number" id="pPrecioMayor" inputmode="numeric" min="0" step="1"
-               value="${p && p.precioMayor > 0 ? p.precioMayor : ''}" placeholder="Déjalo vacío si lo vendes a un solo precio">
-        <p class="ayuda">Si a quien te compra harto le cobras menos. Al vender eliges cuál de los dos precios va.</p>
+        <div class="fila-dos">
+          <div>
+            <label for="pPrecioMayor">Por mayor (opcional)</label>
+            <input type="number" id="pPrecioMayor" inputmode="numeric" min="0" step="1"
+                   value="${p && p.precioMayor > 0 ? p.precioMayor : ''}" placeholder="3500">
+          </div>
+          <div>
+            <label for="pMayorDesde">Desde cuántas</label>
+            <input type="number" id="pMayorDesde" inputmode="decimal" min="0" step="any"
+                   value="${p && p.mayorDesde > 0 ? p.mayorDesde : ''}" placeholder="10">
+          </div>
+        </div>
+        <p class="ayuda">Si a quien te lleva harto le cobras menos. Por ejemplo, 3.500 cada una desde 10.
+          Al vender, la app pone el precio por mayor sola cuando llegas a esa cantidad.
+          Sin cantidad, lo eliges tú al vender. Vacío: se vende a un solo precio.</p>
 
         <label class="interruptor">
           <input type="checkbox" id="pControlaStock" ${stock ? 'checked' : ''}>
@@ -1719,6 +1749,8 @@ const UiNegocio = (() => {
     if (!l) return;
     l.cantidad = Math.round((l.cantidad + delta) * 1000) / 1000;
     if (l.cantidad <= 0) vista.carrito.splice(indice, 1);
+    else precioSolo(l);
+    juntarLineasIguales();
     pintarVender();
   }
 
@@ -1763,6 +1795,7 @@ const UiNegocio = (() => {
       nombre: txt('pNombre'),
       precio: num('pPrecio') || 0,
       precioMayor: num('pPrecioMayor') || 0,
+      mayorDesde: num('pMayorDesde') || 0,
       // Sin el campo (tiene receta), el costo no se toca.
       costo: $$$('pCosto') ? (num('pCosto') || 0) : undefined,
       controlaStock: marcado('pControlaStock'),

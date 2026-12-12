@@ -200,6 +200,9 @@ const DatosNegocio = (() => {
       // El precio por mayor es opcional: 0 quiere decir que el producto
       // se vende a un solo precio, como siempre.
       precioMayor: entero(datos.precioMayor),
+      // Desde cuántas unidades se cobra por mayor sin que nadie lo
+      // elija. 0 = no hay mínimo y el precio por mayor se elige a mano.
+      mayorDesde: cantidad(datos.mayorDesde),
       costo: entero(datos.costo),
       unidad: texto(datos.unidad) || 'unidad',
       controlaStock: datos.controlaStock !== false,
@@ -235,6 +238,7 @@ const DatosNegocio = (() => {
     });
     if (datos.precio !== undefined) p.precio = entero(datos.precio);
     if (datos.precioMayor !== undefined) p.precioMayor = entero(datos.precioMayor);
+    if (datos.mayorDesde !== undefined) p.mayorDesde = cantidad(datos.mayorDesde);
     if (datos.costo !== undefined) p.costo = entero(datos.costo);
     if (datos.stockMinimo !== undefined) p.stockMinimo = cantidad(datos.stockMinimo);
     if (datos.controlaStock !== undefined) p.controlaStock = Boolean(datos.controlaStock);
@@ -501,7 +505,14 @@ const DatosNegocio = (() => {
      Algunos productos se venden a dos precios: al detalle (el de
      siempre) y por mayor. El precio por mayor es opcional; 0 o vacío
      quiere decir que no tiene. Una variante sin el suyo usa el del
-     producto.                                                     */
+     producto. Si el producto dice desde cuántas unidades va el precio
+     por mayor (mayorDesde), llevar esa cantidad o más lo aplica solo. */
+
+  /** ¿Esta cantidad ya alcanza para el precio por mayor sin elegirlo? */
+  function llegaAMayor(p, v, cuantas) {
+    const desde = p ? cantidad(p.mayorDesde) : 0;
+    return desde > 0 && precioMayorDe(p, v) > 0 && cantidad(cuantas) >= desde;
+  }
 
   function precioMayorDe(p, v) {
     if (v && entero(v.precioMayor) > 0) return entero(v.precioMayor);
@@ -530,8 +541,11 @@ const DatosNegocio = (() => {
       const nombre = texto(l.nombre) ||
         (p ? (v ? `${p.nombre} — ${v.nombre}` : p.nombre) : 'Producto');
       // Por mayor solo si el producto tiene ese precio: sin él, la línea
-      // se vende al detalle aunque alguien haya pedido mayor.
-      const mayor = Boolean(l.mayor) && precioMayorDe(p, v) > 0;
+      // se vende al detalle aunque alguien haya pedido mayor. Si nadie
+      // dijo nada, decide la cantidad (mayorDesde).
+      const mayor = l.mayor === undefined
+        ? llegaAMayor(p, v, l.cantidad)
+        : Boolean(l.mayor) && precioMayorDe(p, v) > 0;
       const precio = l.precio !== undefined && l.precio !== ''
         ? entero(l.precio) : precioDe(p, v, mayor);
       // Con receta, el costo es el de la receta hoy (materia prima + mano
@@ -1204,7 +1218,7 @@ const DatosNegocio = (() => {
 
     // productos y variantes
     productos, productoPorId, agregarProducto, editarProducto,
-    precioMayorDe, precioDe,
+    precioMayorDe, precioDe, llegaAMayor,
     archivarProducto, reactivarProducto, borrarProducto, ventasDeProducto,
     agregarVariante, editarVariante, borrarVariante,
 
