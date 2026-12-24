@@ -1,0 +1,7 @@
+// Cómo se publica esta carpeta en Cloudflare. La app NO va acá: sigue en GitHub Pages,
+// porque los datos de cada persona están amarrados a esa dirección.
+{
+  "name": "pagina",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "not_found_handling": "404-page" }
+}
