@@ -1,14 +1,14 @@
 /* ============================================================
    sw.js - "Service Worker"
    Es un ayudante que corre en segundo plano y guarda una copia
-   de la app en el celular. Gracias a el, Mi Bolsillo abre aunque
+   de la app en el celular. Gracias a el, Mes Listo abre aunque
    estes sin internet.
 
    IMPORTANTE: cuando cambies archivos, sube el número de VERSIÓN.
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v88';
+const VERSION = 'mi-bolsillo-v89';
 
 const ARCHIVOS = [
   './',
@@ -232,7 +232,7 @@ self.addEventListener('push', evento => {
   let aviso = {};
   try { aviso = evento.data ? evento.data.json() : {}; } catch (e) { aviso = {}; }
 
-  const titulo = aviso.titulo || 'Mi Bolsillo';
+  const titulo = aviso.titulo || 'Mes Listo';
   const opciones = {
     body: aviso.cuerpo || '',
     icon: './iconos/icono-192.png',

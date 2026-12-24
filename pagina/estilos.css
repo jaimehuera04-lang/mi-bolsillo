@@ -1,4 +1,4 @@
-/* La página de presentación de Mi Bolsillo: blanco, marino y un solo azul. */
+/* La página de presentación de Mes Listo: blanco, marino y un solo azul. */
 @font-face{font-family:Hanken;src:url(letra.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--tinta:#0B1F3A;--azul:#0A6FB0;--gris:#526070;--linea:#dcdfe3;--fondo:#f5f5f3}
 *{box-sizing:border-box;min-width:0}

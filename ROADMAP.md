@@ -82,7 +82,7 @@ funciones de la lista que trajo: inventario con variantes, ventas con comprobant
 cotizaciones, clientes, proveedores, equipo, catálogo, estadísticas y reportes en Excel.
 
 Es un módulo del tamaño de una segunda app, así que se decidió antes de escribir nada:
-**vive dentro de Mi Bolsillo pero con su propia contabilidad**, nace apagado, y lo único que
+**vive dentro de Mes Listo pero con su propia contabilidad**, nace apagado, y lo único que
 cruza a las finanzas personales es el retiro. Las tres funciones que otras apps venden "con
 IA" se hicieron sin IA: catálogo, mejora de fotos y lectura de facturas las hace el propio
 teléfono. Ver [NEGOCIO.md](NEGOCIO.md).

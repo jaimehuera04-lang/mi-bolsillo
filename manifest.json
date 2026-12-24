@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mi Bolsillo - control de gastos",
-  "short_name": "Mi Bolsillo",
+  "name": "Mes Listo - control de gastos",
+  "short_name": "Mes Listo",
   "description": "Lleva tus ingresos, gastos y metas de ahorro con gráficos simples y técnicas para aprender a manejar tu plata.",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,4 +1,4 @@
-# ESPEC-COSTEO.md — Mi Bolsillo pasa a ser app de negocios
+# ESPEC-COSTEO.md — Mes Listo pasa a ser app de negocios
 
 > Para Claude Code. Va en la raíz del repo, junto a `CLAUDE.md`, `PLAN-REDISENO.md` y `NEGOCIO.md`.
 > Rama: `fase-10-costeo`. Un commit por tarea, una fase a la vez, con mi OK entre fases.
@@ -327,5 +327,5 @@ $50.000 + patente e internet $30.000. Gastos financieros: $0.
 ## 8. Decisiones que me tienes que preguntar (no las inventes)
 
 1. Margen objetivo por defecto (propuesta 60% para comida).
-2. ¿El nombre "Mi Bolsillo" se mantiene ahora que es app de negocios?
+2. ¿El nombre "Mi Bolsillo" se mantiene ahora que es app de negocios? **Resuelto el 2026-12-24: pasa a llamarse Mes Listo.**
 3. Plantillas por rubro además de comida: ¿cuáles priorizo según mis clientes?

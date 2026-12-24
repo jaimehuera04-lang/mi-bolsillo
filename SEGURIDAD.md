@@ -1,4 +1,4 @@
-# SEGURIDAD — qué protege a Mi Bolsillo y qué falta
+# SEGURIDAD — qué protege a Mes Listo y qué falta
 
 Primero lo honesto: **ninguna app es imposible de hackear.** Lo que sí se puede es cerrar las
 puertas conocidas, poner más de un candado en cada una y tener pruebas que avisen si alguien

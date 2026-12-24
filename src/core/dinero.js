@@ -1,6 +1,6 @@
 /* ============================================================
    src/core/dinero.js
-   Mi Bolsillo trabaja SOLO con pesos chilenos enteros.
+   Mes Listo trabaja SOLO con pesos chilenos enteros.
    Nunca decimales, nunca float: los centavos que en Chile no
    existen terminan generando diferencias de un peso que después
    nadie sabe explicar.
