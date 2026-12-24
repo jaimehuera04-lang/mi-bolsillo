@@ -1,0 +1,173 @@
+/* La página de presentación de Mi Bolsillo. Mismos colores y misma letra que la app.
+   El naranja es solo del zorro. */
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{color-scheme:light;--marino:#0B1F3A;--tela:#163A66;--cielo:#0E9CE8;--marca:#0A7BC0;--hilo:#8fd0f5;--suave:#4c5d72;--linea:#d9e2ec}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#fff;color:var(--marino);font:500 17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+img,svg{max-width:100%;display:block}
+img{height:auto}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:inherit}
+h1,h2{font-weight:900;letter-spacing:-.02em;line-height:1.06;text-wrap:balance}
+h1{font-size:clamp(40px,5.4vw,66px)}
+h2{font-size:clamp(30px,3.7vw,46px)}
+h3{font-size:20px;font-weight:800;line-height:1.25}
+:focus-visible{outline:3px solid var(--marino);outline-offset:3px;border-radius:6px}
+.mes :focus-visible,.cierre :focus-visible,footer :focus-visible{outline-color:#fff}
+.ancho{width:min(1180px,100% - 40px);margin-inline:auto}
+section{padding-block:clamp(64px,8vw,112px)}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,6vw,88px);align-items:center}
+.dos p+p{margin-top:16px}
+.dos h2+p{margin-top:20px}
+p{text-wrap:pretty}
+.letra{font-size:15px;line-height:1.45}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 28px;border-radius:16px;background:var(--marino);color:#fff;font-weight:800;font-size:18px;text-decoration:none;transition:background .15s}
+.boton:hover{background:var(--tela)}
+.boton.claro{background:#fff;color:var(--marino)}
+.boton.claro:hover{background:#e6f4fd}
+.boton.azul{background:var(--cielo);color:var(--marino)}
+.boton.azul:hover{background:#4db8f0}
+.boton.chico{min-height:44px;padding:8px 18px;font-size:16px;border-radius:13px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;text-decoration:none;white-space:nowrap}
+.logo span{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--marino)}
+
+/* Portada: el teléfono y los papeles salen del bolsillo */
+.portada{background:var(--cielo);overflow:hidden}
+nav{display:flex;align-items:center;gap:24px;padding-block:18px}
+.enlaces{display:flex;gap:4px;margin-left:auto}
+.enlaces a{padding:11px 12px;font-weight:700;font-size:16px;text-decoration:none}
+.enlaces a:hover{text-decoration:underline;text-underline-offset:5px}
+.heroe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:clamp(20px,4vw,56px);align-items:center}
+.dicho{padding-block:32px 64px}
+.dicho p{font-size:20px;line-height:1.45;font-weight:600;margin-top:22px;max-width:31em}
+.dicho .letra{font-size:16px;margin-top:18px}
+.acciones{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.escena{position:relative;width:100%;max-width:600px;aspect-ratio:600/540;justify-self:center;align-self:end;container-type:inline-size}
+.escena>*{position:absolute}
+.fono{left:27%;top:3%;width:46%;padding:1.5%;border-radius:8cqw;background:#070d16;box-shadow:0 0 0 .3cqw #3d4d63,0 3cqw 7cqw rgba(11,31,58,.4)}
+.fono img{border-radius:6.6cqw}
+.bolsillo{left:0;bottom:-1px;width:100%}
+.tela{fill:var(--tela)}
+.borde{fill:none;stroke:var(--marino);stroke-width:3;opacity:.55}
+.hilo{fill:none;stroke:var(--hilo);stroke-width:2.6;stroke-dasharray:11 7;stroke-linecap:round}
+.remache circle{fill:#c9d6e4}.remache circle:nth-child(n+3){fill:#7d90a8}
+.papel{width:33%;padding:3cqw;background:#fff;border-radius:.8cqw;box-shadow:0 2cqw 4cqw rgba(11,31,58,.26);font-size:2.6cqw;line-height:1.6;font-weight:700}
+.papel b{display:block;font-size:3.4cqw;font-weight:900;line-height:1.2}
+.papel small{font-size:2.3cqw;color:var(--suave)}
+.papel i{display:block;border-top:1.5px dashed #b9c6d4;margin:1.4cqw 0}
+.papel span{display:flex;justify-content:space-between}
+.papel em{font-style:normal}
+.papel .t{font-weight:900}
+.p1{left:3%;top:9%;height:60%;transform:rotate(-9deg)}
+.p2{right:2%;top:9%;height:60%;transform:rotate(8deg)}
+.p3{right:0;top:38%;height:40%;transform:rotate(15deg)}
+.zorro{left:3%;top:40%;width:25%;transform:rotate(-6deg)}
+
+/* El mes */
+.mes{background:var(--tela);color:#fff}
+.mes ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-block:44px 36px}
+.mes li img{width:100%;border-radius:18px;margin-bottom:20px;background:#fff}
+.mes h3{font-size:24px;font-weight:900}
+.mes li p{margin-top:6px;color:#dbe8f5}
+.mes .letra{color:#b9cfe4}
+
+/* El paquete */
+.contador .letra{color:var(--suave)}
+.paquete{background:var(--cielo);border-radius:26px;padding:clamp(20px,3vw,34px)}
+.paquete h3{font-size:26px;font-weight:900;margin-bottom:18px}
+.paquete ul{background:#fff;border-radius:18px;padding:4px 20px}
+.paquete li{display:flex;gap:16px;align-items:center;padding:15px 0;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.paquete li+li{border-top:1px solid var(--linea)}
+.paquete small{display:block;font-size:15px;font-weight:600;color:var(--suave);margin-top:2px}
+.paquete b{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:900}
+.xls{background:#0b7554}.jpg{background:var(--marca)}.txt{background:var(--marino)}
+
+/* La bitácora */
+.bitacora{padding-top:0}
+.ventana{height:500px;overflow:hidden;border-radius:26px;background:var(--marino);padding:44px 44px 0;display:grid;justify-items:center;align-items:start}
+.ventana img{width:min(100%,370px);border-radius:26px 26px 0 0}
+
+/* Las dos platas */
+.platas{background:var(--cielo)}
+.bajada{font-size:19px;font-weight:600;max-width:40em;margin-top:18px}
+.cruce{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.1fr);gap:28px;align-items:center;margin-block:40px 28px}
+.caja{background:#fff;border-radius:22px;padding:30px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.caja small,.paso small{font-size:17px;font-weight:700}
+.caja strong{font-size:clamp(40px,4.6vw,58px);font-weight:900;letter-spacing:-.02em;line-height:1.15}
+.caja p{color:var(--suave);margin-top:6px}
+.paso{text-align:center}
+.paso strong{display:block;font-size:28px;font-weight:900;line-height:1.2}
+.paso svg{width:130px;margin:10px auto 0;fill:none;stroke:var(--marino);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.cruce>img{width:100%;border-radius:22px}
+
+/* Lo demás */
+.trae ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 40px;margin-top:44px}
+.trae li{display:flex;gap:16px}
+.trae svg{flex:none;width:52px;height:52px;padding:13px;border-radius:15px;background:var(--marino);color:#fff;fill:none;stroke:currentColor}
+.trae p{color:var(--suave)}
+
+/* Datos y preguntas */
+.datos{background:var(--marino);color:#fff}
+.datos .dos{align-items:start}
+.datos dl>div{padding-block:20px;border-top:1px solid #2b456a}
+.datos dl>div:first-child{border:0;padding-top:4px}
+.datos dt{font-weight:800;font-size:20px}
+.datos dd{color:#c6d6e8;margin-top:4px}
+.preguntas .ancho{max-width:820px}
+.preguntas h2{margin-bottom:24px}
+details{border-bottom:1px solid var(--linea)}
+summary{cursor:pointer;padding:18px 44px 18px 0;font-size:19px;font-weight:800;position:relative;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:8px;top:24px;width:10px;height:10px;border:solid var(--marca);border-width:0 3px 3px 0;transform:rotate(45deg)}
+[open] summary::after{transform:rotate(225deg);top:29px}
+details p{padding:0 44px 20px 0;color:var(--suave)}
+
+/* Cierre */
+.cierre{background:var(--tela);color:#fff}
+.cierre .dos{grid-template-columns:minmax(0,1fr) 300px}
+.cierre .boton{margin-top:28px}
+.pasos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:40px}
+.pasos p{color:#dbe8f5;margin-top:4px}
+.qr{background:#fff;color:var(--marino);border-radius:24px;padding:26px;text-align:center;font-weight:700;line-height:1.4}
+.qr img{margin:0 auto 14px}
+footer{background:var(--marino);color:#c6d6e8;padding-block:34px}
+footer .ancho{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+footer .logo{color:#fff}
+footer .logo span{background:var(--tela)}
+
+@media(max-width:1000px){
+  .mes ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .enlaces{display:none}
+  nav .boton{margin-left:auto}
+}
+@media(max-width:820px){
+  .heroe,.dos,.cierre .dos,.cruce{grid-template-columns:minmax(0,1fr)}
+  .dicho{padding-block:20px 8px}
+  .dicho p{font-size:18px}
+  .escena{max-width:520px}
+  .trae ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .paso svg{transform:rotate(90deg);width:70px;margin-block:26px 20px}
+  .cruce{gap:16px}
+  .bitacora h2{margin-top:0}
+  .bitacora .dos>div:last-child{order:-1}
+  .ventana{height:440px;padding:28px 24px 0}
+  .qr{display:none}
+}
+@media(max-width:520px){
+  .mes ol,.trae ul,.pasos{grid-template-columns:minmax(0,1fr)}
+  .mes ol{gap:40px}
+  .trae ul{gap:24px}
+  .acciones .boton{flex:1 1 100%}
+  .paquete ul{padding-inline:14px}
+  .paquete li{gap:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .fono{animation:sube .8s cubic-bezier(.2,.8,.2,1) backwards}
+  .papel{animation:asoma .8s .12s cubic-bezier(.2,.8,.2,1) backwards}
+  .zorro{animation:asoma .7s .45s cubic-bezier(.2,.8,.2,1) backwards}
+  @keyframes sube{from{translate:0 38%}}
+  @keyframes asoma{from{translate:0 70%}}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
