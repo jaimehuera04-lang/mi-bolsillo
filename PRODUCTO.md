@@ -1,4 +1,4 @@
-# PRODUCTO — qué es Mi Bolsillo y qué no
+# PRODUCTO — qué es Mes Listo y qué no
 
 ## La idea central (desde el 2026-11-30)
 
@@ -7,7 +7,7 @@ bolsa de boletas sueltas, un pantallazo del banco y un "creo que vendí como dos
 contador arma el F29 con lo que puede, pregunta por WhatsApp lo que falta, y ninguno de los dos
 termina de confiar en los números del otro.
 
-**Mi Bolsillo es el cuaderno del emprendedor en el que su contador puede confiar.**
+**Mes Listo es el cuaderno del emprendedor en el que su contador puede confiar.**
 
 - **Completo:** cada venta y cada gasto del negocio queda anotado, con el documento que se usó
   (boleta, factura o sin documento) y su papel (la foto o el PDF).

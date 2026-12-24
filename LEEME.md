@@ -1,4 +1,4 @@
-# 💚 Mi Bolsillo
+# 💚 Mes Listo
 
 App para controlar **ingresos, gastos y metas de ahorro**, con dashboard de gráficos y
 una sección que te enseña técnicas de ahorro explicadas en simple.
@@ -242,7 +242,7 @@ el camino más corto sobre lo que ya está hecho es **Capacitor**:
 
 ```bash
 npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "Mi Bolsillo" com.mibolsillo.app --web-dir=.
+npx cap init "Mes Listo" com.mibolsillo.app --web-dir=.
 npx cap add android
 npx cap open android
 ```

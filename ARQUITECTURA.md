@@ -216,7 +216,7 @@ movimiento abandonado, y devolver el `aria-expanded` del ☰ a "cerrado".
 
 ## La cáscara de app
 
-Mi Bolsillo se instala en el teléfono y tiene que comportarse como cualquier otra app de ahí.
+Mes Listo se instala en el teléfono y tiene que comportarse como cualquier otra app de ahí.
 Lo que sigue no es decoración: cada punto tapa una filtración concreta del navegador.
 
 | Regla | Qué tapa |

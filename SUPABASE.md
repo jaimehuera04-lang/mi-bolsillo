@@ -1,6 +1,6 @@
 # Encender la nube
 
-Mi Bolsillo puede guardar tus datos fuera del teléfono, para que no se pierdan si lo pierdes
+Mes Listo puede guardar tus datos fuera del teléfono, para que no se pierdan si lo pierdes
 y para que el celular y el computador vean lo mismo. Eso se hace con **Supabase**, que es una
 base de datos en internet con un plan gratuito de sobra para esto.
 
@@ -87,7 +87,7 @@ proyecto vas a ver una u otra:
 
 ### Pégalas en la app, desde el celular
 
-No hay que tocar código ni publicar nada. Abre Mi Bolsillo, anda a
+No hay que tocar código ni publicar nada. Abre Mes Listo, anda a
 **Ajustes → Conectar tu nube**, pega los dos datos y toca **Probar y conectar**.
 
 Antes de guardar nada, la app revisa dos cosas y te dice cuál falló:
@@ -120,7 +120,7 @@ Para que mande el código, en Supabase anda a **Authentication → Emails → Ma
 plantilla así:
 
 ```html
-<h2>Tu código para entrar a Mi Bolsillo</h2>
+<h2>Tu código para entrar a Mes Listo</h2>
 <p>Escribe este código en la app:</p>
 <p style="font-size:28px; letter-spacing:6px"><strong>{{ .Token }}</strong></p>
 <p>Dura una hora. Si no lo pediste tú, ignora este correo.</p>

@@ -417,7 +417,7 @@ const UiReportes = (() => {
         ['Ventas netas del mes (base del PPM)', '', '', '', r.ventasNetas],
       ]),
       ['', '', '', '', ''],
-      [['Hecho con Mi Bolsillo a partir de lo que anotó el negocio. Es una estimación: '
+      [['Hecho con Mes Listo a partir de lo que anotó el negocio. Es una estimación: '
         + 'el F29 lo calcula el contador. La app no emite documentos, no se conecta al SII '
         + 'y no calcula el PPM. Las ventas sin documento y sin tipo anotado van aparte y sin IVA calculado.', 'parrafo'],
         '', '', '', ''],
