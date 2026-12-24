@@ -154,6 +154,7 @@ mi-bolsillo/
     ├── probar-fechas-sii.js   Cuándo vence el F29: fines de semana y feriados
     ├── probar-seguridad.js    Que los candados sigan puestos. Córrelo antes de publicar
     ├── probar-cargador.js     Que el reparto entre el arranque y lo que llega después cuadre
+    ├── probar-capas.js        Que las hojas vivan dentro de .app y no tapen las ventanas de confirmar
     └── generar-iconos.js      El ícono VIEJO (corazón verde). No correr: pisa los del zorro
 ```
 
