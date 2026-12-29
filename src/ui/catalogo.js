@@ -263,7 +263,7 @@ ${categorias.length > 1 ? `<nav>${categorias.map(c =>
   ${wsp ? `<p><a href="https://wa.me/${wsp}">Escríbenos por WhatsApp</a></p>` : ''}
   ${p.rut ? `<p>RUT ${esc(p.rut)}</p>` : ''}
   <p style="opacity:.6;font-size:11.5px;margin-top:14px">
-    Catálogo generado el ${Fechas.hoyISO()} con Mi Bolsillo
+    Catálogo generado el ${Fechas.hoyISO()} con Mes Listo
   </p>
 </footer>
 </body>

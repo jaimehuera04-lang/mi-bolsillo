@@ -2066,7 +2066,7 @@
   /* ---------------- 11. Tutorial ---------------- */
   const PASOS = [
     {
-      titulo: 'Bienvenido a Mi Bolsillo',
+      titulo: 'Bienvenido a Mes Listo',
       cuerpo: `<p>Esta app hace tres cosas:</p>
         <ul>
           <li><strong>Anota</strong> lo que entra y lo que sale.</li>
@@ -2119,7 +2119,7 @@
   /* ---------------- 12. Copia de seguridad ---------------- */
   function exportarArchivo() {
     const blob = new Blob([Datos.exportar()], { type: 'application/json' });
-    descargar(blob, `mi-bolsillo-${Datos.hoyISO()}.json`);
+    descargar(blob, `mes-listo-${Datos.hoyISO()}.json`);
     Datos.marcarRespaldo();
     avisar('Copia descargada');
   }
@@ -2322,7 +2322,7 @@
       combinar: ['A1:E1'],
       altoDeFila: { 0: 26 },
       filas: [
-        [['Mi Bolsillo · todos tus datos', 'titulo']],
+        [['Mes Listo · todos tus datos', 'titulo']],
         ['Planilla generada el', [Datos.hoyISO(), 'fecha']],
         [],
         [['Hoy', 'subtitulo']],
@@ -2431,7 +2431,7 @@
       hojaResumenMensual('Resumen mensual', Datos.historialMeses(vista.anio, vista.mes, 12)),
     ];
 
-    entregarPlanilla(hojas, `mi-bolsillo-${Datos.hoyISO()}.xlsx`, 'Planilla descargada');
+    entregarPlanilla(hojas, `mes-listo-${Datos.hoyISO()}.xlsx`, 'Planilla descargada');
   }
 
   /* ---------------- El análisis de un mes ---------------- */
@@ -2571,7 +2571,7 @@
     ];
 
     const claveMes = `${anio}-${String(mes + 1).padStart(2, '0')}`;
-    entregarPlanilla(hojas, `mi-bolsillo-analisis-${claveMes}.xlsx`,
+    entregarPlanilla(hojas, `mes-listo-analisis-${claveMes}.xlsx`,
       `Análisis de ${nombre} descargado`);
   }
 
@@ -3452,7 +3452,7 @@
     // El menú lleva el nombre de la persona, no el de la app: es SU
     // perfil. El nombre de la app ya está arriba en el encabezado.
     const enElMenu = $$$('menuNombre');
-    if (enElMenu) enElMenu.textContent = nombre || 'Mi Bolsillo';
+    if (enElMenu) enElMenu.textContent = nombre || 'Mes Listo';
     dibujarAvatares();
 
     // Bajo el nombre va el CORREO: con él a la vista se nota al tiro si
@@ -3505,7 +3505,7 @@
        y hacerte tocar "Borrar todo" creyendo que tocas otra cosa. GitHub
        Pages no deja mandar la cabecera que lo impide, así que se hace acá. */
     if (window.top !== window.self) {
-      document.body.textContent = 'Mi Bolsillo solo funciona abierta directamente, no dentro de otra página.';
+      document.body.textContent = 'Mes Listo solo funciona abierta directamente, no dentro de otra página.';
       return;
     }
     Datos.cargar();

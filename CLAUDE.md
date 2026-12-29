@@ -1,7 +1,13 @@
-# Mi Bolsillo
+# Mes Listo
 App web / PWA para emprendedores chilenos y su contador, con las finanzas personales del dueño aparte (CLP). HTML, CSS y JS puro, sin build. Publicada en https://jaimehuera04-lang.github.io/mi-bolsillo/
 
-**La idea (desde el 2026-11-30):** Mi Bolsillo es **el cuaderno del emprendedor en el que su contador
+**El nombre:** hasta el 2026-12-24 se llamó Mi Bolsillo, que en Chile es marca registrada de otra
+empresa. Lo que ve la persona dice Mes Listo. Las claves internas (`mi-bolsillo` en localStorage,
+IndexedDB, la caché y la nube) y la dirección de la app **no se cambian**: ahí están los datos de
+quienes ya la usan. La página de presentación vive en [pagina/](pagina/) y se publica aparte, en
+https://meslisto.cl/ (ver [pagina/PUBLICAR.md](pagina/PUBLICAR.md)).
+
+**La idea (desde el 2026-11-30):** Mes Listo es **el cuaderno del emprendedor en el que su contador
 puede confiar**. Registra todo lo del negocio, con su papel y sin borrar nada, y se lo entrega
 ordenado al contador cada mes. Es la herramienta de la asesoría de Jaime Huera para sus clientes.
 

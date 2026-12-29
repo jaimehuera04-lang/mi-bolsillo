@@ -1,6 +1,6 @@
 # NEGOCIO — la pestaña de quien además vende algo
 
-Mi Bolsillo es una app de finanzas **personales**. Esta pestaña es otra cosa: un
+Mes Listo es una app de finanzas **personales**. Esta pestaña es otra cosa: un
 administrador de negocio chico —inventario, ventas, clientes, catálogo— metido dentro de la
 misma app.
 
