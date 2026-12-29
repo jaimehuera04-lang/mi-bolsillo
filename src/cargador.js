@@ -64,6 +64,8 @@ const Cargador = (() => {
     excel: ['src/ui/excel.js'],
     // Leer las letras de un pantallazo. Este además baja su propio motor.
     ocr: ['src/ui/ocr.js'],
+    // La copia completa, con fotos y archivos. excel.js arma el .zip.
+    copia: ['src/ui/excel.js', 'src/core/copia.js', 'src/ui/copia.js'],
   };
 
   /* ARCHIVO -> la promesa de que ya está puesto. La cuenta se lleva por

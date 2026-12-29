@@ -29,7 +29,7 @@ const Migraciones = (() => {
        - El ingreso esperado de ajustes se convierte en el primer
          ingreso previsto, para que el sueldo libre tenga con que
          calcular desde el día uno.
-       - Se va la moneda: Mi Bolsillo es solo CLP.
+       - Se va la moneda: Mes Listo es solo CLP.
      ------------------------------------------------------------ */
   function migrate_1_a_2(viejo) {
     const nuevo = Esquema.estadoNuevo();
@@ -435,7 +435,7 @@ const Migraciones = (() => {
     // Un archivo de una versión MÁS nueva que esta app: no se toca.
     if (desde > Esquema.VERSION_ESQUEMA) {
       throw new Error(
-        'Ese respaldo viene de una versión más nueva de Mi Bolsillo. Actualiza la app antes de restaurarlo.'
+        'Ese respaldo viene de una versión más nueva de Mes Listo. Actualiza la app antes de restaurarlo.'
       );
     }
 

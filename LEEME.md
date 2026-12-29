@@ -1,4 +1,4 @@
-# 💚 Mi Bolsillo
+# 💚 Mes Listo
 
 App para controlar **ingresos, gastos y metas de ahorro**, con dashboard de gráficos y
 una sección que te enseña técnicas de ahorro explicadas en simple.
@@ -217,7 +217,7 @@ después puedes restaurar con **Restaurar**. Hazlo de vez en cuando.
 foto pesa más que todos tus movimientos juntos), así que viven en otra bodega del navegador
 llamada IndexedDB. Consecuencia que conviene tener clara:
 
-- ⚠️ **no suben a la nube** ni entran en el `.json` de la copia de seguridad;
+- ⚠️ **no suben a la nube**. Van en la copia de *Ajustes → Descargar*, que en ese caso es un `.zip`;
 - ⚠️ **se quedan en el aparato donde las sacaste**. Si anotas el gasto en el celular y después
   abres la app en el computador, el movimiento aparece y la foto no. La app te lo dice.
 - ✅ a cambio, la boleta con el nombre del local, tu tarjeta y la hora **no sale de tu teléfono**.
@@ -243,7 +243,7 @@ el camino más corto sobre lo que ya está hecho es **Capacitor**:
 
 ```bash
 npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "Mi Bolsillo" com.mibolsillo.app --web-dir=.
+npx cap init "Mes Listo" com.mibolsillo.app --web-dir=.
 npx cap add android
 npx cap open android
 ```

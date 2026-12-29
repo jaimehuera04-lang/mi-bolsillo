@@ -106,12 +106,14 @@ const Crecimiento = (() => {
         const cobrado = Costeo.repartir(Negocio.totalDe(v), lineas.map(Negocio.totalDeLinea));
         lineas.forEach((l, i) => {
           const id = l.productoId || `sin-id:${l.nombre || ''}`;
-          const x = extra[id] || (extra[id] = { bruto: 0, sinCosto: false, fecha: '', precio: 0 });
+          const x = extra[id] || (extra[id] = { bruto: 0, sinCosto: false, fecha: '', precio: 0, mayor: false });
           x.bruto += cobrado[i];
           const ficha = fichas[l.productoId];
           // Un servicio (sin bodega) puede no tener costo; una cosa que se vende, no.
           if (!(Number(l.costo) > 0) && !(ficha && ficha.controlaStock === false)) x.sinCosto = true;
-          if (v.fecha >= x.fecha) { x.fecha = v.fecha; x.precio = Math.round(Number(l.precio) || 0); }
+          if (v.fecha >= x.fecha) {
+            x.fecha = v.fecha; x.precio = Math.round(Number(l.precio) || 0); x.mayor = Boolean(l.mayor);
+          }
         });
       });
 
@@ -131,7 +133,7 @@ const Crecimiento = (() => {
           dejaUnidad: Math.round(deja / p.unidades),
           margenPorMil: Costeo.porMil(deja, p.neto),
           sinCosto: x.sinCosto,
-          ultimoPrecio: x.precio,
+          ultimoPrecio: x.precio, ultimoMayor: x.mayor,
         };
       })
       .sort((a, b) => b.deja - a.deja);
@@ -146,9 +148,10 @@ const Crecimiento = (() => {
     const { mes, anterior, productos, productosAntes, enCurso } = d;
     const fichaDe = p => (negocio.productos || []).find(x => x.id === p.productoId) || null;
     // Si ya le cambió el precio después de la última venta, no se le repite.
+    // Lo vendido por mayor se mira contra el precio por mayor.
     const yaSubio = p => {
       const f = fichaDe(p);
-      return Boolean(f && !(f.variantes || []).length && Number(f.precio) > p.ultimoPrecio);
+      return Boolean(f && !(f.variantes || []).length && Number(p.ultimoMayor ? f.precioMayor : f.precio) > p.ultimoPrecio);
     };
     const lista = [];
     const usados = new Set();

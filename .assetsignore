@@ -1,0 +1,17 @@
+# Lo que NO se publica en Cloudflare: solo sale lo que la app necesita.
+.git
+.github
+.claude
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+wrangler.jsonc
+*.md
+herramientas
+android
+play-store
+pagina
+supabase/functions
+supabase/seguridad.sql
+supabase/suscripciones.sql

@@ -30,10 +30,8 @@ reintente. Quien cancela usa todo hasta el último día que pagó.
 - **Saca la app de GitHub Pages.** GitHub [no permite usarlo](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
   para operar un negocio en línea ni para vender software como servicio, y con la suscripción
   encendida la app calza en eso. Tiene que vivir en otro alojamiento antes de cobrar.
-  **Ojo con el traslado:** los datos de cada persona están amarrados a la dirección actual. En la
-  dirección nueva la app parte vacía, así que cada uno tiene que bajar su copia en la antigua y
-  cargarla en la nueva. Las fotos y PDF adjuntos **no van en esa copia** (regla 12): hay que
-  resolver cómo se llevan antes de mover a nadie.
+  Los datos de cada persona están amarrados a la dirección actual y no viajan solos: el traslado
+  está preparado en [TRASLADO.md](TRASLADO.md), con las fotos incluidas en la copia.
 - **Avísales a los que ya usan el Negocio.** Al encender el cobro, la app les pide entrar con su
   correo antes de seguir anotando, y ahí parte su prueba.
 - Tu cuenta de Mercado Pago tiene que ser la del negocio que cobra, con **inicio de actividades**.

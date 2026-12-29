@@ -1,4 +1,4 @@
-# VOZ — cómo le habla Mi Bolsillo al usuario
+# VOZ — cómo le habla Mes Listo al usuario
 
 Esto se trata con el mismo rigor que el código. Ninguna funcionalidad está terminada si sus
 textos no cumplen las seis reglas de abajo.
@@ -9,7 +9,7 @@ Lo que hacen otras apps:
 
 > ⚠️ Has superado tu presupuesto de Compras en un 34%.
 
-Lo que debe hacer Mi Bolsillo:
+Lo que debe hacer Mes Listo:
 
 > Compraste las zapatillas en 6 cuotas de $13.000. Tu sueldo libre de octubre baja de $184.000
 > a $171.000 — sigue cómodo. La cuota final cae en marzo, que ya venía apretado. Si prefieres,

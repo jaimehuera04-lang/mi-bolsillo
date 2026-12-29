@@ -44,7 +44,7 @@ const CONFIG_NUBE = {
    y hasta cuándo está pagado.
 
    MIENTRAS ESTÉ VACÍO NO SE COBRA NADA y el Negocio funciona como
-   siempre. Al pegar los dos valores y publicar, el cobro se enciende
+   siempre. Al llenar los tres valores y publicar, el cobro se enciende
    para todos. El precio y los días de prueba no van acá: viven en el
    servidor, para que nadie los cambie desde su teléfono.
    ------------------------------------------------------------ */
@@ -59,4 +59,17 @@ const CONFIG_PAGOS = {
   // El nombre del paquete en Google Play (android/twa-manifest.json).
   // Abierta desde ahí, la app no muestra precio ni botón de pago.
   paquetePlay: 'io.github.jaimehuera04lang.mibolsillo',
+};
+
+/* ============================================================
+   El traslado a otra dirección.
+
+   Mientras `hacia` esté vacío no pasa nada. Al poner acá la dirección
+   nueva, la app publicada en la ANTIGUA muestra en Inicio los pasos
+   para llevarse los datos. En la nueva no muestra nada, aunque el
+   archivo sea el mismo. Ver TRASLADO.md antes de encenderlo.
+   ============================================================ */
+const CONFIG_TRASLADO = {
+  // Ejemplo: 'https://app.meslisto.cl/'
+  hacia: '',
 };
