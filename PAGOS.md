@@ -94,8 +94,8 @@ En **Edge Functions → Secrets**:
 |---|---|
 | `MP_ACCESS_TOKEN` | el Access Token de producción |
 | `MP_CLAVE_AVISOS` | la clave secreta de los avisos |
-| `PRECIO_MENSUAL` | el precio en pesos, sin puntos. Por ejemplo `5000` |
-| `DIAS_DE_PRUEBA` | los días gratis al partir. `0` si no hay prueba |
+| `PRECIO_MENSUAL` | `4990` (IVA incluido; lo eligió Jaime el 2026-12-29) |
+| `DIAS_DE_PRUEBA` | `30` |
 | `VOLVER_A` | la dirección donde quede publicada la app, terminada en `/?ir=negocio` |
 | `NOMBRE_COBRO` | opcional: lo que ve el cliente en Mercado Pago (máximo 60 letras) |
 
