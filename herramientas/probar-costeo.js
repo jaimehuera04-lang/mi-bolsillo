@@ -324,6 +324,9 @@ revisar('Ganancia: lo dice antes de impuestos',
 revisar('Plurales: hamburguesas, papas, completos', ['Hamburguesa doble', 'Papas fritas', 'Completo'].map(n => Costeo.plural(n)),
   [{ palabra: 'hamburguesas', articulo: 'las' }, { palabra: 'papas', articulo: 'las' }, { palabra: 'completos', articulo: 'los' }]);
 
+revisar('El historial termina en el mes pedido, no en el anterior',
+  Costeo.historialDeResultados(negocio, '2026-10', 3).map(m => m.periodo), ['2026-08', '2026-09', '2026-10']);
+
 /* ---------------- Montos enteros, siempre ---------------- */
 const numeros = [];
 const juntar = o => {
