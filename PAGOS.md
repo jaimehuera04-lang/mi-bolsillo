@@ -27,8 +27,6 @@ reintente. Quien cancela usa todo hasta el último día que pagó.
 
 ## Antes de encenderlo
 
-- **Fusiona el PR #4** ("Que Mandar al contador no quede escondido"). Sin ese arreglo, la pregunta
-  *¿Cancelar la suscripción?* queda detrás de la hoja y no se puede tocar.
 - **Saca la app de GitHub Pages.** GitHub [no permite usarlo](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
   para operar un negocio en línea ni para vender software como servicio, y con la suscripción
   encendida la app calza en eso. Tiene que vivir en otro alojamiento antes de cobrar.
