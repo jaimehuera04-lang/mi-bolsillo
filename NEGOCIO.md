@@ -139,7 +139,7 @@ node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
 node herramientas/probar-paquete.js        # 15 pruebas de los nombres y el LEEME del paquete
 node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
 node herramientas/probar-fechas-sii.js     # 18 pruebas del vencimiento del F29
-node herramientas/probar-crecimiento.js    # 33 pruebas del resumen de crecimiento
+node herramientas/probar-crecimiento.js    # 34 pruebas del resumen de crecimiento
 node herramientas/probar-costeo.js         # 83 pruebas del costeo (el carro de completos)
 node herramientas/probar-datos-costeo.js   # 43 pruebas de insumos, recetas y gastos
 ```
