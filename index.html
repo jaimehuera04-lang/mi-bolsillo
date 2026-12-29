@@ -209,6 +209,28 @@
   <!-- ================= 1. INICIO (dashboard) ================= -->
   <main class="pantalla activa" id="pantalla-inicio">
 
+    <!-- El cambio de dirección. Aparece solo si CONFIG_TRASLADO (config-nube.js)
+         tiene la dirección nueva y esta es la antigua. Mientras dura, es lo
+         único que va antes del sueldo libre: seguir anotando acá es perderlo. -->
+    <section class="tarjeta" id="avisoTraslado" hidden>
+      <h2>Nos cambiamos de dirección</h2>
+      <p class="ayuda" style="margin-top:-4px">
+        Tus datos no se cambian solos. Llévatelos con estos pasos y no anotes más acá.
+      </p>
+      <ol style="padding-left:20px; margin:10px 0">
+        <li>Descarga tu copia y guárdala en el teléfono.</li>
+        <li>Abre <strong id="trasladoDireccion"></strong> en Safari o Chrome e instálala.</li>
+        <li>Ábrela desde su ícono nuevo, entra con tu correo y ve a
+          <em>Ajustes → Restaurar</em>. Elige la copia.</li>
+        <li>Revisa que esté todo. Recién ahí borra esta app.</li>
+      </ol>
+      <div class="fila-botones">
+        <button class="boton" id="botonTrasladoCopia">Descargar mi copia</button>
+        <a class="boton secundario" id="enlaceTraslado" target="_blank" rel="noopener"
+           style="text-decoration:none; text-align:center">Abrir la nueva</a>
+      </div>
+    </section>
+
     <!-- ============================================================
          EL SUELDO LIBRE — va PRIMERO, antes que nada.
          Es la razón de existir de la app: no lo que gastaste, sino lo
@@ -644,13 +666,14 @@ create policy "cada quien actualiza lo suyo"
       <h2>Copia de seguridad</h2>
       <p class="ayuda" style="margin-top:-4px">
         Tus datos viven solo en este dispositivo: nadie más los ve, pero tampoco se recuperan
-        solos si cambias de celular. Descarga una copia de vez en cuando.
+        solos si cambias de celular. Descarga una copia de vez en cuando: lleva todo lo que
+        anotaste y también tus fotos y archivos.
       </p>
       <div class="fila-botones" style="margin-top:12px">
         <button class="boton secundario" id="botonExportar"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#descargar"></use></svg> Descargar</button>
         <button class="boton secundario" id="botonImportar"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#subir"></use></svg> Restaurar</button>
       </div>
-      <input type="file" id="archivoImportar" accept="application/json,.json" hidden>
+      <input type="file" id="archivoImportar" accept="application/json,.json,application/zip,.zip" hidden>
       <p class="ayuda" id="pesoRespaldos"></p>
     </section>
 

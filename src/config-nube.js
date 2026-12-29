@@ -35,3 +35,16 @@ const CONFIG_NUBE = {
      Supabase. Ver AVISOS.md. */
   llaveAvisos: 'BP6P4DBI-eAyGjUrAsA41TSGsUU6y8xXkwpUP7AyqtqeCRfFWnEdmWonNYSk7IqVGIUavfOJiH0bRNJpF2CXkwE',
 };
+
+/* ============================================================
+   El traslado a otra dirección.
+
+   Mientras `hacia` esté vacío no pasa nada. Al poner acá la dirección
+   nueva, la app publicada en la ANTIGUA muestra en Inicio los pasos
+   para llevarse los datos. En la nueva no muestra nada, aunque el
+   archivo sea el mismo. Ver TRASLADO.md antes de encenderlo.
+   ============================================================ */
+const CONFIG_TRASLADO = {
+  // Ejemplo: 'https://app.meslisto.cl/'
+  hacia: '',
+};

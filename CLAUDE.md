@@ -47,8 +47,9 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 12. **Los respaldos no salen solos del aparato.** Las fotos y archivos adjuntos viven en IndexedDB
     (`storage/adjuntos.js`); el estado guarda solo la ficha `{ id, nombre, tipo, tamano }`. No
     suben a la nube ni entran en el `.json`: una boleta lleva el local, la tarjeta y la hora.
-    **Salen solo cuando la persona arma y manda el paquete del mes a su contador**, por el menú
-    de compartir del teléfono, y la pantalla dice qué va adentro antes de mandarlo.
+    **Salen solo cuando la persona lo pide**, en dos casos: el paquete del mes que le manda a su
+    contador, por el menú de compartir del teléfono, y la copia completa (`.zip`) que descarga
+    para ella misma. En los dos, la pantalla dice qué va adentro antes de que salga.
     Y el lector de comprobantes (`core/lector.js`) **propone y nunca anota solo**, mostrando de
     qué línea sacó cada dato. Ver *Entradas de datos* en [ARQUITECTURA.md](ARQUITECTURA.md).
 13. **La plata del negocio no es tu plata.** La pestaña Negocio lleva su propia contabilidad:
@@ -113,6 +114,7 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 - [SUELDO-LIBRE.md](SUELDO-LIBRE.md) — la cifra central, las cuotas, la fecha de liberación y el Modo Marzo.
 - [AVISOS.md](AVISOS.md) — las notificaciones al celular y cómo se instalan.
 - [NEGOCIO.md](NEGOCIO.md) — la pestaña Negocio: la frontera con lo personal y cómo está armada.
+- [TRASLADO.md](TRASLADO.md) — cómo pasar la app a app.meslisto.cl sin que nadie pierda datos (apagado).
 - [SEGURIDAD.md](SEGURIDAD.md) — qué protege la app, qué no, y lo que falta hacer en Supabase.
 - [ESPEC-COSTEO.md](ESPEC-COSTEO.md) — Fase 10, el costeo: costo por producto, margen, resultados y punto de equilibrio. Cómo quedó armado: *El costeo* en ARQUITECTURA.md.
 

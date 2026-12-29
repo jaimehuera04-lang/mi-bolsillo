@@ -40,6 +40,7 @@ const ARCHIVOS = [
   './src/core/crecimiento.js',
   './src/core/paquete.js',
   './src/core/cierre.js',
+  './src/core/copia.js',
   './src/storage/esquema.js',
   './src/storage/migraciones.js',
   './src/storage/almacenamiento.js',
@@ -60,6 +61,7 @@ const ARCHIVOS = [
   './src/ui/dialogos.js',
   './src/ui/archivos.js',
   './src/ui/excel.js',
+  './src/ui/copia.js',
   './src/ui/graficos.js',
   './src/ui/voz.js',
   './src/ui/ocr.js',
@@ -100,7 +102,7 @@ self.addEventListener('install', evento => {
           .then(respuesta => {
             // una respuesta con error no se guarda: mejor no tener copia
             // que tener guardada una página de error
-            if (respuesta && respuesta.ok) return cache.put(archivo, respuesta);
+            if (respuesta && respuesta.ok) return cache.put(archivo, sinRedireccion(respuesta));
           })
           // que falte uno no puede impedir que la app se instale
           .catch(() => {})
@@ -108,6 +110,15 @@ self.addEventListener('install', evento => {
       .then(() => self.skipWaiting())
   );
 });
+
+/* Cloudflare redirige /index.html a /. El navegador se niega a abrir una
+   página con una copia que quedó marcada como redirigida, y la app
+   instalada parte justo en index.html: sin internet no abriría. Con esto
+   se guarda el mismo contenido sin la marca. */
+function sinRedireccion(respuesta) {
+  if (!respuesta.redirected) return respuesta;
+  return new Response(respuesta.body, { status: respuesta.status, headers: respuesta.headers });
+}
 
 // 2. Al activarse: borramos las copias viejas
 //
@@ -165,7 +176,9 @@ self.addEventListener('fetch', evento => {
         }
         return respuesta;
       })
-      .catch(() => caches.match(evento.request).then(r => r || caches.match('./index.html')))
+      // './' y no './index.html': Cloudflare redirige /index.html a /, y el
+      // navegador no acepta una copia redirigida para abrir una página.
+      .catch(() => caches.match(evento.request).then(r => r || caches.match('./')))
   );
 });
 

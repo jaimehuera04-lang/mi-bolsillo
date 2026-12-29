@@ -1,0 +1,6 @@
+// Cómo se publica la app en Cloudflare. Todavía no se usa: ver TRASLADO.md.
+{
+  "name": "meslisto-app",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
