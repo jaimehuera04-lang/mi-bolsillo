@@ -108,7 +108,8 @@ cosas: suscribirte, ver que quede *al día*, y cancelar.
 
 ### 6. Encender
 
-Pega la dirección y la llave **pública** (`sb_publishable_…` o `anon`) en `CONFIG_PAGOS`, sube
+Pega en `CONFIG_PAGOS` la dirección, la llave **pública** (`sb_publishable_…` o `anon`) y `contacto`,
+el correo público donde se piden las devoluciones (sin él, el cobro no se enciende). Sube
 `VERSION` en `sw.js` y publica. Desde ahí rige para todos. **Para apagarlo**, deja los dos valores
 vacíos y publica de nuevo; las suscripciones ya hechas se cancelan aparte, en Mercado Pago.
 
@@ -121,6 +122,28 @@ siguen con su precio**: subirle el cobro a alguien sin avisarle no lo hace la ap
 
 Para regalar el uso (por ejemplo, a los clientes de la asesoría) hay una línea lista al final de
 [`supabase/suscripciones.sql`](supabase/suscripciones.sql).
+
+---
+
+## Devolver un cobro (derecho a retracto)
+
+Quien se arrepienta dentro de **10 días hábiles** (lunes a viernes, sin feriados), desde que se
+suscribió o desde el primer cobro, lo que pase después, recupera **todo**. La pantalla de
+suscripción lo dice junto al precio. Si cambia el plazo, cambia ahí (`ui/suscripcion.js`) y en los
+términos, los dos juntos.
+
+La app **no devuelve plata sola**. Cuando alguien te lo pida:
+
+1. **Primero cancela la suscripción**, para que no se vuelva a cobrar. Lo hace la persona en la
+   app, o tú en Mercado Pago, en tus suscripciones.
+2. En Mercado Pago entra a **Actividad**, busca el cobro por el correo de la persona, ábrelo y toca
+   **Devolver dinero**, por el total. Necesitas tener ese saldo disponible.
+3. Anula el documento tributario de ese cobro como corresponda.
+
+Estos pasos salen de una [guía de Tiendanube](https://ayuda.tiendanube.com/es_AR/122921-mercado-pago/como-devolver-el-pago-de-mi-cliente-a-traves-de-mercado-pago)
+escrita para Argentina, que da 90 días para devolver. Falta confirmarlos en tu cuenta chilena.
+
+Devolver no corta el acceso: la persona puede seguir anotando hasta el día que tenía pagado.
 
 ---
 

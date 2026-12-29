@@ -52,6 +52,10 @@ const CONFIG_PAGOS = {
   url: '',
   llavePublica: '',
 
+  /* El correo público donde se pide la devolución. Sin él el cobro no
+     se enciende: la pantalla promete un derecho y hay que poder usarlo. */
+  contacto: '',
+
   // El nombre del paquete en Google Play (android/twa-manifest.json).
   // Abierta desde ahí, la app no muestra precio ni botón de pago.
   paquetePlay: 'io.github.jaimehuera04lang.mibolsillo',

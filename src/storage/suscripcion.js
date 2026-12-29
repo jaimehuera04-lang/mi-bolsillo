@@ -25,7 +25,8 @@ const SuscripcionNube = (() => {
   const LLAVE = 'mi-bolsillo:suscripcion';
   const conf = (typeof CONFIG_PAGOS !== 'undefined' && CONFIG_PAGOS) || {};
 
-  const encendida = () => Boolean(conf.url && conf.llavePublica);
+  const encendida = () => Boolean(conf.url && conf.llavePublica && conf.contacto);
+  const contacto = () => conf.contacto || '';
 
   /* { sesion: { token, refresco, correo }, ficha, precio } */
   let guardado = leer();
@@ -193,7 +194,7 @@ const SuscripcionNube = (() => {
   }
 
   return {
-    encendida, haySesion, sesionVencida, correo, ficha, precio, estado,
+    encendida, contacto, haySesion, sesionVencida, correo, ficha, precio, estado,
     traerPrecio, mandarCodigo, entrar, actualizar, suscribir, cancelar, salir,
     desdeGooglePlay,
   };

@@ -179,6 +179,14 @@ const UiSuscripcion = (() => {
       <p class="ayuda">Guardamos tu correo y hasta cuándo está pagado. Tus ventas, gastos y clientes no pasan por ahí.</p>`);
   }
 
+  /* El derecho a retracto. Los 10 días hábiles los decidió Jaime el
+     2026-12-29. Tiene que decir lo mismo que la cláusula 7 de los
+     términos: si cambia uno, cambia el otro. */
+  const retracto = () => `
+    <p class="ayuda"><strong>Derecho a retracto.</strong> Si te arrepientes dentro de los 10 días hábiles
+      desde que te suscribes o desde el primer cobro, lo que pase después, te devolvemos todo lo que pagaste.
+      Pídelo a ${esc(S.contacto())}.</p>`;
+
   const correoSugerido = () => S.correo() || Datos.obtener().ajustes.correo || '';
 
   function paraPagar() {
@@ -192,7 +200,8 @@ const UiSuscripcion = (() => {
       cuerpo = `
         ${f.monto && !play ? `<p class="ayuda">Pagas ${esc(dinero(f.monto))} al mes con Mercado Pago (${esc(f.correoPago || '')}).</p>` : ''}
         ${e.puedeAnotar && e.fase !== 'gracia' ? '' : '<button class="boton" data-sus="revisar">Revisar mi pago</button>'}
-        <button class="boton fantasma" data-sus="cancelar">Cancelar la suscripción</button>`;
+        <button class="boton fantasma" data-sus="cancelar">Cancelar la suscripción</button>
+        ${retracto()}`;
     } else if (!play && p && p.precio > 0) {
       const hayDias = e.hasta && e.dias >= 0;
       cuerpo = `
@@ -204,6 +213,7 @@ const UiSuscripcion = (() => {
         </form>
         <p class="ayuda">${hayDias ? `El primer cobro es el ${esc(diaSiguiente(e.hasta))}.` : 'El primer cobro es hoy.'}
           Se renueva cada mes y la cancelas acá mismo cuando quieras.</p>
+        ${retracto()}
         ${f.estado === 'pending' ? '<button class="boton secundario" data-sus="revisar">Ya pagué, revisar</button>' : ''}`;
     }
     return cuerpo + `
