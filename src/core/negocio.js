@@ -174,8 +174,10 @@ const Negocio = (() => {
       vendido,                          // lo que facturaste
       costoVendido,                     // lo que te costó eso que vendiste
       margen: vendido - costoVendido,   // lo que ganaste con la venta misma
-      gastado,                          // compras y gastos del negocio
-      utilidad: vendido - costoVendido - gastado,
+      // Todo lo que salió, mercadería incluida. Sirve para la caja, NO para
+      // saber cuánto ganaste: la mercadería ya se resta al venderla (en
+      // costoVendido). La ganancia del mes es Crecimiento.gananciaDelMes.
+      gastado,
       cobrado,                          // lo que efectivamente entró
       porCobrar,                        // lo fiado que sigue afuera
       retirado,                         // lo que te pasaste a ti mismo

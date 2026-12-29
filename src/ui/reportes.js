@@ -30,6 +30,7 @@ const UiReportes = (() => {
   function pantallaEstadisticas(cabecera) {
     const { anio, mes } = window.App.mesEnPantalla();
     const r = DatosNegocio.resumenDelMes(anio, mes);
+    const g = UiCrecimiento.ganancia(anio, mes);
     const desde = Fechas.aISO(anio, mes, 1);
     const hasta = Fechas.aISO(anio, mes, Fechas.diasDelMes(anio, mes));
     const top = DatosNegocio.masVendidos(desde, hasta, 6);
@@ -39,7 +40,7 @@ const UiReportes = (() => {
     return cabecera(`Estadísticas de ${Fechas.nombreMes(anio, mes)}`) + `
       <div class="tarjeta">
         <h3>Cómo vienen los últimos seis meses</h3>
-        <p class="ayuda">Verde: lo que vendiste. Rojo: lo que gastaste.</p>
+        <p class="ayuda">Sin IVA. Verde: lo que vendiste. Rojo: lo que costó, con los gastos del mes.</p>
         <div class="grafico" id="graficoNegocioMeses"></div>
       </div>
 
@@ -63,13 +64,15 @@ const UiReportes = (() => {
           <div><span>Ventas</span><strong>${r.cuantasVentas}</strong></div>
           <div><span>Venta promedio</span><strong>${dinero(r.ticketPromedio)}</strong></div>
           <div><span>Vendiste</span><strong>${dinero(r.vendido)}</strong></div>
-          <div><span>Te costó reponer</span><strong>${dinero(r.costoVendido)}</strong></div>
-          <div><span>Ganancia de la venta</span><strong class="verde">${dinero(r.margen)}</strong></div>
-          <div><span>Gastos del negocio</span><strong class="rojo">${dinero(r.gastado)}</strong></div>
-          <div><span>Ganaste de verdad</span><strong class="${r.utilidad < 0 ? 'rojo' : 'verde'}">${dinero(r.utilidad)}</strong></div>
-          <div><span>Margen</span><strong>${r.vendido ? Math.round(r.margen / r.vendido * 100) : 0}%</strong></div>
+          <div><span>IVA de esas ventas</span><strong>${dinero(g.iva)}</strong></div>
+          <div><span>Te costó reponer</span><strong>${dinero(g.costo)}</strong></div>
+          <div><span>Dejó la venta</span><strong class="${g.deja < 0 ? 'rojo' : 'verde'}">${dinero(g.deja)}</strong></div>
+          <div><span>Gastos del mes</span><strong class="rojo">${dinero(g.gastos)}</strong></div>
+          <div><span>Ganaste</span><strong class="${g.ganancia < 0 ? 'rojo' : 'verde'}">${dinero(g.ganancia)}</strong></div>
         </div>
-        ${explicarMargen(r)}
+        ${explicarMargen(g)}
+        <p class="ayuda">Los gastos del mes van sin la mercadería: esa se descuenta cuando la vendes.
+           Es antes de impuestos; el impuesto lo ve tu contador.</p>
       </div>
 
       ${medios.length ? `
@@ -104,24 +107,24 @@ const UiReportes = (() => {
     transferencia: '📲 Transferencia', fiado: '🕓 Fiado',
   };
 
-  function explicarMargen(r) {
-    if (!r.vendido) {
+  function explicarMargen(g) {
+    if (!g.ventasNetas) {
       return '<p class="ayuda">Cuando vendas algo este mes, acá vas a ver cuánto ganaste de verdad.</p>';
     }
-    const margen = Math.round(r.margen / r.vendido * 100);
-    if (r.utilidad < 0) {
+    const margen = Math.round(g.dejaPorMil / 10);
+    if (g.ganancia < 0) {
       return `<div class="consejo" style="margin-top:12px"><strong>${Iconos.ico('alerta')} Este mes el negocio perdió plata</strong>
-        Vendiste ${dinero(r.vendido)}, pero entre reponer y los gastos se fueron
-        ${dinero(r.costoVendido + r.gastado)}. Mira si hay un gasto que se pueda mover de mes
+        Vendiste ${dinero(g.ventasNetas)} sin IVA, y entre reponer y los gastos se fueron
+        ${dinero(g.costo + g.gastos)}. Mira si hay un gasto que se pueda mover de mes
         o un precio que lleve mucho tiempo sin subir.</div>`;
     }
     if (margen < 20) {
       return `<div class="consejo" style="margin-top:12px"><strong>Tu margen es ${margen}%</strong>
-        De cada ${dinero(1000)} que vendes, te quedan ${dinero(Math.round(margen * 10))}.
+        De cada ${dinero(1000)} que vendes sin IVA, te quedan ${dinero(margen * 10)}.
         Es apretado: cualquier gasto nuevo se te come la ganancia.</div>`;
     }
     return `<div class="consejo" style="margin-top:12px"><strong>Tu margen es ${margen}%</strong>
-      De cada ${dinero(1000)} que vendes, te quedan ${dinero(Math.round(margen * 10))} antes de los gastos.</div>`;
+      De cada ${dinero(1000)} que vendes sin IVA, te quedan ${dinero(margen * 10)} antes de los gastos.</div>`;
   }
 
   const barraSimple = (nombre, valor, maximo) => `
@@ -148,12 +151,16 @@ const UiReportes = (() => {
       // "ingresos" es lo que vendiste y "gastos" lo que te costó todo.
       // Graficos.barras pide 'etiqueta', 'ingresos' y 'gastos'. Para el
       // negocio, lo verde es lo que vendiste y lo rojo es todo lo que te
-      // costó: reponer más los gastos. Sin la etiqueta, debajo de cada
+      // costó: reponer lo vendido más los gastos del mes, sin IVA y sin
+      // contar la mercadería que sigue en la bodega. Sin la etiqueta, debajo de cada
       // par de barras salía la palabra "undefined".
       const meses = DatosNegocio.historialMeses(anio, mes, 6).map(m => ({
         etiqueta: Fechas.NOMBRES_MES[m.mes].slice(0, 3),
-        ingresos: m.vendido,
-        gastos: m.costoVendido + m.gastado,
+        g: UiCrecimiento.ganancia(m.anio, m.mes),
+      })).map(({ etiqueta, g }) => ({
+        etiqueta,
+        ingresos: g.ventasNetas,
+        gastos: g.costo + g.gastos,
       }));
       Graficos.barras(caja, meses, { nombreVerde: 'Vendiste', nombreRojo: 'Te costó' });
     }
@@ -741,6 +748,7 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
 
   function hojasDelMes(anio, mes) {
     const r = DatosNegocio.resumenDelMes(anio, mes);
+    const g = UiCrecimiento.ganancia(anio, mes);
     const ventas = DatosNegocio.ventasDelMes(anio, mes);
     const compras = DatosNegocio.comprasDelMes(anio, mes);
     const desde = Fechas.aISO(anio, mes, 1);
@@ -757,12 +765,14 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
         ['', ''],
         ['Ventas del mes', [r.cuantasVentas, 'numero']],
         ['Vendiste', r.vendido],
-        ['Te costó reponer lo vendido', r.costoVendido],
-        ['Ganancia de la venta', r.margen],
-        ['Gastos del negocio', r.gastado],
-        [['Ganaste de verdad', 'destacado'], [r.utilidad, 'pesosGrande']],
+        ['IVA de esas ventas', g.iva],
+        ['Te costó reponer lo vendido', g.costo],
+        ['Dejó la venta', g.deja],
+        ['Gastos del mes, sin la mercadería', g.gastos],
+        [['Ganaste, antes de impuestos', 'destacado'], [g.ganancia, 'pesosGrande']],
         ['', ''],
         ['Entró a la caja', r.cobrado],
+        ['Salió en compras y gastos', r.gastado],
         ['Te deben todavía', r.porCobrar],
         ['Te pasaste a tu bolsillo', r.retirado],
         [['Queda en caja', 'destacado'], [r.caja, 'pesosGrande']],
@@ -909,22 +919,24 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
 
   function hojaAnual(anio) {
     const meses = [];
-    for (let m = 0; m < 12; m++) meses.push(DatosNegocio.resumenDelMes(anio, m));
+    for (let m = 0; m < 12; m++) {
+      meses.push({ mes: m, caja: DatosNegocio.resumenDelMes(anio, m).caja, ...UiCrecimiento.ganancia(anio, m) });
+    }
     return {
       nombre: String(anio),
       columnas: [
         { titulo: 'Mes', ancho: 14 },
         { titulo: 'Ventas', ancho: 9, tipo: 'numero' },
         { titulo: 'Vendido', ...COL.pesos() },
+        { titulo: 'Sin IVA', ...COL.pesos() },
         { titulo: 'Costo', ...COL.pesos() },
-        { titulo: 'Ganancia', ...COL.pesos() },
         { titulo: 'Gastos', ...COL.pesos() },
-        { titulo: 'Utilidad', ...COL.pesos() },
+        { titulo: 'Ganancia', ...COL.pesos() },
         { titulo: 'Caja', ...COL.pesos() },
       ],
       filas: meses.map(m => [
         Fechas.NOMBRES_MES[m.mes], m.cuantasVentas, m.vendido,
-        m.costoVendido, m.margen, m.gastado, m.utilidad, m.caja,
+        m.ventasNetas, m.costo, m.gastos, m.ganancia, m.caja,
       ]),
       graficos: [{
         tipo: 'barras',
@@ -933,8 +945,8 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
         series: [
           { ref: 'C2:C13', nombreRef: 'C1', nombre: 'Vendido', color: '#10a072',
             cache: meses.map(m => m.vendido) },
-          { ref: 'G2:G13', nombreRef: 'G1', nombre: 'Utilidad', color: '#3b7dd8',
-            cache: meses.map(m => m.utilidad) },
+          { ref: 'G2:G13', nombreRef: 'G1', nombre: 'Ganancia', color: '#3b7dd8',
+            cache: meses.map(m => m.ganancia) },
         ],
         cacheCategorias: meses.map(m => Fechas.NOMBRES_MES[m.mes]),
         ancla: { columna: 9, fila: 1 }, ancho: 12, alto: 15,
