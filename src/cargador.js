@@ -49,6 +49,10 @@ const Cargador = (() => {
       'src/ui/catalogo.js',
       'src/datos-costeo.js',
       'src/ui/costeo.js',
+      // La suscripción mensual (PAGOS.md): la regla, el servidor y la hoja.
+      'src/core/suscripcion.js',
+      'src/storage/suscripcion.js',
+      'src/ui/suscripcion.js',
       'src/ui/negocio.js',
     ],
     // Recortar y aclarar una foto. Lo usan el perfil y los productos.

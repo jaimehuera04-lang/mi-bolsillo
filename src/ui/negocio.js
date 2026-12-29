@@ -109,6 +109,8 @@ const UiNegocio = (() => {
           </p>` : ''}
       </div>
 
+      ${UiSuscripcion.tarjeta()}
+
       ${tarjetaFechasSii()}
 
       ${avisos.length ? `
@@ -659,6 +661,7 @@ const UiNegocio = (() => {
      ============================================================ */
 
   function abrirVender() {
+    if (!UiSuscripcion.permite()) return UiSuscripcion.abrir();
     vista.carrito = [];
     vista.clienteVenta = null;
     vista.empleadoVenta = null;
@@ -867,7 +870,15 @@ const UiNegocio = (() => {
      4. LOS FORMULARIOS
      ============================================================ */
 
+  /* Lo que anota algo NUEVO, que es lo único que la suscripción pausa.
+     Corregir lo que ya existe no se tranca nunca (core/suscripcion.js). */
+  const SIEMPRE_NUEVO = ['compra', 'gasto', 'compraInsumo'];
+  const NUEVO_SIN_ID = ['producto', 'cotizacion', 'ficha', 'insumo'];
+  const anotaAlgoNuevo = (tipo, extra) => SIEMPRE_NUEVO.includes(tipo)
+    || (NUEVO_SIN_ID.includes(tipo) && !(extra && extra.id));
+
   function abrirFormulario(tipo, extra) {
+    if (anotaAlgoNuevo(tipo, extra) && !UiSuscripcion.permite()) return UiSuscripcion.abrir();
     const caja = $$$('negocioForm');
     if (!caja) return;
     vista.fotosPendientes = [];
@@ -1340,6 +1351,7 @@ const UiNegocio = (() => {
           <div><h3>${esc(p.nombre)}</h3><p class="ayuda">${esc(p.rubro || 'Sin rubro')}</p></div>
         </div>
         <button class="boton secundario" data-form="perfil" style="margin-top:12px">Editar los datos</button>
+        ${UiSuscripcion.enAjustes()}
       </div>
 
       <div class="tarjeta">
@@ -1432,7 +1444,8 @@ const UiNegocio = (() => {
           <strong>${esc(p.nombre)}</strong> está encendido. Lo administras desde la pestaña
           Negocio, abajo a la derecha.
         </p>
-        <button class="boton secundario" id="irAlNegocio">Ir a mi negocio</button>`;
+        <button class="boton secundario" id="irAlNegocio">Ir a mi negocio</button>
+        ${UiSuscripcion.enAjustes()}`;
       return;
     }
 
@@ -1464,6 +1477,7 @@ const UiNegocio = (() => {
     document.addEventListener('change', alCambiar);
     // Las pantallas del costeo tienen sus propios escuchas (data-cst-*).
     UiCosteo.conectar();
+    UiSuscripcion.conectar();
   }
 
   /* Los nombres que reconoce el escucha de toques.
@@ -2246,6 +2260,7 @@ const UiNegocio = (() => {
   }
 
   async function convertirCotizacion(id) {
+    if (!UiSuscripcion.permite()) return UiSuscripcion.abrir();
     const q = DatosNegocio.cotizacionPorId(id);
     const seguro = await Dialogos.confirmar({
       titulo: '¿El cliente aceptó?',

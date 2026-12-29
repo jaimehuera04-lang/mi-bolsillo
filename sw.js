@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v88';
+const VERSION = 'mi-bolsillo-v89';
 
 const ARCHIVOS = [
   './',
@@ -39,12 +39,14 @@ const ARCHIVOS = [
   './src/core/costeo.js',
   './src/core/paquete.js',
   './src/core/cierre.js',
+  './src/core/suscripcion.js',
   './src/storage/esquema.js',
   './src/storage/migraciones.js',
   './src/storage/almacenamiento.js',
   './src/storage/adjuntos.js',
   './src/storage/nube.js',
   './src/storage/avisos.js',
+  './src/storage/suscripcion.js',
 
   /* El SQL de las notificaciones. Va acá porque la hoja que lo
      muestra lo baja de este archivo, y sin cache esa hoja se queda
@@ -67,6 +69,7 @@ const ARCHIVOS = [
   './src/ui/catalogo.js',
   './src/ui/reportes.js',
   './src/ui/costeo.js',
+  './src/ui/suscripcion.js',
   './src/ui/negocio.js',
   './src/ui/app.js',
   './manifest.json',
