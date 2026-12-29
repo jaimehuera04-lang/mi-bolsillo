@@ -1,6 +1,6 @@
 # NEGOCIO — la pestaña de quien además vende algo
 
-Mi Bolsillo es una app de finanzas **personales**. Esta pestaña es otra cosa: un
+Mes Listo es una app de finanzas **personales**. Esta pestaña es otra cosa: un
 administrador de negocio chico —inventario, ventas, clientes, catálogo— metido dentro de la
 misma app.
 
@@ -75,6 +75,16 @@ hay forma de que quede descuadrado por un guardado a medias. Un conteo a mano gu
 **Cada venta queda fotografiada.** La línea guarda el nombre, el precio y el costo del
 momento. Si mañana subes el precio, el total de un mes cerrado no cambia solo.
 
+**Precio al detalle y por mayor.** El producto (y cada variante) puede tener un
+`precioMayor` opcional; 0 quiere decir que se vende a un solo precio, y una variante sin el
+suyo usa el del producto. Al vender, arriba se elige *Al detalle* o *Por mayor*, y cada línea
+se puede cambiar sola. Si el producto dice desde cuántas unidades va (`mayorDesde`, por
+ejemplo 10 poleras), el carro cambia al precio por mayor solo al llegar a esa cantidad y
+vuelve al detalle si se bajan; una línea que la persona cambió a mano se queda como la dejó.
+La línea por mayor queda con `mayor: true` y su precio fotografiado, así
+el contador ve por qué esa venta salió más barata. Si nadie tiene precio por mayor, la pantalla
+de vender no muestra nada nuevo.
+
 **Vender sin stock está permitido.** La app avisa, pero no bloquea: en el mesón a veces hay
 que vender igual y cuadrar la bodega después. Bloquearlo obliga a mentirle a la app con un
 cliente esperando.
@@ -129,7 +139,7 @@ node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
 node herramientas/probar-paquete.js        # 15 pruebas de los nombres y el LEEME del paquete
 node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
 node herramientas/probar-fechas-sii.js     # 18 pruebas del vencimiento del F29
-node herramientas/probar-crecimiento.js    # 33 pruebas del resumen de crecimiento
+node herramientas/probar-crecimiento.js    # 34 pruebas del resumen de crecimiento
 node herramientas/probar-costeo.js         # 83 pruebas del costeo (el carro de completos)
 node herramientas/probar-datos-costeo.js   # 43 pruebas de insumos, recetas y gastos
 ```

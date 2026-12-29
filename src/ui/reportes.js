@@ -424,7 +424,7 @@ const UiReportes = (() => {
         ['Ventas netas del mes (base del PPM)', '', '', '', r.ventasNetas],
       ]),
       ['', '', '', '', ''],
-      [['Hecho con Mi Bolsillo a partir de lo que anotó el negocio. Es una estimación: '
+      [['Hecho con Mes Listo a partir de lo que anotó el negocio. Es una estimación: '
         + 'el F29 lo calcula el contador. La app no emite documentos, no se conecta al SII '
         + 'y no calcula el PPM. Las ventas sin documento y sin tipo anotado van aparte y sin IVA calculado.', 'parrafo'],
         '', '', '', ''],
@@ -858,7 +858,7 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
         p.variantes.forEach(v => filas.push([
           p.nombre, v.nombre, v.sku || p.sku || '', p.categoria || '',
           DatosNegocio.stockDe(p.id, v.id), p.stockMinimo,
-          v.precio, v.costo,
+          v.precio, DatosNegocio.precioMayorDe(p, v) || '', v.costo,
           Math.round(DatosNegocio.stockDe(p.id, v.id) * v.costo),
           p.activo === false ? 'archivado' : 'activo',
         ]));
@@ -867,7 +867,7 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
         filas.push([
           p.nombre, '', p.sku || '', p.categoria || '',
           p.controlaStock === false ? '' : hay, p.stockMinimo,
-          p.precio, p.costo,
+          p.precio, DatosNegocio.precioMayorDe(p, null) || '', p.costo,
           p.controlaStock === false ? 0 : Math.round(hay * p.costo),
           p.activo === false ? 'archivado' : (p.controlaStock === false ? 'servicio' : 'activo'),
         ]);
@@ -884,6 +884,7 @@ Este es el envío N° ${envio.numero} de este mes: la corrección del anterior.`
         { titulo: 'Quedan', ancho: 10, tipo: 'numero' },
         { titulo: 'Avisar en', ancho: 10, tipo: 'numero' },
         { titulo: 'Precio', ...COL.pesos(12) },
+        { titulo: 'Por mayor', ...COL.pesos(12) },
         { titulo: 'Costo', ...COL.pesos(12) },
         { titulo: 'Vale', ...COL.pesos() },
         { titulo: 'Estado', ancho: 12 },

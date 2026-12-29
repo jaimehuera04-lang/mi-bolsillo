@@ -129,6 +129,13 @@ rank.productos[0].precio = 1100;
 revisar('Si ya subió el precio, no se lo repite',
   tipos(Crecimiento.resumen(rank, '2026-12', '2026-12-10')).includes('deja_poco'), false);
 
+rank.productos[0].precio = 1000;
+rank.productos[0].precioMayor = 900;
+rank.ventas.push(venta('2026-12-03', [['Bebida', 20, 900, 850]]));
+rank.ventas[rank.ventas.length - 1].lineas[0].mayor = true;
+revisar('Vender por mayor no se confunde con haber subido el precio',
+  tipos(Crecimiento.resumen(rank, '2026-12', '2026-12-10')).includes('deja_poco'), true);
+
 const pierde = negocio({ productos: [producto('Queso', 1190, 1200)],
   ventas: [venta('2026-12-02', [['Queso', 10, 1190, 1200]], { documento: 'boleta' })] });
 r = Crecimiento.resumen(pierde, '2026-12', '2026-12-10');

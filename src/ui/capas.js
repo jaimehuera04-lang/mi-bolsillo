@@ -2,7 +2,7 @@
    src/ui/capas.js
    LAS CAPAS: todo lo que se pone encima de la pantalla.
 
-   Esto es lo que hace que Mi Bolsillo se sienta una app y no una
+   Esto es lo que hace que Mes Listo se sienta una app y no una
    página web. Una app tiene capas: una hoja que sube, un cajón
    que entra, una ventana que pregunta. Y todas obedecen las
    mismas reglas, que es justamente lo que uno nota cuando NO

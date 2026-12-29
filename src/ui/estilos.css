@@ -1,6 +1,6 @@
 @charset "UTF-8";
 /* ============================================================
-   Mi Bolsillo - hoja de estilos
+   Mes Listo - hoja de estilos
    Todo está comentado para que puedas cambiar colores y tamaños
    sin miedo. Los "--nombre" de abajo son variables: cambias el
    valor una sola vez y se actualiza en toda la app.
@@ -297,7 +297,7 @@ input.con-error:focus { outline-color: var(--rojo); }
    es la señal de que hay algo pasando por debajo. */
 .app.desplazado .cabecera { box-shadow: 0 8px 20px rgba(10, 25, 40, .22); }
 /* Con el ☰ al lado, el encabezado quedó con menos ancho para repartir.
-   Sin estos "nowrap", "Mi Bolsillo" y "septiembre 2026" se partían en
+   Sin estos "nowrap", "Mes Listo" y "septiembre 2026" se partían en
    dos líneas y el encabezado crecía al doble. Lo que cede es el saludo,
    que se corta con puntos suspensivos: es lo menos importante de los
    tres. */
@@ -340,7 +340,7 @@ input.con-error:focus { outline-color: var(--rojo); }
 .chip-mes button.analisis:active { transform: scale(.85); }
 
 /* En un teléfono angosto (360 px, el más común en Chile) no caben el
-   ☰, "Mi Bolsillo" y el mes en una sola fila: el título quedaba
+   ☰, "Mes Listo" y el mes en una sola fila: el título quedaba
    montado debajo del chip. Ahí el chip baja a su propia fila, a todo
    el ancho, con el mes al centro y las flechas a los lados, que además
    quedan más fáciles de tocar. */

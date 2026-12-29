@@ -1,7 +1,13 @@
-# Mi Bolsillo
+# Mes Listo
 App web / PWA para emprendedores chilenos y su contador, con las finanzas personales del dueño aparte (CLP). HTML, CSS y JS puro, sin build. Publicada en https://jaimehuera04-lang.github.io/mi-bolsillo/
 
-**La idea (desde el 2026-11-30):** Mi Bolsillo es **el cuaderno del emprendedor en el que su contador
+**El nombre:** hasta el 2026-12-24 se llamó Mi Bolsillo, que en Chile es marca registrada de otra
+empresa. Lo que ve la persona dice Mes Listo. Las claves internas (`mi-bolsillo` en localStorage,
+IndexedDB, la caché y la nube) y la dirección de la app **no se cambian**: ahí están los datos de
+quienes ya la usan. La página de presentación vive en [pagina/](pagina/) y se publica aparte, en
+https://meslisto.cl/ (ver [pagina/PUBLICAR.md](pagina/PUBLICAR.md)).
+
+**La idea (desde el 2026-11-30):** Mes Listo es **el cuaderno del emprendedor en el que su contador
 puede confiar**. Registra todo lo del negocio, con su papel y sin borrar nada, y se lo entrega
 ordenado al contador cada mes. Es la herramienta de la asesoría de Jaime Huera para sus clientes.
 
@@ -41,8 +47,9 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 12. **Los respaldos no salen solos del aparato.** Las fotos y archivos adjuntos viven en IndexedDB
     (`storage/adjuntos.js`); el estado guarda solo la ficha `{ id, nombre, tipo, tamano }`. No
     suben a la nube ni entran en el `.json`: una boleta lleva el local, la tarjeta y la hora.
-    **Salen solo cuando la persona arma y manda el paquete del mes a su contador**, por el menú
-    de compartir del teléfono, y la pantalla dice qué va adentro antes de mandarlo.
+    **Salen solo cuando la persona lo pide**, en dos casos: el paquete del mes que le manda a su
+    contador, por el menú de compartir del teléfono, y la copia completa (`.zip`) que descarga
+    para ella misma. En los dos, la pantalla dice qué va adentro antes de que salga.
     Y el lector de comprobantes (`core/lector.js`) **propone y nunca anota solo**, mostrando de
     qué línea sacó cada dato. Ver *Entradas de datos* en [ARQUITECTURA.md](ARQUITECTURA.md).
 13. **La plata del negocio no es tu plata.** La pestaña Negocio lleva su propia contabilidad:
@@ -107,6 +114,7 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 - [SUELDO-LIBRE.md](SUELDO-LIBRE.md) — la cifra central, las cuotas, la fecha de liberación y el Modo Marzo.
 - [AVISOS.md](AVISOS.md) — las notificaciones al celular y cómo se instalan.
 - [NEGOCIO.md](NEGOCIO.md) — la pestaña Negocio: la frontera con lo personal y cómo está armada.
+- [TRASLADO.md](TRASLADO.md) — cómo pasar la app a app.meslisto.cl sin que nadie pierda datos (apagado).
 - [SEGURIDAD.md](SEGURIDAD.md) — qué protege la app, qué no, y lo que falta hacer en Supabase.
 - [ESPEC-COSTEO.md](ESPEC-COSTEO.md) — Fase 10, el costeo: costo por producto, margen, resultados y punto de equilibrio. Cómo quedó armado: *El costeo* en ARQUITECTURA.md.
 
