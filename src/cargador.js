@@ -41,11 +41,14 @@ const Cargador = (() => {
       // El IVA del resumen para el contador (Fase F). Antes de reportes.js, que lo usa.
       'src/core/iva.js',
       'src/core/costeo.js',
+      // Mes contra mes, qué deja más y qué mejorar. Usa costeo.js.
+      'src/core/crecimiento.js',
       // Los nombres y el LEEME del paquete del contador (G3).
       'src/core/paquete.js',
       // La huella del cierre de mes (G4).
       'src/core/cierre.js',
       'src/ui/reportes.js',
+      'src/ui/crecimiento.js',
       'src/ui/catalogo.js',
       'src/datos-costeo.js',
       'src/ui/costeo.js',

@@ -69,6 +69,7 @@ const UiNegocio = (() => {
 
     const { anio, mes } = window.App.mesEnPantalla();
     const r = DatosNegocio.resumenDelMes(anio, mes);
+    const g = UiCrecimiento.ganancia(anio, mes);
     const avisos = DatosNegocio.alertas();
     const p = DatosNegocio.perfil();
 
@@ -96,20 +97,23 @@ const UiNegocio = (() => {
         </div>
 
         <div class="negocio-detalle">
-          <div><span>Ganancia de lo vendido</span><strong>${dinero(r.margen)}</strong></div>
-          <div><span>Gastos del negocio</span><strong>${dinero(r.gastado)}</strong></div>
+          <div><span>Dejó lo vendido</span><strong>${dinero(g.deja)}</strong></div>
+          <div><span>Compras y gastos</span><strong>${dinero(r.gastado)}</strong></div>
           <div><span>Te deben</span><strong class="${r.porCobrar > 0 ? 'rojo' : ''}">${dinero(r.porCobrar)}</strong></div>
           <div><span>Te pagaste a ti</span><strong>${dinero(r.retirado)}</strong></div>
         </div>
 
         ${r.vendido > 0 ? `
           <p class="ayuda negocio-explicacion">
-            De los ${dinero(r.vendido)} que vendiste, ${dinero(r.costoVendido)} eran para reponer.
-            Lo que de verdad ganaste este mes fue ${dinero(r.utilidad)}.
+            De los ${dinero(r.vendido)} que vendiste, ${dinero(g.costo)} eran para reponer${g.iva ? `
+            y ${dinero(g.iva)} son IVA` : ''}. Descontando los gastos del mes,
+            ${g.ganancia < 0 ? `faltan ${dinero(-g.ganancia)} para cubrirlos` : `ganaste ${dinero(g.ganancia)}`}.
           </p>` : ''}
       </div>
 
       ${UiSuscripcion.tarjeta()}
+
+      ${UiCrecimiento.tarjeta()}
 
       ${tarjetaFechasSii()}
 
@@ -199,7 +203,7 @@ const UiNegocio = (() => {
     if (!caja || !vista.seccion) return;
     const pintores = {
       productos, ventas, gastos, cotizaciones, catalogo,
-      estadisticas, reportes, retiros, bitacora, pendientes,
+      estadisticas, crecimiento, reportes, retiros, bitacora, pendientes,
       clientes:    () => fichas('clientes',    'Clientes',    '🙋', 'al cliente'),
       proveedores: () => fichas('proveedores', 'Proveedores', '🚚', 'al proveedor'),
       empleados:   () => fichas('empleados',   'Mi equipo',   '👥', 'a la persona'),
@@ -2334,6 +2338,7 @@ const UiNegocio = (() => {
 
   const catalogo      = () => UiCatalogo.pantalla(cabecera);
   const estadisticas  = () => UiReportes.pantallaEstadisticas(cabecera);
+  const crecimiento   = () => UiCrecimiento.pantalla(cabecera);
   const reportes      = () => UiReportes.pantallaReportes(cabecera);
   const mostrarComprobante = venta => UiReportes.comprobante(venta);
 

@@ -975,12 +975,12 @@ create policy "cada quien actualiza lo suyo"
       <pre class="bloque-sql" id="bloqueSqlAvisos">Cargando…</pre>
     </div>
   </div>
-  <div class="mensajito" id="mensajito"></div>
+  <!-- OJO: toda hoja (.telon) va ACÁ ADENTRO de .app. Las ventanas de
+       confirmar y el mensajito viven en .app, y como .app es "fixed", sus
+       alturas (--capa-*) solo valen contra lo que esté adentro. Una hoja
+       que quede afuera las tapa: así quedó escondido el botón "Mandar" del
+       paquete del contador. Lo revisa herramientas/probar-capas.js. -->
 
-</div><!-- fin .app -->
-
-  <!-- El orden importa: cada archivo usa los de más arriba.
-       datos fijos -> motor de calculo -> almacenamiento -> fachada -> pantalla -->
   <!-- ================= HABLAR =================
        La hoja del micrófono. Se rellena entera desde src/ui/voz.js. -->
   <div class="telon" id="telonVoz">
@@ -1048,6 +1048,12 @@ create policy "cada quien actualiza lo suyo"
        dejara subir la foto. Ya nos pasó con los respaldos. -->
   <input type="file" id="archivoFotoNegocio" multiple hidden>
 
+  <div class="mensajito" id="mensajito"></div>
+
+</div><!-- fin .app -->
+
+  <!-- El orden importa: cada archivo usa los de más arriba.
+       datos fijos -> motor de calculo -> almacenamiento -> fachada -> pantalla -->
   <!-- ARRANQUE: acá va SOLO lo que hace falta para dibujar la primera
        pantalla. Todo esto el teléfono lo tiene que leer entero antes de
        mostrar un número, así que cada archivo que sobra acá es tiempo
