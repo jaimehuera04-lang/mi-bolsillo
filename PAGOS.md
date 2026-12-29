@@ -29,6 +29,13 @@ reintente. Quien cancela usa todo hasta el último día que pagó.
 
 - **Fusiona el PR #4** ("Que Mandar al contador no quede escondido"). Sin ese arreglo, la pregunta
   *¿Cancelar la suscripción?* queda detrás de la hoja y no se puede tocar.
+- **Saca la app de GitHub Pages.** GitHub [no permite usarlo](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+  para operar un negocio en línea ni para vender software como servicio, y con la suscripción
+  encendida la app calza en eso. Tiene que vivir en otro alojamiento antes de cobrar.
+  **Ojo con el traslado:** los datos de cada persona están amarrados a la dirección actual. En la
+  dirección nueva la app parte vacía, así que cada uno tiene que bajar su copia en la antigua y
+  cargarla en la nueva. Las fotos y PDF adjuntos **no van en esa copia** (regla 12): hay que
+  resolver cómo se llevan antes de mover a nadie.
 - **Avísales a los que ya usan el Negocio.** Al encender el cobro, la app les pide entrar con su
   correo antes de seguir anotando, y ahí parte su prueba.
 - Tu cuenta de Mercado Pago tiene que ser la del negocio que cobra, con **inicio de actividades**.
@@ -89,7 +96,7 @@ En **Edge Functions → Secrets**:
 | `MP_CLAVE_AVISOS` | la clave secreta de los avisos |
 | `PRECIO_MENSUAL` | el precio en pesos, sin puntos. Por ejemplo `5000` |
 | `DIAS_DE_PRUEBA` | los días gratis al partir. `0` si no hay prueba |
-| `VOLVER_A` | `https://jaimehuera04-lang.github.io/mi-bolsillo/?ir=negocio` |
+| `VOLVER_A` | la dirección donde quede publicada la app, terminada en `/?ir=negocio` |
 | `NOMBRE_COBRO` | opcional: lo que ve el cliente en Mercado Pago (máximo 60 letras) |
 
 Los dos primeros **los pegas tú y no van en ningún otro lado**: ni en el código, ni en un chat. Con
