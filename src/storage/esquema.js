@@ -186,6 +186,7 @@ const Esquema = (() => {
 
       /* productos: lo que vendes.
          precio y costo en pesos enteros, como todo acá.
+         precioMayor es opcional (0 = un solo precio): el de venta por mayor.
          controlaStock apagado sirve para servicios (un corte de pelo
          no tiene existencias). Las 'variantes' son talla, color o
          sabor: cada una lleva su propio SKU, precio y stock, y cuando

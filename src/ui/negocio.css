@@ -325,6 +325,7 @@
 .mas-opciones summary { cursor: pointer; color: var(--marca-texto); font-weight: 700; font-size: 14px; }
 button.enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--marca-texto);
   text-decoration: underline; cursor: pointer; }
+.precio-venta { margin: 4px 0 10px; }
 
 /* ---------- El resumen de crecimiento (ui/crecimiento.js) ---------- */
 .tarjeta-crecimiento {
