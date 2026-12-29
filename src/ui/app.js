@@ -1786,10 +1786,10 @@
     Adjuntos.peso().then(({ cantidad, bytes }) => {
       caja.textContent = cantidad
         ? `Tienes ${cantidad} ${cantidad === 1 ? 'respaldo guardado' : 'respaldos guardados'} `
-          + `(${Archivos.pesoLegible(bytes)}). Las fotos y los archivos se quedan en este `
-          + 'aparato: ni suben a la nube ni entran en la copia de seguridad.'
-        : 'Las fotos y archivos que adjuntes se quedan en este aparato: ni suben a la nube '
-          + 'ni entran en la copia de seguridad.';
+          + `(${Archivos.pesoLegible(bytes)}). No suben a la nube: salen de este aparato solo `
+          + 'en la copia que descargas o en el paquete que le mandas a tu contador.'
+        : 'Las fotos y archivos que adjuntes se quedan en este aparato y no suben a la nube. '
+          + 'Van en la copia que descargas.';
     });
   }
 
@@ -2117,11 +2117,49 @@
   }
 
   /* ---------------- 12. Copia de seguridad ---------------- */
-  function exportarArchivo() {
-    const blob = new Blob([Datos.exportar()], { type: 'application/json' });
-    descargar(blob, `mi-bolsillo-${Datos.hoyISO()}.json`);
+
+  /** Solo los datos, sin fotos. Sale en el mismo toque. */
+  function descargarSoloDatos() {
+    descargar(new Blob([Datos.exportar()], { type: 'application/json' }),
+      `mi-bolsillo-${Datos.hoyISO()}.json`);
     Datos.marcarRespaldo();
     avisar('Copia descargada');
+  }
+
+  /** La copia: un .json si no hay fotos ni archivos, y si hay, un .zip con todo. */
+  async function exportarArchivo() {
+    if (!Datos.idsDeAdjuntosVivos().size) return descargarSoloDatos();
+
+    avisar('Armando tu copia…');
+    let copia;
+    try {
+      await Cargador.traer('copia');
+      copia = await UiCopia.armar();
+    } catch (e) {
+      const soloDatos = await Dialogos.confirmar({
+        titulo: 'No pudimos incluir tus fotos y archivos',
+        texto: 'Puedes descargar una copia solo con lo que anotaste. Tus fotos siguen en este teléfono.',
+        aceptar: 'Descargar sin fotos', cancelar: 'Ahora no', alAceptar: descargarSoloDatos,
+      });
+      return soloDatos;
+    }
+
+    // Regla 12: las fotos salen solo si la persona lo decide, y sabiendo
+    // qué va adentro. Se arma ANTES de preguntar porque en el iPhone la
+    // descarga tiene que salir del toque mismo.
+    await Dialogos.confirmar({
+      titulo: 'Lo que va en tu copia',
+      texto: `Todo lo que anotaste y ${UiCopia.cuantos(copia.van)}. Pesa ${Archivos.pesoLegible(copia.blob.size)}.`
+        + (copia.faltan ? `\n\nOjo: ${copia.faltan} ${copia.faltan === 1 ? 'no está' : 'no están'} en este teléfono y no `
+          + `${copia.faltan === 1 ? 'va' : 'van'} en la copia.` : '')
+        + '\n\nGuárdala en un lugar tuyo: quien la tenga puede ver todo.',
+      aceptar: 'Descargar', cancelar: 'Ahora no',
+      alAceptar: () => {
+        descargar(copia.blob, `mi-bolsillo-${Datos.hoyISO()}.zip`);
+        Datos.marcarRespaldo();
+        avisar('Copia descargada');
+      },
+    });
   }
 
   /* ---------------- 12b. Las planillas de Excel ----------------
@@ -2660,23 +2698,57 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function importarArchivo(archivo) {
-    const lector = new FileReader();
-    lector.onload = () => {
-      try {
-        const r = Datos.importar(lector.result);
-        cargarAjustesEnFormulario();
-        ocultarRegistro();
-        dibujar();
-        avisar(r.migro
-          ? 'Datos restaurados y actualizados al formato nuevo'
-          : 'Datos restaurados');
-      } catch (e) {
-        // el mensaje viene del validador y ya está escrito para una persona
-        avisar(e.message || 'Ese archivo no se pudo leer');
+  /** Restaurar reemplaza todo. Si ya hay algo anotado, se pregunta. */
+  function confirmarRestaurar(fotos) {
+    const e = Datos.obtener();
+    const n = e.negocio || {};
+    const hayAlgo = e.movimientos.length
+      || ['ventas', 'compras', 'productos'].some(l => (n[l] || []).length);
+    if (!hayAlgo) return Promise.resolve(true);
+    return Dialogos.confirmar({
+      titulo: '¿Reemplazar lo que hay en este teléfono?',
+      texto: `La copia${fotos ? ` trae ${UiCopia.cuantos(fotos)} y` : ''} reemplaza todo lo anotado acá. `
+        + 'Si lo necesitas, descarga primero una copia de lo actual.',
+      aceptar: 'Reemplazar', cancelar: 'Cancelar', peligro: true,
+    });
+  }
+
+  async function importarArchivo(archivo) {
+    try {
+      // Un .zip empieza con "PK". Se mira el contenido y no el nombre,
+      // que cualquiera puede haber cambiado.
+      const firma = new Uint8Array(await archivo.slice(0, 2).arrayBuffer());
+      let r;
+      if (firma[0] === 0x50 && firma[1] === 0x4b) {
+        await Cargador.traer('copia');
+        r = await UiCopia.restaurar(archivo, confirmarRestaurar);
+        if (!r) return;
+      } else {
+        const texto = await archivo.text();
+        if (!(await confirmarRestaurar(0))) return;
+        r = Datos.importar(texto);
       }
-    };
-    lector.readAsText(archivo);
+      cargarAjustesEnFormulario();
+      ocultarRegistro();
+      dibujar();
+      mostrarPesoDeRespaldos();
+      avisar(r.migro
+        ? 'Datos restaurados y actualizados al formato nuevo'
+        : r.archivos ? `Datos restaurados, con ${UiCopia.cuantos(r.archivos)}` : 'Datos restaurados');
+    } catch (e) {
+      // el mensaje viene del validador y ya está escrito para una persona
+      avisar(e.message || 'Ese archivo no se pudo leer');
+    }
+  }
+
+  /** Los pasos del cambio de dirección, solo en la dirección antigua. */
+  function mostrarTraslado() {
+    let nueva;
+    try { nueva = new URL(CONFIG_TRASLADO.hacia); } catch (e) { return; }
+    if (nueva.protocol !== 'https:' || nueva.origin === window.location.origin) return;
+    $$$('trasladoDireccion').textContent = nueva.host;
+    $$$('enlaceTraslado').href = nueva.href;
+    $$$('avisoTraslado').hidden = false;
   }
 
   /* ---------------- 13. Instalación en el celular ---------------- */
@@ -3354,6 +3426,7 @@
     });
 
     $$$('botonExportar').addEventListener('click', exportarArchivo);
+    $$$('botonTrasladoCopia').addEventListener('click', exportarArchivo);
     $$$('botonExcel').addEventListener('click', exportarExcel);
     $$$('botonAnalisisMes').addEventListener('click', () => {
       vibrar(9);
@@ -3514,6 +3587,7 @@
     prepararArrastreDeArchivos();
     conectarEventos();
     prepararNube();
+    mostrarTraslado();
     actualizarSaludo();
     cargarAjustesEnFormulario();
     mostrarPesoDeRespaldos();

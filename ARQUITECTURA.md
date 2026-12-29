@@ -237,11 +237,12 @@ o el teléfono sigue mostrando la copia guardada anterior.
 
 ## Salidas de datos
 
-Son dos, y no hay que confundirlas:
+No hay que confundirlas:
 
 | | Qué es | Para qué | La app la vuelve a leer |
 |---|---|---|---|
-| **`.json`** (Ajustes → Descargar) | copia fiel del objeto guardado, con `schemaVersion` | respaldar y restaurar | **sí**, con Restaurar |
+| **`.json`** (Ajustes → Descargar, sin fotos guardadas) | copia fiel del objeto guardado, con `schemaVersion` | respaldar y restaurar | **sí**, con Restaurar |
+| **`.zip` completo** (Ajustes → Descargar, con fotos o archivos) | ese mismo `.json` más cada adjunto (`core/copia.js`) | respaldar, cambiar de teléfono o de dirección | **sí**, con Restaurar |
 | **`.xlsx` completo** (Ajustes → Descargar en Excel) | siete hojas con gráficos: portada, movimientos, gastos por categoría, cuentas, metas, topes y resumen mensual | mirar, hacer cuentas aparte, mandársela a alguien | **no**, es de ida |
 | **`.xlsx` del mes** (el 📊 del selector de mes) | el cierre de un mes: análisis con su aspecto a mejorar, categorías, movimientos y comparación | revisar cómo cerró el mes | **no**, es de ida |
 
@@ -361,8 +362,8 @@ que de verdad no se puede perder. Así que:
 - el estado guarda solo la ficha: `{ id, nombre, tipo, tamano }`;
 - las fotos se comprimen a 1600 píxeles de lado antes de guardarse (de 3 MB a ~250 KB).
 
-**Consecuencia honesta, y hay que decirla en pantalla: los respaldos no viajan.** No suben a la
-nube y no entran en el `.json` de la copia de seguridad. Si suben, el nombre del comercio, tu
+**Consecuencia honesta, y hay que decirla en pantalla: los respaldos no viajan solos.** No suben a
+la nube y no entran en el `.json`; van en la copia completa `.zip` que la persona descarga. Si suben, el nombre del comercio, tu
 tarjeta y la hora de cada compra terminan en un servidor, que es exactamente lo que la sección
 *Privacidad e IA* dice que no pasa. Cuando un movimiento llega por la nube desde otro aparato,
 el clip aparece igual y el visor explica que la foto se quedó allá, en vez de mostrar un hueco.
