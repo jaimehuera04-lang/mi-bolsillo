@@ -195,7 +195,7 @@ revisar('Cobrado: lo fiado no entró completo', r.cobrado, 9720 + 5000);
 revisar('Por cobrar: lo que sigue afuera', r.porCobrar, 18000);
 revisar('Gastado: las compras del negocio', r.gastado, 60000);
 revisar('Margen: vendido menos lo que costó', r.margen, (9720 + 23000) - (5850 + 19000));
-revisar('Utilidad: el margen menos los gastos', r.utilidad, (9720 + 23000) - (5850 + 19000) - 60000);
+revisar('No hay una segunda ganancia acá: es una sola, la de core/crecimiento.js', 'utilidad' in r, false);
 revisar('Retirado: lo que te pasaste a ti mismo', r.retirado, 30000);
 revisar('Caja: lo que entró menos lo que salió', r.caja, (9720 + 5000) - 60000 - 30000);
 revisar('Ticket promedio', r.ticketPromedio, Math.round((9720 + 23000) / 2));
