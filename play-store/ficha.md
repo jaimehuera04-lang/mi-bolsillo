@@ -1,15 +1,18 @@
 # Ficha de Google Play — textos para pegar
 
-*Play Console → Crecimiento → Presencia en la tienda → Ficha principal.* Idioma por defecto:
+*Play Console → Crecimiento → Presencia en la tienda → Ficha principal.*
+
+**Ojo:** la ficha no puede decir el precio ni dónde pagar, porque desde Play no se cobra (ver
+`seguridad-de-los-datos.md`, sección *Pagos*). Por eso estos textos no lo mencionan. Idioma por defecto:
 **Español (Latinoamérica) – es-419**. Los largos están contados con los límites de Google.
 
 ## Nombre de la app (máx. 30)
 
 ```
-Mi Bolsillo: ventas y contador
+Mes Listo: ventas y contador
 ```
 
-Otras opciones: `Mi Bolsillo` (11) si prefieres solo la marca.
+Otra opción: `Mes Listo` (9), solo la marca.
 
 ## Descripción breve (máx. 80)
 
@@ -20,7 +23,7 @@ Anota ventas y compras con su boleta y mándale el mes ordenado a tu contador.
 ## Descripción completa (máx. 4.000)
 
 ```
-Mi Bolsillo es el cuaderno de tu negocio en el que tu contador puede confiar.
+Mes Listo es el registro de tu negocio en el que tu contador puede confiar.
 
 Anotas lo que vendes y lo que compras, con su boleta o factura, y a fin de mes le mandas todo ordenado a tu contador por WhatsApp o correo. Sin planillas, sin bolsas de boletas y sin "después te lo paso".
 
@@ -34,12 +37,12 @@ PARA TU NEGOCIO
 • Una estimación del IVA del mes, para que no te pille por sorpresa. El F29 lo sigue haciendo tu contador.
 
 TU PLATA, APARTE
-Mezclar la plata del negocio con la tuya es el primer error que tu contador tiene que arreglar. Mi Bolsillo las separa: lo que sacas del negocio para ti queda como un retiro, y tus gastos personales van en su propio lado.
+Mezclar la plata del negocio con la tuya es el primer error que tu contador tiene que arreglar. Mes Listo las separa: lo que sacas del negocio para ti queda como un retiro, y tus gastos personales van en su propio lado.
 
 Ahí ves tu sueldo libre: lo que te queda de verdad cada mes después de las cuotas, el arriendo, la isapre, el CAE y lo que ya prometiste. Y te avisa antes de que llegue marzo.
 
 TUS DATOS SE QUEDAN EN TU TELÉFONO
-• No necesitas crear cuenta ni contraseña.
+• Sin contraseñas: para el área Negocio entras con un código que llega a tu correo.
 • Lo que anotas vive en tu teléfono. Sale solo cuando tú le mandas el mes a tu contador o descargas una copia.
 • Sin publicidad y sin seguimiento.
 • Funciona sin internet.
@@ -47,7 +50,7 @@ TUS DATOS SE QUEDAN EN TU TELÉFONO
 PENSADA PARA CHILE
 Pesos chilenos, boletas y facturas, Cuenta RUT, feriados, el mes de marzo y la forma en que hablamos. "Cinco lucas" son $5.000.
 
-Mi Bolsillo no emite documentos tributarios ni se conecta al SII: ordena lo que anotas para que tu contador haga su trabajo más rápido y con menos errores.
+Mes Listo no emite documentos tributarios ni se conecta al SII: ordena lo que anotas para que tu contador haga su trabajo más rápido y con menos errores.
 ```
 
 ## Datos de la ficha
@@ -57,8 +60,8 @@ Mi Bolsillo no emite documentos tributarios ni se conecta al SII: ordena lo que 
 | Categoría | **Empresa** (alternativa: Finanzas) |
 | Etiquetas | Contabilidad, Pequeñas empresas, Finanzas personales |
 | Correo de contacto | *[tu correo de contacto — es público]* |
-| Sitio web | `https://jaimehuera04-lang.github.io/mi-bolsillo/` |
-| Política de privacidad | `https://jaimehuera04-lang.github.io/mi-bolsillo/privacidad.html` |
+| Sitio web | `https://meslisto.cl/` |
+| Política de privacidad | `https://meslisto.cl/privacidad` (cuando esté aprobada y publicada) |
 | Precio | Gratis |
 | Países | Chile (puedes sumar otros después) |
 
