@@ -90,7 +90,7 @@ const Paquete = (() => {
       // Lo que pidió el contador y sigue abierto (G5).
       ...((pendientes || []).length ? ['', 'Lo que pediste y sigue pendiente:', ...pendientes.map(p => `- ${p}`)] : []),
       '',
-      'Hecho con Mi Bolsillo a partir de lo que anotó el negocio. El IVA es una estimación:',
+      'Hecho con Mes Listo a partir de lo que anotó el negocio. El IVA es una estimación:',
       'el F29 lo calcula el contador. La app no emite documentos ni se conecta al SII.',
     ];
     return lineas.join('\r\n') + '\r\n';

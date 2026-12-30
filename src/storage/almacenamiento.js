@@ -285,10 +285,10 @@ const Almacenamiento = (() => {
     try {
       entrante = JSON.parse(textoJson);
     } catch (e) {
-      throw new Error('Ese archivo no es un respaldo de Mi Bolsillo.');
+      throw new Error('Ese archivo no es un respaldo de Mes Listo.');
     }
     if (!entrante || typeof entrante !== 'object' || Array.isArray(entrante)) {
-      throw new Error('Ese archivo no es un respaldo de Mi Bolsillo.');
+      throw new Error('Ese archivo no es un respaldo de Mes Listo.');
     }
     if (!Array.isArray(entrante.movimientos)) {
       throw new Error('Ese archivo no tiene la lista de movimientos, así que no es un respaldo válido.');

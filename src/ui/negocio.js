@@ -69,6 +69,7 @@ const UiNegocio = (() => {
 
     const { anio, mes } = window.App.mesEnPantalla();
     const r = DatosNegocio.resumenDelMes(anio, mes);
+    const g = UiCrecimiento.ganancia(anio, mes);
     const avisos = DatosNegocio.alertas();
     const p = DatosNegocio.perfil();
 
@@ -96,18 +97,21 @@ const UiNegocio = (() => {
         </div>
 
         <div class="negocio-detalle">
-          <div><span>Ganancia de lo vendido</span><strong>${dinero(r.margen)}</strong></div>
-          <div><span>Gastos del negocio</span><strong>${dinero(r.gastado)}</strong></div>
+          <div><span>Dejó lo vendido</span><strong>${dinero(g.deja)}</strong></div>
+          <div><span>Compras y gastos</span><strong>${dinero(r.gastado)}</strong></div>
           <div><span>Te deben</span><strong class="${r.porCobrar > 0 ? 'rojo' : ''}">${dinero(r.porCobrar)}</strong></div>
           <div><span>Te pagaste a ti</span><strong>${dinero(r.retirado)}</strong></div>
         </div>
 
         ${r.vendido > 0 ? `
           <p class="ayuda negocio-explicacion">
-            De los ${dinero(r.vendido)} que vendiste, ${dinero(r.costoVendido)} eran para reponer.
-            Lo que de verdad ganaste este mes fue ${dinero(r.utilidad)}.
+            De los ${dinero(r.vendido)} que vendiste, ${dinero(g.costo)} eran para reponer${g.iva ? `
+            y ${dinero(g.iva)} son IVA` : ''}. Descontando los gastos del mes,
+            ${g.ganancia < 0 ? `faltan ${dinero(-g.ganancia)} para cubrirlos` : `ganaste ${dinero(g.ganancia)}`}.
           </p>` : ''}
       </div>
+
+      ${UiCrecimiento.tarjeta()}
 
       ${tarjetaFechasSii()}
 
@@ -197,7 +201,7 @@ const UiNegocio = (() => {
     if (!caja || !vista.seccion) return;
     const pintores = {
       productos, ventas, gastos, cotizaciones, catalogo,
-      estadisticas, reportes, retiros, bitacora, pendientes,
+      estadisticas, crecimiento, reportes, retiros, bitacora, pendientes,
       clientes:    () => fichas('clientes',    'Clientes',    '🙋', 'al cliente'),
       proveedores: () => fichas('proveedores', 'Proveedores', '🚚', 'al proveedor'),
       empleados:   () => fichas('empleados',   'Mi equipo',   '👥', 'a la persona'),
@@ -298,6 +302,8 @@ const UiNegocio = (() => {
         </div>
         <div class="monto">
           <strong>${dinero(p.precio)}</strong>
+          ${p.precioMayor > 0 ? `<span class="ayuda">por mayor ${dinero(p.precioMayor)}${
+            p.mayorDesde > 0 ? ` desde ${verCantidad(p.mayorDesde)}` : ''}</span>` : ''}
           <span class="ayuda">te cuesta ${dinero(p.costo)}${p.receta ? " · receta" : ""}</span>
         </div>
       </li>`;
@@ -664,6 +670,7 @@ const UiNegocio = (() => {
     vista.empleadoVenta = null;
     vista.descuentoVenta = 0;
     vista.documentoVenta = null;
+    vista.ventaMayor = false;
     pintarVender();
     window.App.abrirHoja('telonNegocioVender');
   }
@@ -676,6 +683,9 @@ const UiNegocio = (() => {
     const total = Math.max(0, bruto - vista.descuentoVenta);
     const disponibles = DatosNegocio.productos()
       .filter(p => calza(`${p.nombre} ${p.sku}`));
+    // El selector de precio solo aparece si algún producto tiene precio
+    // por mayor. Quien vende a un solo precio no ve nada nuevo.
+    const hayMayor = DatosNegocio.productos().some(tienePrecioMayor);
 
     caja.innerHTML = `
       <div class="tarjeta-titulo">
@@ -683,13 +693,23 @@ const UiNegocio = (() => {
         <button class="boton fantasma chico" data-cerrar-negocio="telonNegocioVender">Cerrar</button>
       </div>
 
+      ${hayMayor ? `
+        <div class="pestanas-grafico precio-venta" role="group" aria-label="¿A qué precio vendes?">
+          <button type="button" data-modo-precio="detalle" class="${vista.ventaMayor ? '' : 'activa'}"
+                  aria-pressed="${!vista.ventaMayor}">Al detalle</button>
+          <button type="button" data-modo-precio="mayor" class="${vista.ventaMayor ? 'activa' : ''}"
+                  aria-pressed="${Boolean(vista.ventaMayor)}">Por mayor</button>
+        </div>` : ''}
+
       ${vista.carrito.length ? `
         <ul class="lista carrito">
           ${vista.carrito.map((l, i) => `
             <li class="linea-carrito">
               <div class="info">
                 <strong>${esc(l.nombre)}</strong>
-                <span class="ayuda">${dinero(l.precio)} cada uno</span>
+                <span class="ayuda">${dinero(l.precio)} cada uno${l.mayor ? ' · por mayor' : ''}
+                  ${lineaConMayor(l) ? ` · <button type="button" class="enlace" data-cambiar-precio="${i}">${
+                    l.mayor ? 'cobrar al detalle' : 'cobrar por mayor'}</button>` : ''}</span>
               </div>
               <div class="contador">
                 <button type="button" class="boton fantasma chico" data-menos="${i}">−</button>
@@ -766,7 +786,7 @@ const UiNegocio = (() => {
                   data-vender="${p.id}" data-variante="${v.id}">
             <span class="nombre">${esc(p.nombre)}</span>
             <span class="variante">${esc(v.nombre)}</span>
-            <span class="precio">${dinero(v.precio)}</span>
+            <span class="precio">${dinero(DatosNegocio.precioDe(p, v, vista.ventaMayor))}</span>
             ${p.controlaStock === false ? '' : `<span class="stock">${verCantidad(hay)}</span>`}
           </button>`;
       }).join('');
@@ -776,28 +796,103 @@ const UiNegocio = (() => {
       <button class="boton-producto ${hay <= 0 && p.controlaStock !== false ? 'sin-stock' : ''}"
               data-vender="${p.id}">
         <span class="nombre">${esc(p.nombre)}</span>
-        <span class="precio">${dinero(p.precio)}</span>
+        <span class="precio">${dinero(DatosNegocio.precioDe(p, null, vista.ventaMayor))}</span>
         ${p.controlaStock === false ? '<span class="stock">servicio</span>' : `<span class="stock">${verCantidad(hay)}</span>`}
       </button>`;
+  }
+
+  /* ---------------- Al detalle o por mayor ----------------
+     El modo de arriba decide a qué precio entra lo que tocas. Cada
+     línea se puede cambiar sola, porque a veces se lleva una caja por
+     mayor y un par de cosas sueltas al detalle.                    */
+
+  const tienePrecioMayor = p =>
+    DatosNegocio.precioMayorDe(p, null) > 0 ||
+    (p.variantes || []).some(v => DatosNegocio.precioMayorDe(p, v) > 0);
+
+  function productoYVariante(l) {
+    const p = DatosNegocio.productoPorId(l.productoId);
+    const v = p && l.varianteId ? (p.variantes || []).find(x => x.id === l.varianteId) : null;
+    return { p, v };
+  }
+
+  function lineaConMayor(l) {
+    const { p, v } = productoYVariante(l);
+    return Boolean(p) && DatosNegocio.precioMayorDe(p, v) > 0;
+  }
+
+  /** Pone una línea al detalle o por mayor, y la junta con su gemela si ya estaba. */
+  function ponerPrecio(l, mayor) {
+    const { p, v } = productoYVariante(l);
+    if (!p) return;
+    l.mayor = mayor && DatosNegocio.precioMayorDe(p, v) > 0;
+    l.precio = DatosNegocio.precioDe(p, v, l.mayor);
+  }
+
+  /**
+   * El precio que le toca a una línea por sí sola: por mayor si arriba
+   * dice "Por mayor" o si la cantidad llegó al mínimo del producto. Una
+   * línea que la persona cambió a mano (l.manual) se queda como la dejó.
+   */
+  function precioSolo(l) {
+    if (l.manual) return;
+    const { p, v } = productoYVariante(l);
+    if (!p) return;
+    ponerPrecio(l, Boolean(vista.ventaMayor) || DatosNegocio.llegaAMayor(p, v, l.cantidad));
+  }
+
+  function juntarLineasIguales() {
+    const juntas = [];
+    vista.carrito.forEach(l => {
+      const gemela = juntas.find(x => x.productoId === l.productoId
+        && x.varianteId === l.varianteId && Boolean(x.mayor) === Boolean(l.mayor));
+      if (gemela) gemela.cantidad = Math.round((gemela.cantidad + l.cantidad) * 1000) / 1000;
+      else juntas.push(l);
+    });
+    vista.carrito = juntas;
+  }
+
+  function cambiarModoPrecio(modo) {
+    vista.ventaMayor = modo === 'mayor';
+    vista.carrito.forEach(l => { l.manual = false; precioSolo(l); });
+    juntarLineasIguales();
+    pintarVender();
+  }
+
+  function cambiarPrecioDeLinea(indice) {
+    const l = vista.carrito[indice];
+    if (!l) return;
+    ponerPrecio(l, !l.mayor);
+    l.manual = true;
+    juntarLineasIguales();
+    pintarVender();
   }
 
   function alCarrito(productoId, varianteId) {
     const p = DatosNegocio.productoPorId(productoId);
     if (!p) return;
     const v = varianteId ? (p.variantes || []).find(x => x.id === varianteId) : null;
-    const ya = vista.carrito.find(l => l.productoId === productoId && l.varianteId === (varianteId || null));
+    const mayor = Boolean(vista.ventaMayor) && DatosNegocio.precioMayorDe(p, v) > 0;
+    // Se suma a la línea que la app maneja sola; una cambiada a mano
+    // solo si ya está al precio que se pediría ahora.
+    const mismo = l => l.productoId === productoId && l.varianteId === (varianteId || null);
+    const ya = vista.carrito.find(l => mismo(l) && !l.manual)
+      || vista.carrito.find(l => mismo(l) && Boolean(l.mayor) === mayor);
     if (ya) {
       ya.cantidad = Math.round((ya.cantidad + 1) * 1000) / 1000;
+      precioSolo(ya);
     } else {
       vista.carrito.push({
         productoId,
         varianteId: varianteId || null,
         nombre: v ? `${p.nombre} — ${v.nombre}` : p.nombre,
         cantidad: 1,
-        precio: v ? v.precio : p.precio,
+        precio: DatosNegocio.precioDe(p, v, mayor),
+        mayor,
         // Con receta el costo lo pone la receta al guardar la venta.
         costo: v ? v.costo : (p.receta ? undefined : p.costo),
       });
+      precioSolo(vista.carrito[vista.carrito.length - 1]);
     }
     window.App.vibrar(6);
     pintarVender();
@@ -910,13 +1005,24 @@ const UiNegocio = (() => {
         <input type="text" id="pNombre" value="${esc(p ? p.nombre : '')}" required
                placeholder="Bebida 1,5 L" autocomplete="off">
 
+        ${conReceta ? `
+          <label for="pOrigen">¿Cómo lo consigues?</label>
+          <select id="pOrigen">
+            <option value="hago">Lo hago yo (con receta)</option>
+            <option value="compro">Lo compro hecho y lo revendo</option>
+          </select>` : ''}
+
         <div class="fila-dos">
           <div>
             <label for="pPrecio">Lo vendes en</label>
             <input type="number" id="pPrecio" inputmode="numeric" min="0" step="1"
                    value="${p ? p.precio : ''}" placeholder="1990">
           </div>
-          ${conReceta ? '' : p && p.receta ? `<div>
+          ${conReceta ? `<div id="zonaCostoReventa" hidden>
+            <label for="pCosto">Te cuesta</label>
+            <input type="number" id="pCosto" inputmode="numeric" min="0" step="1"
+                   value="" placeholder="1200">
+          </div>` : p && p.receta ? `<div>
             <label>Te cuesta</label>
             <p style="margin:8px 0 0"><strong>${dinero(p.costo)}</strong></p>
           </div>` : `<div>
@@ -925,11 +1031,27 @@ const UiNegocio = (() => {
                    value="${p ? p.costo : ''}" placeholder="1200">
           </div>`}
         </div>
-        <p class="ayuda">${conReceta
+        <p class="ayuda" id="ayudaCostoProducto">${conReceta
           ? 'Lo que te cuesta no lo escribes: al guardar le armas la receta y la app lo calcula.'
           : p && p.receta
             ? 'Lo calcula su receta (ingredientes y mano de obra) y cambia cuando cambian tus compras. Para cambiarla: Costos y márgenes.'
             : 'Con esos dos números la app sabe cuánto ganas de verdad, no solo cuánto vendiste.'}</p>
+
+        <div class="fila-dos">
+          <div>
+            <label for="pPrecioMayor">Por mayor (opcional)</label>
+            <input type="number" id="pPrecioMayor" inputmode="numeric" min="0" step="1"
+                   value="${p && p.precioMayor > 0 ? p.precioMayor : ''}" placeholder="3500">
+          </div>
+          <div>
+            <label for="pMayorDesde">Desde cuántas</label>
+            <input type="number" id="pMayorDesde" inputmode="decimal" min="0" step="any"
+                   value="${p && p.mayorDesde > 0 ? p.mayorDesde : ''}" placeholder="10">
+          </div>
+        </div>
+        <p class="ayuda">Si a quien te lleva harto le cobras menos. Por ejemplo, 3.500 cada una desde 10.
+          Al vender, la app pone el precio por mayor sola cuando llegas a esa cantidad.
+          Sin cantidad, lo eliges tú al vender. Vacío: se vende a un solo precio.</p>
 
         <label class="interruptor">
           <input type="checkbox" id="pControlaStock" ${stock ? 'checked' : ''}>
@@ -1027,6 +1149,10 @@ const UiNegocio = (() => {
                    value="${v ? v.costo : p.costo}">
           </div>
         </div>
+        <label for="vPrecioMayor">Por mayor (opcional)</label>
+        <input type="number" id="vPrecioMayor" inputmode="numeric" min="0" step="1"
+               value="${(v ? v.precioMayor : p.precioMayor) > 0 ? (v ? v.precioMayor : p.precioMayor) : ''}"
+               placeholder="Vacío: usa el del producto, si tiene">
         ${v ? '' : `
           <label for="vStock">¿Cuántas tienes?</label>
           <input type="number" id="vStock" inputmode="decimal" min="0" step="any" value="0">`}
@@ -1474,7 +1600,7 @@ const UiNegocio = (() => {
      lista, agregar una rama es agregar una palabra acá al lado. */
   const ATRIBUTOS = [
     'negocio', 'respaldo', 'pendiente', 'seccion', 'cerrarNegocio', 'form', 'producto', 'venta', 'compra',
-    'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar',
+    'cotizacion', 'ficha', 'retiro', 'vender', 'mas', 'menos', 'cobrar', 'modoPrecio', 'cambiarPrecio',
     'nuevaVariante', 'varianteDe', 'borrarProducto', 'borrarFicha',
     'borrarCotizacion', 'borrarVariante', 'convertir', 'quitarLinea',
   ];
@@ -1528,6 +1654,8 @@ const UiNegocio = (() => {
     if (d.mas !== undefined)        return cambiarCantidad(Number(d.mas), 1);
     if (d.menos !== undefined)      return cambiarCantidad(Number(d.menos), -1);
     if (d.cobrar)                   return cobrar(d.cobrar);
+    if (d.modoPrecio)               return cambiarModoPrecio(d.modoPrecio);
+    if (d.cambiarPrecio !== undefined) return cambiarPrecioDeLinea(Number(d.cambiarPrecio));
 
     /* --- abrir un elemento de una lista --- */
     if (d.producto)                 return abrirFormulario('producto', { id: d.producto });
@@ -1593,6 +1721,23 @@ const UiNegocio = (() => {
   }
 
   function alCambiar(e) {
+    if (e.target.id === 'pOrigen') {
+      // Desde Costos: lo que se compra hecho (una polera, una bebida) no
+      // lleva receta; su costo se escribe a mano y se cuenta en bodega.
+      const compro = e.target.value === 'compro';
+      const zona = $$$('zonaCostoReventa');
+      if (zona) zona.hidden = !compro;
+      const ayuda = $$$('ayudaCostoProducto');
+      if (ayuda) ayuda.textContent = compro
+        ? 'Escribe lo que te costó cada uno. Con eso la app sabe cuánto te deja cada venta.'
+        : 'Lo que te cuesta no lo escribes: al guardar le armas la receta y la app lo calcula.';
+      const stock = $$$('pControlaStock');
+      if (stock && stock.checked !== compro) {
+        stock.checked = compro;
+        const zonaStock = $$$('zonaStock');
+        if (zonaStock) zonaStock.hidden = !compro;
+      }
+    }
     if (e.target.id === 'pControlaStock') {
       const zona = $$$('zonaStock');
       if (zona) zona.hidden = !e.target.checked;
@@ -1636,15 +1781,28 @@ const UiNegocio = (() => {
     if (!l) return;
     l.cantidad = Math.round((l.cantidad + delta) * 1000) / 1000;
     if (l.cantidad <= 0) vista.carrito.splice(indice, 1);
+    else precioSolo(l);
+    juntarLineasIguales();
     pintarVender();
   }
 
   /* ---------------- Guardar ---------------- */
 
+  /* Mientras se guarda, un segundo toque en «Guardar» no hace nada. En un
+     teléfono lento el doble toque anotaba dos veces, o el segundo se
+     quejaba de que el producto ya existía cuando el primero ya había
+     pasado a la receta, y parecía que la app se trababa. */
+  let guardando = false;
+
   async function alEnviar(e) {
     if (e.target.id !== 'formNegocio') return;
     e.preventDefault();
-    const d = e.target.dataset;
+    if (guardando) return;
+    guardando = true;
+    try { await guardarFormulario(e.target.dataset); } finally { guardando = false; }
+  }
+
+  async function guardarFormulario(d) {
     try {
       const guardadores = {
         producto: guardarProducto, variante: guardarVariante, stock: guardarStock,
@@ -1679,6 +1837,8 @@ const UiNegocio = (() => {
     const datos = {
       nombre: txt('pNombre'),
       precio: num('pPrecio') || 0,
+      precioMayor: num('pPrecioMayor') || 0,
+      mayorDesde: num('pMayorDesde') || 0,
       // Sin el campo (tiene receta), el costo no se toca.
       costo: $$$('pCosto') ? (num('pCosto') || 0) : undefined,
       controlaStock: marcado('pControlaStock'),
@@ -1705,7 +1865,7 @@ const UiNegocio = (() => {
       const nuevo = DatosNegocio.agregarProducto(datos);
       vista.fotosPendientes = [];
       // Si lo creó desde el costeo, lo que sigue es armar su receta.
-      if (vista.seccion === 'costos' || vista.seccion === 'insumos') {
+      if ((vista.seccion === 'costos' || vista.seccion === 'insumos') && txt('pOrigen') !== 'compro') {
         avisar('Producto agregado. Ahora dime qué lleva.');
         return { siguiente: ['receta', { id: nuevo.id }] };
       }
@@ -1717,11 +1877,11 @@ const UiNegocio = (() => {
   function guardarVariante(d) {
     if (d.variante) {
       DatosNegocio.editarVariante(d.id, d.variante, {
-        nombre: txt('vNombre'), precio: num('vPrecio'), costo: num('vCosto'),
+        nombre: txt('vNombre'), precio: num('vPrecio'), precioMayor: num('vPrecioMayor') || 0, costo: num('vCosto'),
       });
     } else {
       DatosNegocio.agregarVariante(d.id, {
-        nombre: txt('vNombre'), precio: num('vPrecio'), costo: num('vCosto'),
+        nombre: txt('vNombre'), precio: num('vPrecio'), precioMayor: num('vPrecioMayor') || 0, costo: num('vCosto'),
         stockInicial: num('vStock') || 0,
       });
     }
@@ -2014,7 +2174,7 @@ const UiNegocio = (() => {
     const cliente = DatosNegocio.nombreDeFicha('clientes', v.clienteId);
 
     const detalle = v.lineas.map(l =>
-      `${verCantidad(l.cantidad)} × ${l.nombre} — ${dinero(DatosNegocio.totalDeLinea(l))}`).join('\n');
+      `${verCantidad(l.cantidad)} × ${l.nombre}${l.mayor ? ' (por mayor)' : ''} — ${dinero(DatosNegocio.totalDeLinea(l))}`).join('\n');
 
     if (v.estado === 'anulada') {
       return Dialogos.avisar({
@@ -2319,6 +2479,7 @@ const UiNegocio = (() => {
 
   const catalogo      = () => UiCatalogo.pantalla(cabecera);
   const estadisticas  = () => UiReportes.pantallaEstadisticas(cabecera);
+  const crecimiento   = () => UiCrecimiento.pantalla(cabecera);
   const reportes      = () => UiReportes.pantallaReportes(cabecera);
   const mostrarComprobante = venta => UiReportes.comprobante(venta);
 

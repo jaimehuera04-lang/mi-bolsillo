@@ -65,6 +65,6 @@ http.createServer((peticion, respuesta) => {
     respuesta.end(contenido);
   });
 }).listen(PUERTO, HOST, () => {
-  console.log(`Mi Bolsillo corriendo en http://localhost:${PUERTO}`
+  console.log(`Mes Listo corriendo en http://localhost:${PUERTO}`
     + (HOST === '0.0.0.0' ? '  (ABIERTO a tu red wifi)' : ''));
 });

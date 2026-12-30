@@ -655,7 +655,7 @@ const Costeo = (() => {
   /** 'AAAA-MM' corrido k meses hacia atrás. */
   function periodoAnterior(periodo, k) {
     const [a, m] = periodo.split('-').map(Number);
-    const total = a * 12 + (m - 1) - (k || 1);
+    const total = a * 12 + (m - 1) - (k === undefined ? 1 : k);   // 0 es el mismo mes
     return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
   }
 

@@ -1,6 +1,6 @@
 # NEGOCIO — la pestaña de quien además vende algo
 
-Mi Bolsillo es una app de finanzas **personales**. Esta pestaña es otra cosa: un
+Mes Listo es una app de finanzas **personales**. Esta pestaña es otra cosa: un
 administrador de negocio chico —inventario, ventas, clientes, catálogo— metido dentro de la
 misma app.
 
@@ -75,6 +75,16 @@ hay forma de que quede descuadrado por un guardado a medias. Un conteo a mano gu
 **Cada venta queda fotografiada.** La línea guarda el nombre, el precio y el costo del
 momento. Si mañana subes el precio, el total de un mes cerrado no cambia solo.
 
+**Precio al detalle y por mayor.** El producto (y cada variante) puede tener un
+`precioMayor` opcional; 0 quiere decir que se vende a un solo precio, y una variante sin el
+suyo usa el del producto. Al vender, arriba se elige *Al detalle* o *Por mayor*, y cada línea
+se puede cambiar sola. Si el producto dice desde cuántas unidades va (`mayorDesde`, por
+ejemplo 10 poleras), el carro cambia al precio por mayor solo al llegar a esa cantidad y
+vuelve al detalle si se bajan; una línea que la persona cambió a mano se queda como la dejó.
+La línea por mayor queda con `mayor: true` y su precio fotografiado, así
+el contador ve por qué esa venta salió más barata. Si nadie tiene precio por mayor, la pantalla
+de vender no muestra nada nuevo.
+
 **Vender sin stock está permitido.** La app avisa, pero no bloquea: en el mesón a veces hay
 que vender igual y cuadrar la bodega después. Bloquearlo obliga a mentirle a la app con un
 cliente esperando.
@@ -99,10 +109,12 @@ creer que te fue bien un mes que te dejó sin plata para reponer.
 src/core/negocio.js      funciones puras: entra el negocio, sale un número
 src/core/iva.js          el IVA del mes y el resumen para el contador (Fase F)
 src/core/costeo.js       costo por producto, margen, resultados (Fase 10)
+src/core/crecimiento.js  la ganancia del mes, mes contra mes y qué conviene mejorar
 src/datos-negocio.js     la puerta: valida, llama y guarda. Acá vive el puente.
 src/datos-costeo.js      la puerta del costeo: insumos, recetas, gastos que se repiten
 src/ui/negocio.js        las pantallas
 src/ui/costeo.js         Costos y márgenes, la ficha de costo e Insumos
+src/ui/crecimiento.js    el resumen de crecimiento
 src/ui/negocio.css       sus estilos, aparte para poder sacarlos enteros
 src/ui/fotos.js          dejar presentable una foto de producto
 src/ui/catalogo.js       armar el .html del catálogo
@@ -127,7 +139,8 @@ node herramientas/probar-bitacora.js       # 27 pruebas de la bitácora
 node herramientas/probar-paquete.js        # 15 pruebas de los nombres y el LEEME del paquete
 node herramientas/probar-cierre.js         # 17 pruebas de la huella del mes
 node herramientas/probar-fechas-sii.js     # 18 pruebas del vencimiento del F29
-node herramientas/probar-costeo.js         # 82 pruebas del costeo (el carro de completos)
+node herramientas/probar-crecimiento.js    # 34 pruebas del resumen de crecimiento
+node herramientas/probar-costeo.js         # 83 pruebas del costeo (el carro de completos)
 node herramientas/probar-datos-costeo.js   # 43 pruebas de insumos, recetas y gastos
 ```
 
@@ -188,6 +201,26 @@ crédito es mayor, el resumen muestra el remanente que pasa al mes siguiente.
 - **El resumen se comparte por el menú del teléfono.** La persona elige a quién; la app no
   manda nada sola. Donde no hay ese menú (un computador), el archivo se baja.
 - **Regla 13 intacta:** nada de esto entra a `movimientos` ni mueve el sueldo libre.
+
+## El resumen de crecimiento
+
+*Negocio → la tarjeta bajo el resumen del mes*. Responde tres preguntas: cómo va el mes frente al
+anterior, qué producto deja más plata y qué conviene mejorar. Las cuentas están en
+`core/crecimiento.js`, sobre el estado de resultados de `core/costeo.js`. Sin IA.
+
+- **Una sola ganancia.** `Crecimiento.gananciaDelMes` es la que usan el inicio, Estadísticas y las
+  planillas: ventas sin IVA − lo que costó lo vendido − gastos del mes, antes de impuestos. La
+  mercadería comprada no se resta como gasto: se descuenta cuando se vende. Antes se restaba en los
+  dos lados y la ganancia salía más baja de lo que era. Los gastos sin tipo sí se restan.
+- **Un mes a medias se compara con el anterior hasta el mismo día.** Y se comparan las ventas, no la
+  ganancia final: el arriendo se paga un día puntual y movería la cifra sin que nada haya cambiado.
+  La ganancia del mes anterior se muestra completa y se dice.
+- **Un producto vendido sin costo no entra al ranking:** parecería que deja todo. Se pide el costo.
+  Un servicio (sin bodega) sí entra.
+- **Máximo tres sugerencias**, en este orden: falta un costo, se vende bajo el costo, no alcanza para
+  los gastos, un producto que cayó, y después, por plata, lo que se vende harto y deja poco, lo que
+  deja harto y se vende poco, y el gasto que más subió (solo con el mes cerrado). Si ya cambió el
+  precio, no se repite.
 
 ## La bitácora: nada se borra (regla 19)
 

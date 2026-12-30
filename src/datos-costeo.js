@@ -318,20 +318,23 @@ const DatosCosteo = (() => {
   const CLASE_DEL_ROL = { mod: 'mod', moi: 'moi', venta: 'distribucion', admin: 'administracion' };
 
   /**
-   * Anota un gasto (lo que NO es mercadería ni insumo): arriendo, luz,
-   * bencina, sueldos. Pasa por registrarCompra, así que es un gasto del
-   * negocio como cualquier otro, con folio, documento y bitácora.
+   * Anota un gasto: arriendo, luz, bencina, sueldos. Pasa por
+   * registrarCompra, así que es un gasto del negocio como cualquier otro,
+   * con folio, documento y bitácora. Si la persona dice que es mercadería
+   * (unas poleras para revender), queda como compra de mercadería: va a
+   * bodega y no al gasto del mes, igual que en Compras.
    */
   function anotarGasto(datos) {
     const clase = datos.claseCosto;
-    if (!DatosNegocio.CLASES_COSTO.includes(clase) || clase === 'inventario') {
+    if (!DatosNegocio.CLASES_COSTO.includes(clase)) {
       throw new Error('Elige de qué tipo es el gasto.');
     }
+    const mercaderia = clase === 'inventario';
     return DatosNegocio.registrarCompra({
       descripcion: datos.descripcion,
       monto: datos.monto,
       fecha: datos.fecha,
-      categoria: 'gasto',
+      categoria: mercaderia ? 'mercaderia' : 'gasto',
       documento: datos.documento,
       ivaFactura: datos.ivaFactura,
       proveedorId: datos.proveedorId || null,

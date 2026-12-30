@@ -1,14 +1,14 @@
 /* ============================================================
    sw.js - "Service Worker"
    Es un ayudante que corre en segundo plano y guarda una copia
-   de la app en el celular. Gracias a el, Mi Bolsillo abre aunque
+   de la app en el celular. Gracias a el, Mes Listo abre aunque
    estes sin internet.
 
    IMPORTANTE: cuando cambies archivos, sube el número de VERSIÓN.
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v89';
+const VERSION = 'mi-bolsillo-v100';
 
 const ARCHIVOS = [
   './',
@@ -37,8 +37,10 @@ const ARCHIVOS = [
   './src/core/bitacora.js',
   './src/core/iva.js',
   './src/core/costeo.js',
+  './src/core/crecimiento.js',
   './src/core/paquete.js',
   './src/core/cierre.js',
+  './src/core/copia.js',
   './src/storage/esquema.js',
   './src/storage/migraciones.js',
   './src/storage/almacenamiento.js',
@@ -59,6 +61,7 @@ const ARCHIVOS = [
   './src/ui/dialogos.js',
   './src/ui/archivos.js',
   './src/ui/excel.js',
+  './src/ui/copia.js',
   './src/ui/graficos.js',
   './src/ui/voz.js',
   './src/ui/ocr.js',
@@ -66,6 +69,7 @@ const ARCHIVOS = [
   './src/ui/fotos.js',
   './src/ui/catalogo.js',
   './src/ui/reportes.js',
+  './src/ui/crecimiento.js',
   './src/ui/costeo.js',
   './src/ui/negocio.js',
   './src/ui/app.js',
@@ -98,7 +102,7 @@ self.addEventListener('install', evento => {
           .then(respuesta => {
             // una respuesta con error no se guarda: mejor no tener copia
             // que tener guardada una página de error
-            if (respuesta && respuesta.ok) return cache.put(archivo, respuesta);
+            if (respuesta && respuesta.ok) return cache.put(archivo, sinRedireccion(respuesta));
           })
           // que falte uno no puede impedir que la app se instale
           .catch(() => {})
@@ -106,6 +110,15 @@ self.addEventListener('install', evento => {
       .then(() => self.skipWaiting())
   );
 });
+
+/* Cloudflare redirige /index.html a /. El navegador se niega a abrir una
+   página con una copia que quedó marcada como redirigida, y la app
+   instalada parte justo en index.html: sin internet no abriría. Con esto
+   se guarda el mismo contenido sin la marca. */
+function sinRedireccion(respuesta) {
+  if (!respuesta.redirected) return respuesta;
+  return new Response(respuesta.body, { status: respuesta.status, headers: respuesta.headers });
+}
 
 // 2. Al activarse: borramos las copias viejas
 //
@@ -163,7 +176,9 @@ self.addEventListener('fetch', evento => {
         }
         return respuesta;
       })
-      .catch(() => caches.match(evento.request).then(r => r || caches.match('./index.html')))
+      // './' y no './index.html': Cloudflare redirige /index.html a /, y el
+      // navegador no acepta una copia redirigida para abrir una página.
+      .catch(() => caches.match(evento.request).then(r => r || caches.match('./')))
   );
 });
 
@@ -232,7 +247,7 @@ self.addEventListener('push', evento => {
   let aviso = {};
   try { aviso = evento.data ? evento.data.json() : {}; } catch (e) { aviso = {}; }
 
-  const titulo = aviso.titulo || 'Mi Bolsillo';
+  const titulo = aviso.titulo || 'Mes Listo';
   const opciones = {
     body: aviso.cuerpo || '',
     icon: './iconos/icono-192.png',

@@ -24,7 +24,7 @@
        interactive-widget=resizes-content: cuando sale el teclado, la app se
        encoge en vez de quedar tapada. Es lo que hace una app nativa. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, interactive-widget=resizes-content">
-  <title>Mi Bolsillo - controla tus gastos</title>
+  <title>Mes Listo - controla tus gastos</title>
   <meta name="description" content="App simple para llevar tus ingresos, gastos y metas de ahorro, con gráficos y consejos para aprender a manejar tu plata.">
   <!-- El color de la barra de estado del celular, para que se funda con
        el encabezado en vez de quedar como una barra de navegador -->
@@ -38,7 +38,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Mi Bolsillo">
+  <meta name="apple-mobile-web-app-title" content="Mes Listo">
 
   <!-- ============================================================
        Estilos mínimos escritos acá adentro a propósito: el navegador
@@ -92,7 +92,7 @@
   <!-- Pantalla de arranque. La saca app.js cuando termina de cargar. -->
   <div id="arranque">
     <img class="simbolo" src="iconos/zorro.svg" alt="" width="84" height="84">
-    <span class="nombre">Mi Bolsillo</span>
+    <span class="nombre">Mes Listo</span>
   </div>
 
   <!-- ================= PANTALLA DE REGISTRO =================
@@ -103,7 +103,7 @@
     <div class="bienvenida-caja">
       <div class="bienvenida-marca">
         <span class="bienvenida-emoji zorro-marco"><img src="iconos/zorro.svg" alt="" width="64" height="64"></span>
-        <h1>Mi Bolsillo</h1>
+        <h1>Mes Listo</h1>
         <p class="bienvenida-bajada">
           Ordena tus gastos, mira en qué se te va la plata y aprende a ahorrar.
         </p>
@@ -187,7 +187,7 @@
                   aria-expanded="false" aria-controls="menuPrincipal">☰</button>
           <div>
             <p class="saludo" id="saludo">Hola</p>
-            <p class="titulo">Mi Bolsillo</p>
+            <p class="titulo">Mes Listo</p>
           </div>
         </div>
         <div class="chip-mes">
@@ -208,6 +208,28 @@
 
   <!-- ================= 1. INICIO (dashboard) ================= -->
   <main class="pantalla activa" id="pantalla-inicio">
+
+    <!-- El cambio de dirección. Aparece solo si CONFIG_TRASLADO (config-nube.js)
+         tiene la dirección nueva y esta es la antigua. Mientras dura, es lo
+         único que va antes del sueldo libre: seguir anotando acá es perderlo. -->
+    <section class="tarjeta" id="avisoTraslado" hidden>
+      <h2>Nos cambiamos de dirección</h2>
+      <p class="ayuda" style="margin-top:-4px">
+        Tus datos no se cambian solos. Llévatelos con estos pasos y no anotes más acá.
+      </p>
+      <ol style="padding-left:20px; margin:10px 0">
+        <li>Descarga tu copia y guárdala en el teléfono.</li>
+        <li>Abre <strong id="trasladoDireccion"></strong> en Safari o Chrome e instálala.</li>
+        <li>Ábrela desde su ícono nuevo, entra con tu correo y ve a
+          <em>Ajustes → Restaurar</em>. Elige la copia.</li>
+        <li>Revisa que esté todo. Recién ahí borra esta app.</li>
+      </ol>
+      <div class="fila-botones">
+        <button class="boton" id="botonTrasladoCopia">Descargar mi copia</button>
+        <a class="boton secundario" id="enlaceTraslado" target="_blank" rel="noopener"
+           style="text-decoration:none; text-align:center">Abrir la nueva</a>
+      </div>
+    </section>
 
     <!-- ============================================================
          EL SUELDO LIBRE — va PRIMERO, antes que nada.
@@ -644,13 +666,14 @@ create policy "cada quien actualiza lo suyo"
       <h2>Copia de seguridad</h2>
       <p class="ayuda" style="margin-top:-4px">
         Tus datos viven solo en este dispositivo: nadie más los ve, pero tampoco se recuperan
-        solos si cambias de celular. Descarga una copia de vez en cuando.
+        solos si cambias de celular. Descarga una copia de vez en cuando: lleva todo lo que
+        anotaste y también tus fotos y archivos.
       </p>
       <div class="fila-botones" style="margin-top:12px">
         <button class="boton secundario" id="botonExportar"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#descargar"></use></svg> Descargar</button>
         <button class="boton secundario" id="botonImportar"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#subir"></use></svg> Restaurar</button>
       </div>
-      <input type="file" id="archivoImportar" accept="application/json,.json" hidden>
+      <input type="file" id="archivoImportar" accept="application/json,.json,application/zip,.zip" hidden>
       <p class="ayuda" id="pesoRespaldos"></p>
     </section>
 
@@ -681,7 +704,7 @@ create policy "cada quien actualiza lo suyo"
       <button class="boton peligro" id="botonBorrarTodo"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#basura"></use></svg> Borrar todos mis datos</button>
     </section>
 
-    <p class="ayuda" style="text-align:center">Mi Bolsillo · versión 2.0</p>
+    <p class="ayuda" style="text-align:center">Mes Listo · versión 2.0</p>
   </main>
 
   </div><!-- fin .contenido -->
@@ -705,7 +728,7 @@ create policy "cada quien actualiza lo suyo"
       <button class="menu-cabecera" id="menuPerfil" data-ir="ajustes">
         <span class="avatar" id="menuAvatar" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="iconos/iconos.svg#persona"></use></svg></span>
         <span class="menu-quien">
-          <strong id="menuNombre">Mi Bolsillo</strong>
+          <strong id="menuNombre">Mes Listo</strong>
           <!-- A qué se dedica. Se esconde si está vacío: una línea en
                blanco bajo el nombre se ve como un error, no como un hueco. -->
           <span class="menu-dedico" id="menuDedico" hidden></span>
@@ -975,12 +998,12 @@ create policy "cada quien actualiza lo suyo"
       <pre class="bloque-sql" id="bloqueSqlAvisos">Cargando…</pre>
     </div>
   </div>
-  <div class="mensajito" id="mensajito"></div>
+  <!-- OJO: toda hoja (.telon) va ACÁ ADENTRO de .app. Las ventanas de
+       confirmar y el mensajito viven en .app, y como .app es "fixed", sus
+       alturas (--capa-*) solo valen contra lo que esté adentro. Una hoja
+       que quede afuera las tapa: así quedó escondido el botón "Mandar" del
+       paquete del contador. Lo revisa herramientas/probar-capas.js. -->
 
-</div><!-- fin .app -->
-
-  <!-- El orden importa: cada archivo usa los de más arriba.
-       datos fijos -> motor de calculo -> almacenamiento -> fachada -> pantalla -->
   <!-- ================= HABLAR =================
        La hoja del micrófono. Se rellena entera desde src/ui/voz.js. -->
   <div class="telon" id="telonVoz">
@@ -1048,6 +1071,12 @@ create policy "cada quien actualiza lo suyo"
        dejara subir la foto. Ya nos pasó con los respaldos. -->
   <input type="file" id="archivoFotoNegocio" multiple hidden>
 
+  <div class="mensajito" id="mensajito"></div>
+
+</div><!-- fin .app -->
+
+  <!-- El orden importa: cada archivo usa los de más arriba.
+       datos fijos -> motor de calculo -> almacenamiento -> fachada -> pantalla -->
   <!-- ARRANQUE: acá va SOLO lo que hace falta para dibujar la primera
        pantalla. Todo esto el teléfono lo tiene que leer entero antes de
        mostrar un número, así que cada archivo que sobra acá es tiempo
