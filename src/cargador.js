@@ -58,6 +58,14 @@ const Cargador = (() => {
       'src/ui/suscripcion.js',
       'src/ui/negocio.js',
     ],
+    /* El anuncio del Negocio en Inicio. Se pide después de dibujar la
+       primera pantalla, y solo si el cobro está encendido. Comparte dos
+       archivos con el grupo negocio; el cargador los pide una vez. */
+    anuncio: [
+      'src/core/suscripcion.js',
+      'src/storage/suscripcion.js',
+      'src/ui/anuncio.js',
+    ],
     // Recortar y aclarar una foto. Lo usan el perfil y los productos.
     fotos: ['src/ui/fotos.js'],
     // Armar el .xlsx de verdad, con sus gráficos.

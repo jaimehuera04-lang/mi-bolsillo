@@ -145,6 +145,22 @@ Devolver no corta el acceso: la persona puede seguir anotando hasta el día que 
 
 ---
 
+## El anuncio en Inicio
+
+Con el cobro encendido, Inicio muestra un anuncio propio del área Negocio, debajo del sueldo libre.
+No es publicidad de terceros y no mide a nadie.
+
+| Quién lo ve | Qué le dice |
+|---|---|
+| Quien no usa el Negocio | que lo pruebe, con los días gratis y el precio |
+| Quien ya lo usaba antes del cobro | que entre con su correo para seguir anotando |
+| A quien se le acabó la prueba o lo pagado | que se suscriba |
+
+Quien está probando o pagando no lo ve. **"Ahora no" lo calla 30 días** en ese teléfono. Con el
+cobro apagado no sale. Abierta desde Google Play, va sin precio y no invita a suscribirse. Los textos están en `ui/anuncio.js` y la regla en `core/suscripcion.js`.
+
+---
+
 ## Google Play
 
 Google exige su propio sistema de cobro para vender funciones dentro de una app de la tienda, y no

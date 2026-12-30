@@ -49,6 +49,18 @@ revisar('Si nunca se confirma, no queda gratis', como({ pruebaHasta: '2026-12-01
 revisar('Suscrito en la prueba: espera el cobro', como({ pruebaHasta: '2027-01-30', estado: 'authorized', autorizadaDesde: '2027-01-10' }, '2027-01-31'), ['gracia', true]);
 revisar('Fechas con basura no abren nada', como({ pruebaHasta: 'siempre', pagadoHasta: '9999' }, '2027-01-14'), ['vencida', false]);
 
+console.log('\nEl anuncio en Inicio');
+const anuncio = (fase, negocioActivo, descartado) =>
+  Suscripcion.anuncioDe({ fase, negocioActivo, descartado, hoy: '2027-01-31' });
+revisar('Quien no usa el Negocio ve la invitación a probar', anuncio('sin-cuenta', false), 'probar');
+revisar('Quien ya lo usaba, la de entrar', anuncio('sin-cuenta', true), 'entrar');
+revisar('A quien se le acabó, la de suscribirse', anuncio('vencida', true), 'suscribir');
+revisar('Con el cobro apagado no hay anuncio', anuncio('sin-cobro', false), null);
+revisar('Quien prueba o paga no lo ve',
+  ['prueba', 'al-dia', 'confirmando', 'gracia'].map(f => anuncio(f, true)), [null, null, null, null]);
+revisar('"Ahora no" lo calla 30 días', [anuncio('sin-cuenta', false, '2027-01-02'), anuncio('sin-cuenta', false, '2027-01-01')], [null, 'probar']);
+revisar('Una fecha futura no lo esconde para siempre', anuncio('sin-cuenta', false, '2099-01-01'), 'probar');
+
 /* ---------------- 2. Fechas ---------------- */
 console.log('\nFechas');
 revisar('Un mes después del 31 de enero', sumarUnMes('2027-01-31'), '2027-02-28');

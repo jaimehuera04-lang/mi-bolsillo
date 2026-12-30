@@ -71,5 +71,25 @@ const Suscripcion = (() => {
     return r('vencida', false, cubierto);
   }
 
-  return { estadoDe, DIAS_DE_GRACIA, DIAS_PARA_CONFIRMAR };
+  /* Quien toca "Ahora no" no lo vuelve a ver en un mes. Un anuncio que
+     insiste todos los días enseña a no mirar la pantalla (VOZ, regla 4). */
+  const DIAS_DE_DESCANSO = 30;
+
+  /**
+   * Qué anuncio del Negocio va en Inicio, o null si ninguno.
+   *   'probar'     no lo usa y nunca ha tenido prueba
+   *   'entrar'     lo usa desde antes del cobro y le falta su cuenta
+   *   'suscribir'  se le acabó la prueba o lo pagado
+   * A quien está probando o pagando no se le ofrece lo que ya tiene.
+   */
+  function anuncioDe({ fase, negocioActivo, descartado, hoy }) {
+    const d = fecha(descartado);
+    // Una fecha futura (reloj cambiado) no lo esconde para siempre.
+    if (d && d <= hoy && diasEntre(d, hoy) < DIAS_DE_DESCANSO) return null;
+    if (fase === 'sin-cuenta') return negocioActivo ? 'entrar' : 'probar';
+    if (fase === 'vencida') return 'suscribir';
+    return null;
+  }
+
+  return { estadoDe, anuncioDe, DIAS_DE_DESCANSO, DIAS_DE_GRACIA, DIAS_PARA_CONFIRMAR };
 })();
