@@ -211,7 +211,7 @@ En el **almacenamiento del propio navegador o celular** (`localStorage`). Eso si
 - ⚠️ Si borras los datos del navegador o cambias de teléfono, **se pierden**.
 
 Por eso está el botón **Ajustes → Descargar copia**: guarda un archivo `.json` que
-después puedes restaurar con **Restaurar**. Hazlo de vez en cuando.
+después puedes restaurar con **Restaurar**. La app te lo recuerda una vez al mes.
 
 **Las fotos y archivos que adjuntas son la excepción.** No caben en `localStorage` (una sola
 foto pesa más que todos tus movimientos juntos), así que viven en otra bodega del navegador
@@ -232,6 +232,7 @@ El `sw.js` guarda una copia de la app en el celular. Si haces cambios y no los v
 2. Sube el número: `const VERSION = 'mi-bolsillo-v1';` → `'mi-bolsillo-v2'`.
 3. Recarga.
 
+En el celular, la versión nueva se ve la **segunda** vez que abres la app: la primera la baja.
 Mientras desarrollas en el computador, con `Ctrl + Shift + R` basta.
 
 ---

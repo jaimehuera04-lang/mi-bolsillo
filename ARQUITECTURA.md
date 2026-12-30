@@ -388,9 +388,10 @@ Cuatro decisiones que conviene no reabrir:
    este orden: lo que la persona pegó en *Ajustes → Conectar tu nube* (guardado en su teléfono),
    o `src/config-nube.js`. Lo primero manda sobre lo segundo. Antes de guardarla, la app la
    prueba de verdad contra Supabase y distingue "la llave no sirve" de "falta crear la tabla".
-3. **Ante un choque, no elige sola.** Se guarda una marca del último momento en que los dos
-   lados coincidieron. Si al abrir los dos cambiaron desde entonces, la app dice cuántos
-   movimientos hay en cada lado y decide la persona.
+3. **Ante un choque, no elige sola.** Cada subida va con la condición de que la nube siga como este
+   aparato la vio; si otro subió antes, no se escribe y se pregunta. Se guarda una marca del último momento en que los dos
+   lados coincidieron. Si al abrir los dos cambiaron desde entonces, la app dice cuánto
+   hay anotado en cada lado, con el negocio incluido, y decide la persona.
 4. **El service worker no toca lo que no es nuestro.** Solo atiende peticiones del propio
    origen. Cuando atendía todo, respondía las consultas a la nube con una copia guardada, la
    app creía que la nube estaba vacía y le pasaba por encima. Ese bug costó datos en las
@@ -712,6 +713,20 @@ cada peso. Un número sin desglose no cumple la regla 5 de [VOZ.md](VOZ.md).
   esquema anterior intacto. Si la migración falla, se restaura esa copia y no se pierde nada.
 - El import de un respaldo pasa por la misma cadena de migraciones que los datos locales.
 
+### Guardar puede fallar, y se dice
+
+`Almacenamiento.guardar()` devuelve `false` si no quedó escrito, y nadie dice "anotado" sin mirarlo.
+`UiCuidado` (`ui/cuidado.js`) muestra la franja roja y ofrece la copia. Tres casos:
+
+- **sin espacio** (`espacio`): lo nuevo sigue en pantalla y va en la copia, pero no quedó guardado;
+- **datos ilegibles** (`danado`): el texto se aparta en `mi-bolsillo:danado:<fecha>` antes de partir
+  de cero. Si ni eso cabe, no se escribe nada;
+- **otra ventana guardó antes** (`ventana`): `mi-bolsillo:sello` cambia con cada guardado. Quien ve un
+  sello que no es el suyo se pone al día y no escribe encima.
+
+`core/respaldo.js` decide cuándo recordar la copia: a la semana la primera, cada 30 días después, y
+"Ahora no" la calla 7 días.
+
 ### Anotar de a muchos va en tanda
 
 `localStorage` no sabe cambiar un pedacito: guardar es convertir el estado completo a texto y
@@ -754,3 +769,11 @@ megas y con boletas chilenas acierta a medias. Ver *Entradas de datos*.
 
 PWA servida por GitHub Pages. `sw.js` cachea la app para que abra sin internet; su constante
 `VERSION` debe subir en cada release o el celular sigue mostrando la copia vieja.
+
+- **Primero la copia guardada, después la red.** La app abre al tiro aunque la señal no responda. La
+  versión nueva se baja por detrás y se ve la **siguiente** vez que se abre.
+- **Se instala entera o no se instala.** Si un archivo no llega, sigue la versión anterior completa.
+- En `localhost` va primero la red, para ver los cambios al tiro.
+- Los `<script>` del arranque llevan `defer`. Con la barrera de seguridad en un `<meta>`, el navegador
+  no los pide por adelantado: sin `defer` bajaban de a uno, y con 4G lenta la primera apertura tomaba
+  7,7 segundos en vez de 2,4.

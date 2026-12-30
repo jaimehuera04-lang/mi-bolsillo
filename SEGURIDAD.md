@@ -8,7 +8,7 @@ abre una sin querer. Eso es lo que hay acá.
 node herramientas/probar-seguridad.js
 ```
 
-Corre las 66 revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
+Corre todas las revisiones. Si alguna falla, hay un candado abierto. **Córrelo antes de publicar.**
 
 ---
 
@@ -34,7 +34,9 @@ y la apagas. (Lo normal es que cada persona use su propio Supabase.)
 
 ### 2. Correr `supabase/seguridad.sql`
 
-Supabase → **SQL Editor** → pega [`supabase/seguridad.sql`](supabase/seguridad.sql) → *Run*.
+Supabase → **SQL Editor** → pega [`supabase/seguridad.sql`](supabase/seguridad.sql), cambia
+`TU-PROYECTO` por el nombre de tu proyecto → *Run*. (El repositorio es público: por eso el archivo
+no trae la dirección de nadie.)
 Hace tres cosas:
 
 - **Tope de tamaño** a tus datos (5 MB, que es 10 veces lo que ocupas), para que nadie use la base de bodega.
@@ -89,6 +91,11 @@ más que cualquier cosa del código.
 | **Llave secreta pegada por error** | La `service_role` en la app le abre tus datos a cualquiera. | La app la reconoce (las dos generaciones de llaves) y se niega a guardarla. |
 | **Servidor de avisos** | Una cuenta cualquiera podía registrar como "teléfono" la dirección de cualquier sitio, o llenar la cola y dejar a los demás sin aviso. | La función solo manda a servicios reales, con tope por persona y textos cortados. |
 | **Servidor de pruebas** | Mientras corría, cualquiera en tu wifi podía bajar la carpeta `.git` entera. | Escucha solo en tu computador (`ABIERTO=1` para probar desde el celular) y no entrega lo escondido. |
+| **La memoria del teléfono se llena** | La app decía "anotado" sin haber guardado. | Si no se pudo guardar, lo dice, deja una franja roja arriba y ofrece bajar la copia, que trae también lo que no se alcanzó a guardar. |
+| **Datos dañados** | La app partía de cero, encima de lo antiguo. | Lo ilegible se aparta antes de seguir, las fotos no se tocan y se puede descargar. Una copia dañada no se acepta al restaurar. |
+| **Dos ventanas abiertas** | La que guardaba al último borraba lo de la otra. | La que quedó atrás se pone al día antes de anotar. |
+| **Dos aparatos en la nube** | El último en subir pasaba por encima del otro. | Solo se sube si la nube sigue como este aparato la vio. Si cambió, la app muestra cuánto hay en cada lado y pregunta. |
+| **Lector de texto cambiado en el CDN** | Código malo entraría por la excepción de la regla 14. | La barrera deja pasar solo la carpeta de esa versión, y el archivo principal se compara con su huella (`HUELLA` en `ui/ocr.js`). |
 | **Llaves en el repositorio** | Una llave secreta subida a GitHub queda pública para siempre. | La prueba revisa todos los archivos buscando `sb_secret_`, JWT `service_role` y llaves privadas. Hoy: ninguna. |
 
 ---
@@ -101,9 +108,12 @@ más que cualquier cosa del código.
 - **Tu correo.** Ver el punto 6 de arriba.
 - **Supabase mismo.** Tus datos en la nube no van cifrados de punta a punta: quien administre el
   proyecto (tú) puede leerlos. Ver [SUPABASE.md](SUPABASE.md).
-- **El lector de texto viene de un CDN** (jsDelivr, versión fija 5.1.1). Si ese CDN fuera
-  hackeado, podría entregar código malo. Es la excepción consciente de la regla 14; se baja solo
-  cuando usas el OCR y con permiso.
+- **El lector de texto viene de un CDN** (jsDelivr, versión fija 5.1.1). El
+  archivo principal se compara con su huella, pero las piezas que ese archivo baja después (el
+  motor y el idioma) no. Es la excepción consciente de la regla 14; se baja solo cuando usas el
+  OCR y con permiso.
+- **El tope de la memoria.** Todo lo anotado vive en `localStorage`, que suele topar en 5 MB (unas
+  5.000 ventas). La app avisa cuando se llena, pero todavía no agranda ese espacio.
 
 ---
 
