@@ -41,7 +41,7 @@ const cargador = leer('src/cargador.js');
 
 /* Lo que index.html pide al arrancar: <script src> y <link rel=stylesheet>. */
 const delArranque = [
-  ...index.matchAll(/<script\s+src="([^"]+)"/g),
+  ...index.matchAll(/<script\s+(?:defer\s+)?src="([^"]+)"/g),
   ...index.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g),
 ].map(m => m[1]);
 
@@ -82,6 +82,9 @@ console.log('\n3. Los archivos existen');
   revisar('todos los archivos nombrados existen de verdad',
     perdidos.length === 0, perdidos.join(', '));
 }
+
+revisar('todos los <script> del arranque llevan defer (si no, bajan de a uno)',
+  !/<script\s+src=/.test(index));
 
 console.log('');
 console.log(`El arranque pide ${delArranque.length} archivos; `

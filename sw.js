@@ -8,7 +8,7 @@
    Así el celular sabe que tiene que bajar la versión nueva.
    ============================================================ */
 
-const VERSION = 'mi-bolsillo-v100';
+const VERSION = 'mi-bolsillo-v103';
 
 const ARCHIVOS = [
   './',
@@ -41,6 +41,7 @@ const ARCHIVOS = [
   './src/core/paquete.js',
   './src/core/cierre.js',
   './src/core/copia.js',
+  './src/core/respaldo.js',
   './src/storage/esquema.js',
   './src/storage/migraciones.js',
   './src/storage/almacenamiento.js',
@@ -59,6 +60,7 @@ const ARCHIVOS = [
   './src/ui/iconos.js',
   './src/ui/capas.js',
   './src/ui/dialogos.js',
+  './src/ui/cuidado.js',
   './src/ui/archivos.js',
   './src/ui/excel.js',
   './src/ui/copia.js',
@@ -77,7 +79,7 @@ const ARCHIVOS = [
 
   /* La letra de la marca. Un solo archivo "variable" trae todos los
      gruesos (del 200 al 1000), así que no hacen falta tres. */
-  './fuentes/Nunito.ttf',
+  './fuentes/nunito.woff2',
   './iconos/iconos.svg',
   './iconos/zorro.svg',
   './iconos/icono-192.png',
@@ -94,22 +96,28 @@ const ARCHIVOS = [
 // Subir la VERSIÓN de arriba no sirve de nada si pasa eso: el celular
 // se queda con el diseño anterior y no hay forma de darse cuenta.
 // Con 'reload' cada archivo se pide de nuevo al servidor, sin atajos.
+//
+// Y va todo o nada. Si un archivo no llega, esta versión NO se instala:
+// el teléfono sigue con la anterior completa y lo vuelve a intentar la
+// próxima vez. Antes se instalaba con lo que hubiera alcanzado a bajar y
+// se borraba la anterior, y sin internet la app no abría.
 self.addEventListener('install', evento => {
   evento.waitUntil(
     caches.open(VERSION)
       .then(cache => Promise.all(ARCHIVOS.map(archivo =>
-        fetch(new Request(archivo, { cache: 'reload' }))
-          .then(respuesta => {
-            // una respuesta con error no se guarda: mejor no tener copia
-            // que tener guardada una página de error
-            if (respuesta && respuesta.ok) return cache.put(archivo, sinRedireccion(respuesta));
-          })
-          // que falte uno no puede impedir que la app se instale
-          .catch(() => {})
+        bajar(archivo).catch(() => bajar(archivo))      // un segundo intento
+          .then(respuesta => cache.put(archivo, sinRedireccion(respuesta)))
       )))
       .then(() => self.skipWaiting())
+      .catch(error => caches.delete(VERSION).then(() => { throw error; }))
   );
 });
+
+async function bajar(archivo) {
+  const respuesta = await fetch(new Request(archivo, { cache: 'reload' }));
+  if (!respuesta.ok) throw new Error(archivo + ' respondió ' + respuesta.status);
+  return respuesta;
+}
 
 /* Cloudflare redirige /index.html a /. El navegador se niega a abrir una
    página con una copia que quedó marcada como redirigida, y la app
@@ -138,9 +146,20 @@ self.addEventListener('activate', evento => {
   );
 });
 
-// 3. Al pedir un archivo: primero intentamos la red (así ves los
-//    cambios al tiro cuando estás desarrollando) y si no hay
-//    internet, servimos la copia guardada.
+// 3. Al pedir un archivo: primero la copia guardada, y si no está, la red.
+//
+//    Antes era al revés, y con una señal que no responde (el metro, un
+//    subterráneo) la app se quedaba esperando con todo ya guardado. Así
+//    además todos los archivos son de la misma versión.
+//
+//    La versión nueva llega igual: el navegador revisa este archivo cada
+//    vez que se abre la app y, si cambió, la baja por detrás. Se ve la
+//    SIGUIENTE vez que se abre. Por eso subir VERSION es obligatorio.
+//
+//    En el computador de quien programa va primero la red, para ver los
+//    cambios al tiro.
+const PROBANDO = ['localhost', '127.0.0.1'].includes(self.location.hostname)
+  && !new URL(self.location.href).searchParams.has('como-publicada');
 self.addEventListener('fetch', evento => {
   if (evento.request.method !== 'GET') return;
 
@@ -166,21 +185,36 @@ self.addEventListener('fetch', evento => {
     return;
   }
 
-  evento.respondWith(
-    fetch(evento.request)
+  evento.respondWith(PROBANDO ? redPrimero(evento.request) : copiaPrimero(evento.request));
+});
+
+/* Abrir la app con una marca en la dirección (?accion=gasto) es abrir la
+   misma página: para eso la marca se ignora. */
+const guardado = peticion => caches.open(VERSION)
+  .then(cache => cache.match(peticion, { ignoreSearch: peticion.mode === 'navigate' }));
+
+function copiaPrimero(peticion) {
+  return guardado(peticion).then(copia => copia
+    // './' y no './index.html': Cloudflare redirige /index.html a /, y el
+    // navegador no acepta una copia redirigida para abrir una página.
+    || fetch(peticion).catch(error => {
+      if (peticion.mode !== 'navigate') throw error;
+      return caches.match('./');
+    }));
+}
+
+function redPrimero(peticion) {
+  return fetch(peticion)
       .then(respuesta => {
         // una respuesta con error no merece quedar guardada
         if (respuesta && respuesta.ok) {
           const copia = respuesta.clone();
-          caches.open(VERSION).then(cache => cache.put(evento.request, copia));
+          caches.open(VERSION).then(cache => cache.put(peticion, copia));
         }
         return respuesta;
       })
-      // './' y no './index.html': Cloudflare redirige /index.html a /, y el
-      // navegador no acepta una copia redirigida para abrir una página.
-      .catch(() => caches.match(evento.request).then(r => r || caches.match('./')))
-  );
-});
+      .catch(() => guardado(peticion).then(r => r || caches.match('./')));
+}
 
 /* ============================================================
    El lector de texto (OCR)
@@ -217,7 +251,9 @@ function esDelLectorDeTexto(url) {
 function deLaCopiaPrimero(peticion) {
   return caches.open(CACHE_LECTOR).then(cache =>
     cache.match(peticion).then(copia => {
-      if (copia) return copia;
+      // Una copia 'opaque' de antes no sirve si ahora se pide comprobando
+      // que el archivo sea el original (integrity, en ui/ocr.js).
+      if (copia && !(copia.type === 'opaque' && peticion.mode === 'cors')) return copia;
       return fetch(peticion).then(respuesta => {
         // 'opaque' es lo que devuelve un CDN sin CORS: se puede
         // guardar y servir, aunque no se pueda mirar por dentro.
