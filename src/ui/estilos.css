@@ -197,7 +197,7 @@ html, body {
    teléfono, en vez de dejar la pantalla en blanco. */
 @font-face {
   font-family: "Nunito";
-  src: url("../../fuentes/Nunito.ttf") format("truetype");
+  src: url("../../fuentes/nunito.woff2") format("woff2");
   font-weight: 200 1000;
   font-style: normal;
   font-display: swap;
@@ -798,6 +798,16 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca); out
   z-index: var(--capa-aviso); opacity: 0; pointer-events: none; transition: opacity .25s ease;
   max-width: 90vw; text-align: center;
 }
+.aviso-guardado {
+  flex: none; padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background: #8a1f1f; color: #fff; font-size: 14px; line-height: 1.4;
+}
+.aviso-guardado[hidden] { display: none; }
+.aviso-guardado strong { display: block; }
+.aviso-guardado .boton { margin-top: 8px; width: auto; }
+/* El espacio de la hora y la batería ya lo puso el aviso. */
+.aviso-guardado:not([hidden]) + .cabecera { padding-top: 12px; }
+
 .mensajito.visible { opacity: 1; }
 
 .fila-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

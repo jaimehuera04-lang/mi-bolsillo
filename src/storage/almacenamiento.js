@@ -15,7 +15,31 @@
 const Almacenamiento = (() => {
 
   let estado = null;
-  let hayEspacio = true;          // false si el navegador nos bloqueo la escritura
+  let hayEspacio = true;          // false si lo último no se pudo escribir
+
+  /* Por qué no se está guardando, o '' si todo va bien:
+       'espacio'  el navegador no dejó escribir (memoria llena, incógnito)
+       'danado'   lo guardado no se pudo leer NI copiar aparte, así que
+                  escribir encima lo destruiría
+       'ventana'  otra ventana de la app guardó algo que esta no conoce */
+  let problema = '';
+  const oyentes = [];
+  function contarProblema(cual) {
+    const cambio = problema !== cual;
+    problema = cual;
+    hayEspacio = !cual;
+    if (cambio) oyentes.forEach(f => { try { f(cual); } catch (e) { console.error(e); } });
+  }
+
+  /* El sello: una marca al azar que cambia con cada guardado. Si la que
+     está escrita no es la nuestra, guardó otra ventana y lo que tenemos
+     en memoria está viejo. Va en su propia llave para poder mirarla sin
+     leer los datos enteros. */
+  const LLAVE_SELLO = 'mi-bolsillo:sello';
+  let miSello = null;
+
+  /* Lo que no se pudo leer se guarda acá, con la hora en el nombre. */
+  const PREFIJO_DANADO = 'mi-bolsillo:danado:';
 
   /* Que paso en el último arranque. La interfaz lo usa para avisar. */
   const arranque = {
@@ -23,6 +47,7 @@ const Almacenamiento = (() => {
     desde: null,
     hasta: null,
     respaldoGuardado: false,
+    danado: false,          // lo guardado no se pudo leer y se partió de cero
     error: '',
   };
 
@@ -40,7 +65,6 @@ const Almacenamiento = (() => {
       localStorage.setItem(llave, texto);
       return true;
     } catch (e) {
-      hayEspacio = false;
       console.error('No se pudo escribir en este dispositivo.', e);
       return false;
     }
@@ -62,21 +86,65 @@ const Almacenamiento = (() => {
   let tandasAbiertas = 0;
   let quedoSinGuardar = false;
 
+  let cuantosFallos = 0;
   function guardar() {
+    const ok = intentarGuardar();
+    if (!ok) cuantosFallos++;
+    return ok;
+  }
+
+  function intentarGuardar() {
     // Dentro de una tanda no se escribe: se anota que hay que hacerlo.
-    if (tandasAbiertas > 0) { quedoSinGuardar = true; return hayEspacio; }
+    if (tandasAbiertas > 0) { quedoSinGuardar = true; return true; }
+
+    if (problema === 'danado') return false;
+    if (hayOtraVentana()) {
+      /* Escribir ahora borraría lo de la otra. No se escribe nada hasta
+         ponerse al día, y eso se hace al soltar el hilo: hay operaciones
+         que guardan dos veces (un retiro), y ponerse al día en la mitad
+         dejaría escrita solo la segunda parte. */
+      if (problema !== 'ventana') {
+        contarProblema('ventana');
+        setTimeout(ponerseAlDia, 0);
+      }
+      return false;
+    }
 
     // La marca de tiempo va antes de escribir, para que quede guardada
     // junto con el resto. Es lo que le permite a la nube comparar.
     estado.meta.actualizado = new Date().toISOString();
     const ok = escribirCrudo(Esquema.LLAVE, JSON.stringify(estado));
-    if (!ok) {
-      arranque.error = 'No pudimos guardar en este dispositivo. '
-        + 'Suele pasar en modo incógnito o cuando la memoria del navegador está llena. '
-        + 'Descarga una copia de seguridad antes de cerrar.';
-    }
+    if (ok) sellar();
+    contarProblema(ok ? '' : 'espacio');
     return ok;
   }
+
+  /* Si el sello no cabe se sigue igual: son 20 letras y los datos ya
+     están escritos. */
+  function sellar() {
+    miSello = Esquema.nuevoId();
+    if (!escribirCrudo(LLAVE_SELLO, miSello)) miSello = leerCrudo(LLAVE_SELLO);
+  }
+
+  const hayOtraVentana = () => leerCrudo(LLAVE_SELLO) !== miSello;
+
+  /** Vuelve a leer lo guardado si otra ventana escribió. true si cambió algo. */
+  function ponerseAlDia() {
+    if (!estado || problema === 'danado' || !hayOtraVentana()) return false;
+    const crudo = leerCrudo(Esquema.LLAVE);
+    let leido;
+    try { leido = JSON.parse(crudo); } catch (e) { return false; }
+    // Si la otra ventana es de una versión más nueva, esta no la entiende:
+    // sigue sin escribir hasta que se vuelva a abrir.
+    if (!leido || Migraciones.versionDe(leido) !== Esquema.VERSION_ESQUEMA) return false;
+    estado = normalizar(leido);
+    miSello = leerCrudo(LLAVE_SELLO);
+    const perdido = problema === 'ventana';
+    contarProblema('');
+    alPonerseAlDia.forEach(f => f(perdido));
+    return true;
+  }
+  const alPonerseAlDia = [];
 
   /**
    * Junta en una sola escritura todos los guardados que pasen adentro.
@@ -106,6 +174,7 @@ const Almacenamiento = (() => {
 
   /* ---------- Arranque ---------- */
   function cargar() {
+    miSello = leerCrudo(LLAVE_SELLO);
     // 1. Buscamos primero la llave actual; si no está, la del esquema 1.
     let crudo = leerCrudo(Esquema.LLAVE);
     let veniaDeLlaveVieja = false;
@@ -123,17 +192,22 @@ const Almacenamiento = (() => {
       return estado;
     }
 
-    // 3. Leemos. Si el JSON está roto NO borramos nada: dejamos el texto
-    //    donde está para poder rescatarlo a mano y partimos de cero.
+    // 3. Leemos. Si el JSON está roto NO borramos nada: el texto se copia
+    //    aparte ANTES de partir de cero, porque lo primero que se anote va
+    //    a escribir encima. Si la copia no cabe, no se escribe nada.
     let guardado;
     try {
       guardado = JSON.parse(crudo);
+      if (!guardado || typeof guardado !== 'object' || Array.isArray(guardado)) throw new Error('No es un estado.');
     } catch (e) {
       console.error('Los datos guardados no se pudieron leer.', e);
-      arranque.error = 'No pudimos leer tus datos guardados. '
-        + 'No los borramos: siguen en este dispositivo. Escríbenos antes de anotar cosas nuevas.';
+      const aparte = escribirCrudo(PREFIJO_DANADO + Date.now(), crudo);
+      arranque.error = aparte ? '' : 'No pudimos leer tus datos guardados y tampoco apartarlos. '
+        + 'No los tocamos, así que por ahora no se guarda nada de lo que anotes.';
       estado = Esquema.estadoNuevo();
       estado.cuentas = [Esquema.cuentaPorDefecto()];
+      arranque.danado = true;
+      if (aparte) guardar(); else contarProblema('danado');
       return estado;
     }
 
@@ -166,6 +240,9 @@ const Almacenamiento = (() => {
         console.error('Fallo la migración.', e);
         arranque.error = e.message || 'No pudimos actualizar el formato de tus datos.';
         estado = normalizar(guardado);
+        // Sigue siendo de la versión que era: sin esto quedaría marcado
+        // como nuevo y nunca más se intentaría actualizar.
+        estado.meta.schemaVersion = version;
       }
       return estado;
     }
@@ -186,12 +263,26 @@ const Almacenamiento = (() => {
       ...entrante,
       meta:    { ...base.meta,    ...(entrante.meta || {}) },
       ajustes: { ...base.ajustes, ...(entrante.ajustes || {}) },
-      presupuestos: { ...(entrante.presupuestos || {}) },
     };
-    for (const lista of ['cuentas', 'movimientos', 'compromisos',
-                         'ingresosPrevistos', 'estacionales', 'simulaciones', 'metas']) {
+    for (const lista of LISTAS) {
       if (!Array.isArray(salida[lista])) salida[lista] = [];
     }
+    /* Un elemento vacío en cualquiera de estas listas botaba la app al
+       abrirla, para siempre. Se saca, y lo demás se conserva. */
+    salida.negocio = { ...base.negocio, ...objeto(entrante.negocio) };
+    for (const parte of ['perfil', 'ajustes']) {
+      salida.negocio[parte] = { ...base.negocio[parte], ...objeto(salida.negocio[parte]) };
+    }
+    for (const lista of LISTAS_DEL_NEGOCIO()) {
+      if (!Array.isArray(salida.negocio[lista])) salida.negocio[lista] = [];
+    }
+    sacarVacios(salida);
+    // Los topes son montos: se dibujan dentro de value="..." y su llave
+    // es una categoría, así que nada más puede entrar acá.
+    salida.presupuestos = Object.fromEntries(Object.entries(objeto(entrante.presupuestos))
+      .map(([k, v]) => [k.replace(ID_SEGURO, '').slice(0, 80), Dinero.entero(v)])
+      .filter(([k, v]) => k && v > 0));
+
     // Nadie puede quedarse sin ninguna cuenta: los movimientos quedarían sueltos.
     if (!salida.cuentas.length) salida.cuentas = [Esquema.cuentaPorDefecto()];
     // Cinturón de seguridad del esquema 3: la pantalla recorre esta lista sin
@@ -202,6 +293,46 @@ const Almacenamiento = (() => {
     }
     quitarPeligros(salida);
     return salida;
+  }
+
+  const objeto = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const LISTAS = ['cuentas', 'movimientos', 'compromisos',
+    'ingresosPrevistos', 'estacionales', 'simulaciones', 'metas'];
+  const LISTAS_DEL_NEGOCIO = () => {
+    const n = Esquema.negocioNuevo();
+    return Object.keys(n).filter(k => Array.isArray(n[k]));
+  };
+
+  /** Saca los null de todas las listas, a cualquier profundidad. */
+  function sacarVacios(nodo, profundidad = 0) {
+    if (!nodo || typeof nodo !== 'object' || profundidad > 12) return;
+    for (const clave of Object.keys(nodo)) {
+      if (Array.isArray(nodo[clave])) nodo[clave] = nodo[clave].filter(x => x !== null && x !== undefined);
+      sacarVacios(nodo[clave], profundidad + 1);
+    }
+  }
+
+  /**
+   * ¿Está entera una copia que se va a restaurar? Se revisa ANTES de
+   * reemplazar nada. Al abrir la app se perdona (normalizar arregla lo
+   * que puede), pero acá todavía hay datos buenos que cuidar.
+   */
+  function estaEntera(e) {
+    const buena = l => l === undefined
+      || (Array.isArray(l) && l.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id));
+    const n = e.negocio;
+    if (!LISTAS.every(k => buena(e[k]))) return false;
+    if (n === undefined || n === null) return true;
+    if (typeof n !== 'object' || Array.isArray(n)) return false;
+    if (!LISTAS_DEL_NEGOCIO().every(k => buena(n[k]))) return false;
+    // Lo que va adentro de cada registro.
+    const adentro = (l, campos) => (l || []).every(x => campos.every(c => x[c] === undefined || x[c] === null
+      || (Array.isArray(x[c]) && x[c].every(y => y && typeof y === 'object'))));
+    return adentro(e.movimientos, ['adjuntos'])
+      && adentro(n.ventas, ['lineas', 'adjuntos', 'abonos'])
+      && adentro(n.cotizaciones, ['lineas'])
+      && adentro(n.compras, ['adjuntos'])
+      && adentro(n.productos, ['variantes']);
   }
 
   /* ---------- Que un archivo no pueda meter código ----------
@@ -295,12 +426,26 @@ const Almacenamiento = (() => {
     }
 
     const r = Migraciones.aplicar(entrante);   // tira error si viene del futuro
+    if (!estaEntera(r.estado)) {
+      throw new Error('Esa copia viene dañada, así que no cambiamos nada. Prueba con otra copia.');
+    }
+    // Si no se puede guardar, se vuelve a lo que había: quedar mostrando
+    // la copia nueva con la antigua escrita sería mentirle a la persona.
+    const antes = estado;
     estado = normalizar(r.estado);
-    guardar();
+    if (!guardar()) {
+      estado = antes;
+      throw new Error('No pudimos guardar esa copia en este teléfono, así que no cambiamos nada.');
+    }
     return { estado, migro: r.migro, desde: r.desde };
   }
 
   function borrarTodo() {
+    // Primero lo apartado: libera espacio y destraba el guardado.
+    olvidarDanados();
+    try { localStorage.removeItem(LLAVE_SELLO); } catch (e) { /* da lo mismo */ }
+    miSello = null;
+    contarProblema('');
     estado = Esquema.estadoNuevo();
     estado.cuentas = [Esquema.cuentaPorDefecto()];
     guardar();
@@ -311,13 +456,41 @@ const Almacenamiento = (() => {
     return estado;
   }
 
+  /* ---------- Lo que no se pudo leer ---------- */
+  function llavesDanadas() {
+    try { return Object.keys(localStorage).filter(k => k.startsWith(PREFIJO_DANADO)).sort(); }
+    catch (e) { return []; }
+  }
+  /** El texto apartado, para poder descargarlo. '' si no hay. */
+  const textoDanado = () => (problema === 'danado'
+    ? leerCrudo(Esquema.LLAVE) || ''
+    : llavesDanadas().map(leerCrudo).join('\n\n'));
+  const hayDanados = () => problema === 'danado' || llavesDanadas().length > 0;
+  function olvidarDanados() {
+    if (problema === 'danado') {
+      try { localStorage.removeItem(Esquema.LLAVE); } catch (e) { /* da lo mismo */ }
+      problema = 'soltado';           // para que el aviso se entere del cambio
+      contarProblema('');
+      guardar();
+    }
+    for (const k of llavesDanadas()) { try { localStorage.removeItem(k); } catch (e) { /* da lo mismo */ } }
+  }
+
   /** Deja constancia de que el usuario descargo una copia. */
   function marcarRespaldo() {
     estado.meta.ultimoRespaldo = Fechas.hoyISO();
-    guardar();
+    // Con la memoria llena esto no se puede escribir, pero la copia SÍ se
+    // descargó: no cuenta como algo que la persona haya perdido.
+    intentarGuardar();
   }
 
   return {
+    LLAVE_SELLO,
+    problema: () => problema,
+    fallos: () => cuantosFallos,
+    alHaberProblema: f => { oyentes.push(f); },
+    alPonerseAlDia: f => { alPonerseAlDia.push(f); },
+    ponerseAlDia, hayDanados, textoDanado, olvidarDanados,
     cargar, guardar, enTanda, obtener, puedeGuardar, estadoDelArranque,
     exportar, importar, borrarTodo, respaldoPrevio, marcarRespaldo,
   };

@@ -4,6 +4,10 @@
 --  Se pega entero UNA vez en Supabase → SQL Editor → Run.
 --  Correrlo de nuevo no rompe nada. Va DESPUÉS de avisos.sql.
 --
+--  ANTES de correrlo cambia TU-PROYECTO (está una vez, al final) por el
+--  de la dirección de tu Supabase: https://ESTO.supabase.co. Ahí viaja un
+--  secreto, así que tiene que ser el tuyo.
+--
 --  Las reglas RLS ya impiden que alguien lea tus datos. Esto cierra
 --  lo que las RLS no cubren: que una cuenta cualquiera abuse de tu
 --  proyecto llenándolo de basura o usando tu servidor de avisos.
@@ -110,7 +114,7 @@ select cron.schedule(
   '0 12 * * *',
   $$
   select net.http_post(
-    url     := 'https://trzrbdqmbbgfdceajtjc.supabase.co/functions/v1/mandar-avisos',
+    url     := 'https://TU-PROYECTO.supabase.co/functions/v1/mandar-avisos',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'x-cron-secreto', (select decrypted_secret from vault.decrypted_secrets

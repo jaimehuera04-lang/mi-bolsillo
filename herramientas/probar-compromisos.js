@@ -193,9 +193,11 @@ const sim = Datos.simularCuotas({ monto: 300000, cuotas: 6,
   desde: claveMes(ANIO, MES), diaDelMes: 5, anio: ANIO, mes: MES });
 revisar('La cuota sale en 50.000', sim.valorCuota, 50000);
 revisar('Compara doce meses antes y doce después', [sim.antes.length, sim.despues.length], [12, 12]);
-// Estas seis cuotas NO llegan hasta marzo, así que no empeoran el peor
-// mes: golpe 0 es la respuesta correcta y es información útil.
-revisar('No empeora el peor mes, porque no llega hasta allá', sim.golpe, 0);
+// El peor mes es marzo. Si las seis cuotas no llegan hasta allá, golpe 0
+// es la respuesta correcta. De octubre en adelante sí lo alcanzan, y ahí
+// el golpe es una cuota: la prueba corre en cualquier época del año.
+const alcanzaMarzo = [0, 1, 2, 3, 4, 5].some(i => (MES + i) % 12 === 2);
+revisar('Empeora el peor mes solo si alguna cuota cae en él', sim.golpe, alcanzaMarzo ? 50000 : 0);
 revisar('Pero sí dice cuál de los meses que toca queda peor',
   Boolean(sim.peorMesTocado), true);
 revisar('Y cuánto le saca a ese mes', sim.leSaca, 50000);

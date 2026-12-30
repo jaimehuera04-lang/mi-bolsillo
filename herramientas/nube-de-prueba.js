@@ -77,7 +77,7 @@ const servidor = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, 'http://localhost');
   const ruta = url.pathname;
-  const cuerpo = (req.method === 'POST') ? await leerCuerpo(req) : {};
+  const cuerpo = (req.method === 'POST' || req.method === 'PATCH') ? await leerCuerpo(req) : {};
 
   console.log(req.method, ruta);
 
@@ -193,8 +193,21 @@ const servidor = http.createServer(async (req, res) => {
       return responder(res, 200, fila ? [{ datos: fila.datos, actualizado: fila.actualizado }] : []);
     }
 
+    // Cambiar solo si la fecha es la que el teléfono conoce.
+    if (req.method === 'PATCH') {
+      const fila = filas.get(id);
+      const pedida = String(url.searchParams.get('actualizado') || '').replace(/^eq\./, '');
+      if (!fila || Date.parse(fila.actualizado) !== Date.parse(pedida)) return responder(res, 200, []);
+      filas.set(id, { datos: cuerpo.datos, actualizado: cuerpo.actualizado });
+      return responder(res, 200, [{ actualizado: cuerpo.actualizado }]);
+    }
+
     if (req.method === 'POST') {
       const entrante = Array.isArray(cuerpo) ? cuerpo[0] : cuerpo;
+      const reemplaza = String(req.headers.prefer || '').includes('merge-duplicates');
+      if (filas.has(id) && !reemplaza) {
+        return responder(res, 409, { message: 'duplicate key value', code: '23505' });
+      }
       filas.set(id, {
         datos: entrante.datos,
         actualizado: entrante.actualizado || new Date().toISOString(),

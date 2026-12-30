@@ -35,6 +35,12 @@ const UiOcr = (() => {
   const VERSION = '5.1.1';
   const CDN = `https://cdn.jsdelivr.net/npm/tesseract.js@${VERSION}/dist/tesseract.min.js`;
 
+  /* La huella del archivo de esa versión exacta. Si el CDN entregara otra
+     cosa, el navegador se niega a ejecutarla. Al cambiar VERSION hay que
+     sacarla de nuevo del paquete de npm:
+       openssl dgst -sha384 -binary dist/tesseract.min.js | base64        */
+  const HUELLA = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+
   /** Cuánto pesa la primera bajada, para poder decirlo antes de hacerla. */
   const PESO_APROXIMADO = '5 MB';
 
@@ -63,6 +69,8 @@ const UiOcr = (() => {
       const s = document.createElement('script');
       s.src = CDN;
       s.async = true;
+      s.integrity = HUELLA;
+      s.crossOrigin = 'anonymous';      // sin esto la huella no se puede revisar
       s.onload = () => window.Tesseract
         ? resolver(window.Tesseract)
         : rechazar(new Error('El lector de texto se bajó a medias. Prueba de nuevo.'));
