@@ -22,8 +22,8 @@ de pedirte permiso, para no prometer algo que no va a pasar.
 
 - ✅ **Las llaves están generadas.** La pública ya quedó puesta en `src/config-nube.js` y
   publicada. La privada está en un archivo en tu computador, ver más abajo.
-- ✅ **El SQL está listo para correr tal cual**, con la dirección de tu proyecto ya puesta y
-  sin ninguna llave adentro.
+- ✅ **El SQL sale listo desde la app**, con la dirección de tu proyecto puesta y sin ninguna
+  llave adentro. Si lo copias del repositorio, cambia `TU-PROYECTO` por el tuyo.
 - ✅ **La app entera**: pide permiso, se suscribe, mantiene la cola al día y muestra los avisos.
 
 ---

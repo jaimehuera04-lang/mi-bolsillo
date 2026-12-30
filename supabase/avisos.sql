@@ -94,7 +94,8 @@ end $$;
 --  hoy salgan un rato antes. Pedir la llave anon acá habría sido
 --  poner una credencial en un archivo por nada.
 --
---  Ya viene con la dirección de tu proyecto puesta.
+--  Si copias esto desde la app, ya trae la dirección de tu proyecto.
+--  Si lo copias de acá, cambia TU-PROYECTO por la tuya.
 -- ------------------------------------------------------------
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -107,7 +108,7 @@ select cron.schedule(
   '0 12 * * *',
   $$
   select net.http_post(
-    url     := 'https://trzrbdqmbbgfdceajtjc.supabase.co/functions/v1/mandar-avisos',
+    url     := 'https://TU-PROYECTO.supabase.co/functions/v1/mandar-avisos',
     headers := '{"Content-Type":"application/json"}'::jsonb,
     body    := '{}'::jsonb
   );

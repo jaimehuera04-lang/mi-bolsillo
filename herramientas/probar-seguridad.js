@@ -294,7 +294,14 @@ console.log('\n6. Las otras puertas');
   revisar('"Borrar todo" cierra la sesión de la nube antes de borrar', /Nube\.salir\(\)/.test(borrar));
   revisar('"Borrar todo" apaga los avisos de este aparato', /AvisosNube\.apagar\(\)/.test(borrar));
   const salir = (nube.match(/async function salir\(\)[\s\S]*?\n  \}/) || [''])[0];
-  revisar('cerrar sesión olvida la marca de sincronización', /removeItem\(LLAVE_MARCA\)/.test(salir));
+  revisar('cerrar sesión olvida la marca de sincronización', /olvidarMarca\(\)/.test(salir)
+    && /function olvidarMarca\(\)[\s\S]{0,120}LLAVE_MARCA, LLAVE_MARCA_LOCAL/.test(nube));
+
+  revisar('del CDN solo entra la carpeta del lector, no el sitio entero',
+    !/cdn\.jsdelivr\.net(\/npm\/?)?(\s|;|")/.test((leer('index.html').match(/http-equiv="Content-Security-Policy"[^>]*/) || [''])[0]));
+  revisar('el lector se baja comprobando su huella', /s\.integrity = HUELLA/.test(leer('src/ui/ocr.js')));
+  revisar('el SQL no trae fija la dirección de nadie',
+    !/https:\/\/[a-z0-9]{20}\.supabase\.co/.test(leer('supabase/avisos.sql') + leer('supabase/seguridad.sql')));
 
   const funcion = leer('supabase/functions/mandar-avisos/index.ts');
   revisar('la función de avisos solo manda a servicios reales', /esServicioDeAvisos\(t\.endpoint\)/.test(funcion));
