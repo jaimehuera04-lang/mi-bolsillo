@@ -542,7 +542,7 @@ const Nube = (() => {
        sesión. Si quedara, al volver a entrar con el teléfono vacío (o con
        otra cuenta) la app creería que lo de acá es lo más nuevo y pisaría
        la nube. Sin marca, si los dos lados tienen algo, pregunta. */
-    try { localStorage.removeItem(LLAVE_MARCA); } catch (_) { /* da lo mismo */ }
+    olvidarMarca();
     avisarCambio('sin-sesion');
   }
 
@@ -559,8 +559,19 @@ const Nube = (() => {
     return { datos: filas[0].datos, actualizado: filas[0].actualizado };
   }
 
-  /** Sube el objeto completo. Pisa lo que hubiera en la nube. */
-  async function subir(objeto) {
+  /**
+   * Sube el objeto completo, pero SOLO si la nube sigue como la dejamos.
+   *
+   * Con dos aparatos abiertos a la vez, subir a ciegas borraba lo que el
+   * otro anotó hace un minuto. Por eso el cambio se pide con condición
+   * ("actualiza si `actualizado` es el que yo conozco") y es la base la
+   * que decide, en un solo paso: mirar primero y escribir después dejaría
+   * un hueco entre medio.
+   *
+   * Si la nube cambió, tira un error con `conflicto: true` y no toca nada.
+   * `forzar` es para cuando la persona ya eligió quedarse con lo de acá.
+   */
+  async function subir(objeto, { forzar = false } = {}) {
     if (!haySesion()) throw new Error('Primero tienes que entrar a tu cuenta.');
 
     const fila = {
@@ -570,16 +581,58 @@ const Nube = (() => {
       actualizado: new Date().toISOString(),
     };
 
-    await pedirConReintento('/rest/v1/' + TABLA, {
-      metodo: 'POST',
-      cuerpo: [fila],
-      // merge-duplicates = si ya existe tu fila, la reemplaza en vez de fallar
-      cabeceras: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    });
+    /* Se anota ANTES de mandar. Si la subida llega pero la respuesta se
+       pierde en el camino, la próxima vez la nube va a tener una fecha que
+       no conocemos: con esto se reconoce que ese cambio era nuestro. */
+    const intentoAnterior = leerLlave(LLAVE_INTENTO);
+    guardarLlave(LLAVE_INTENTO, fila.actualizado);
+
+    if (forzar) await reemplazar(fila);
+    else {
+      const conocida = leerMarca();
+      const listo = (conocida && await actualizarSi(fila, conocida))
+        || (intentoAnterior && await actualizarSi(fila, intentoAnterior))
+        || await crear(fila);
+      if (!listo) {
+        guardarLlave(LLAVE_INTENTO, intentoAnterior);
+        const error = new Error('Tu nube tiene cambios de otro aparato.');
+        error.conflicto = true;
+        throw error;
+      }
+    }
 
     ultimoSubido = JSON.stringify(objeto);
-    marcarSincronizado(fila.actualizado);
+    marcarSincronizado(fila.actualizado, objeto.meta && objeto.meta.actualizado);
     return true;
+  }
+
+  const reemplazar = fila => pedirConReintento('/rest/v1/' + TABLA, {
+    metodo: 'POST',
+    cuerpo: [fila],
+    // merge-duplicates = si ya existe tu fila, la reemplaza en vez de fallar
+    cabeceras: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+  });
+
+  /** Cambia la fila solo si su fecha es la que creemos. true si la cambió. */
+  async function actualizarSi(fila, fecha) {
+    const cambiadas = await pedirConReintento('/rest/v1/' + TABLA
+      + '?usuario_id=eq.' + encodeURIComponent(fila.usuario_id)
+      + '&actualizado=eq.' + encodeURIComponent(fecha) + '&select=actualizado', {
+      metodo: 'PATCH', cuerpo: fila, cabeceras: { Prefer: 'return=representation' },
+    });
+    return Array.isArray(cambiadas) && cambiadas.length > 0;
+  }
+
+  /** La primera subida. false si ya había una fila: esa no se toca. */
+  async function crear(fila) {
+    try {
+      await pedirConReintento('/rest/v1/' + TABLA,
+        { metodo: 'POST', cuerpo: [fila], cabeceras: { Prefer: 'return=minimal' } });
+      return true;
+    } catch (error) {
+      if (error.status === 409) return false;
+      throw error;
+    }
   }
 
   /* ---------------- 5b. Quién tiene lo más nuevo ----------------
@@ -592,17 +645,61 @@ const Nube = (() => {
 
   const LLAVE_MARCA = 'mi-bolsillo:sincronizado';
 
+  // La fecha que tenía lo de ACÁ en ese mismo momento. Son dos relojes:
+  // comparar lo de acá con la fecha de la nube decía "cambió" recién
+  // traído, y al otro día preguntaba por un conflicto que no existía.
+  const LLAVE_MARCA_LOCAL = 'mi-bolsillo:sincronizado-aca';
+  const LLAVE_INTENTO = 'mi-bolsillo:subiendo';
+
+  function leerLlave(llave) {
+    try { return localStorage.getItem(llave) || ''; } catch (_) { return ''; }
+  }
+  function guardarLlave(llave, valor) {
+    try {
+      if (valor) localStorage.setItem(llave, valor); else localStorage.removeItem(llave);
+    } catch (_) { /* da lo mismo */ }
+  }
+
   const instante = t => {
     const n = Date.parse(t);
     return Number.isFinite(n) ? n : 0;
   };
 
-  function leerMarca() {
-    try { return localStorage.getItem(LLAVE_MARCA) || ''; } catch (_) { return ''; }
+  const leerMarca = () => leerLlave(LLAVE_MARCA);
+
+  function marcarSincronizado(iso, isoDeAca) {
+    guardarLlave(LLAVE_MARCA, iso);
+    guardarLlave(LLAVE_MARCA_LOCAL, isoDeAca || iso);
+    guardarLlave(LLAVE_INTENTO, '');
+    enConflicto = false;
   }
 
-  function marcarSincronizado(iso) {
-    try { localStorage.setItem(LLAVE_MARCA, iso); } catch (_) { /* da lo mismo */ }
+  function olvidarMarca() {
+    for (const llave of [LLAVE_MARCA, LLAVE_MARCA_LOCAL, LLAVE_INTENTO]) guardarLlave(llave, '');
+    enConflicto = false;
+  }
+
+  /** Lo de este teléfono acaba de quedar igual a lo que se bajó. */
+  function marcarTraido(remoto) {
+    clearTimeout(temporizador);
+    const local = obtenerEstado();
+    ultimoSubido = JSON.stringify(local);
+    marcarSincronizado(remoto.actualizado, local.meta && local.meta.actualizado);
+    avisarCambio('al-dia');
+  }
+
+  /**
+   * Cuántas cosas hay anotadas, del negocio y personales. Sirve para saber
+   * si un lado está vacío: mirar solo los movimientos personales daba por
+   * vacío el teléfono de quien tenía nada más que ventas, y se las pisaba.
+   */
+  function cuantoHay(estado) {
+    const largo = l => (Array.isArray(l) ? l.length : 0);
+    const e = estado || {}, n = e.negocio || {};
+    return ['movimientos', 'compromisos', 'ingresosPrevistos', 'estacionales', 'metas']
+      .reduce((t, k) => t + largo(e[k]), 0)
+      + ['ventas', 'compras', 'retiros', 'productos', 'insumos', 'clientes', 'proveedores',
+        'empleados', 'cotizaciones', 'stock'].reduce((t, k) => t + largo(n[k]), 0);
   }
 
   /**
@@ -631,15 +728,19 @@ const Nube = (() => {
       return { accion: 'subio' };
     }
 
-    const cambioAca  = fechaLocal > marca;
+    const cambioAca  = fechaLocal > instante(leerLlave(LLAVE_MARCA_LOCAL) || leerMarca());
     const cambioAlla = instante(remoto.actualizado) > marca;
+
+    // Acá no hay nada y allá sí: se baja. Subir un teléfono vacío encima
+    // de la nube nunca es lo que alguien quiso.
+    if (!cuantoHay(local) && cuantoHay(remoto.datos)) return { accion: 'bajar', remoto };
 
     if (cambioAca && cambioAlla) {
       return {
         accion: 'conflicto',
         remoto,
-        movimientosAca:  (local.movimientos || []).length,
-        movimientosAlla: ((remoto.datos && remoto.datos.movimientos) || []).length,
+        cuantoAca:  cuantoHay(local),
+        cuantoAlla: cuantoHay(remoto.datos),
       };
     }
     if (cambioAlla) return { accion: 'bajar', remoto };
@@ -659,11 +760,27 @@ const Nube = (() => {
     if (!configurada() || !haySesion() || !obtenerEstado) return;
     avisarCambio('pendiente');
     clearTimeout(temporizador);
+    // Con un conflicto sin resolver no se insiste en cada anotación: se
+    // vuelve a preguntar al abrir la app o al tocar "Subir".
+    if (enConflicto) return;
     temporizador = setTimeout(subirAhora, ESPERA_ANTES_DE_SUBIR);
   }
 
+  let enConflicto = false;
+  let alHaberConflicto = null;
+  const siHayConflicto = f => { alHaberConflicto = f; };
+
+  /* De a una. Dos subidas a la vez se verían entre ellas como si fueran
+     de aparatos distintos. */
+  let enCurso = Promise.resolve();
+  function subirAhora(opciones = {}) {
+    const turno = enCurso.then(() => hacerSubida(opciones));
+    enCurso = turno.catch(() => {});
+    return turno;
+  }
+
   /** Sube ya, sin esperar. Se usa al entrar y al volver la conexión. */
-  async function subirAhora() {
+  async function hacerSubida({ forzar = false } = {}) {
     if (!configurada() || !haySesion() || !obtenerEstado) return false;
 
     const objeto = obtenerEstado();
@@ -675,10 +792,16 @@ const Nube = (() => {
 
     avisarCambio('subiendo');
     try {
-      await subir(objeto);
+      await subir(objeto, { forzar });
       avisarCambio('al-dia');
       return true;
     } catch (error) {
+      if (error.conflicto) {
+        enConflicto = true;
+        avisarCambio('pendiente', error.message);
+        if (alHaberConflicto) setTimeout(alHaberConflicto, 0);
+        return false;
+      }
       // sin internet no es un error del usuario: queda pendiente y ya subirá
       avisarCambio(error.sinConexion ? 'pendiente' : 'error', error.message);
       return false;
@@ -707,12 +830,12 @@ const Nube = (() => {
 
     // cuando vuelve internet, mandamos lo que haya quedado pendiente
     window.addEventListener('online', () => {
-      if (estadoActual === 'pendiente' || estadoActual === 'error') subirAhora();
+      if (!enConflicto && (estadoActual === 'pendiente' || estadoActual === 'error')) subirAhora();
     });
 
     // al volver a la app después de dejarla en segundo plano
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && estadoActual === 'pendiente') subirAhora();
+      if (!document.hidden && !enConflicto && estadoActual === 'pendiente') subirAhora();
     });
   }
 
@@ -723,7 +846,7 @@ const Nube = (() => {
     mandarCodigo, entrarConCodigo, recogerSesionDelEnlace,
     crearCuenta, entrar, salir, recuperarClave,
     haySesion, correoDeLaSesion,
-    bajar, subir, anotarCambio, subirAhora,
+    bajar, subir, anotarCambio, subirAhora, marcarTraido, olvidarMarca, cuantoHay, siHayConflicto,
     // Se abre para que storage/avisos.js hable con el mismo Supabase
     // sin volver a escribir las cabeceras, el manejo de errores y la
     // detección de "te quedaste sin internet".

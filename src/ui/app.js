@@ -51,7 +51,7 @@
   let temporizadorMensaje;
   function avisar(texto) {
     const caja = $$$('mensajito');
-    caja.textContent = texto;
+    caja.textContent = UiCuidado.mensajeHonesto(texto);
     caja.classList.add('visible');
     clearTimeout(temporizadorMensaje);
     temporizadorMensaje = setTimeout(() => caja.classList.remove('visible'), 2600);
@@ -298,6 +298,7 @@
 
   /* ---------------- 4. Inicio (dashboard) ---------------- */
   function dibujarInicio() {
+    UiCuidado.dibujar();
     // El sueldo libre va primero: es la razón de existir de la app.
     UiSueldo.dibujarEnInicio();
     const r = Datos.resumenDelMes(vista.anio, vista.mes);
@@ -625,7 +626,10 @@
       try {
         const r = await fetch('supabase/avisos.sql', { cache: 'no-cache' });
         if (!r.ok) throw new Error(String(r.status));
-        sqlDeAvisos = await r.text();
+        // El archivo trae un hueco donde va la dirección. Se llena con la
+        // de SU nube: con una fija, los avisos de todos llamarían a la misma.
+        sqlDeAvisos = (await r.text())
+          .split('https://TU-PROYECTO.supabase.co').join(Nube.direccionDelProyecto() || 'https://TU-PROYECTO.supabase.co');
       } catch (_) {
         sqlDeAvisos = '';
       }
@@ -936,7 +940,7 @@
             <span style="font-size:18px">${Iconos.deEmoji(c.emoji)}</span> ${esc(c.nombre)}
           </label>
           <input type="number" id="tope-${c.id}" data-tope="${c.id}" inputmode="numeric" min="0" step="1000"
-                 value="${presupuestos[c.id] || ''}"
+                 value="${esc(presupuestos[c.id] || '')}"
                  placeholder="${sugerido ? 'sugerido: ' + sugerido.toLocaleString('es-CL') : 'sin tope'}">`;
       }).join('');
   }
@@ -1975,29 +1979,46 @@
       return;
     }
 
-    const locales = Datos.obtener().movimientos.length;
-    const remotos = (enLaNube && enLaNube.datos && Array.isArray(enLaNube.datos.movimientos))
-      ? enLaNube.datos.movimientos.length : 0;
-
     // La nube está vacía: subimos lo que hay acá y listo.
     if (!enLaNube || !enLaNube.datos) { await Nube.subirAhora(); return; }
 
+    const aca = Nube.cuantoHay(Datos.obtener());
     // Este teléfono está vacío: bajamos sin preguntar, no hay nada que perder.
-    if (locales === 0) { await traerDeLaNube(true); return; }
+    if (aca === 0) { await traerDeLaNube(true); return; }
 
-    // Hay datos en los dos lados. Que elija.
-    const quedarseConLaNube = await Dialogos.confirmar({
-      titulo: '¿Con cuáles nos quedamos?',
-      texto: 'En este teléfono hay ' + locales + (locales === 1 ? ' movimiento' : ' movimientos')
-        + ' y en tu nube hay ' + remotos + '.\n\n'
-        + 'Los que no elijas se pierden. Si tienes dudas, cancela y descarga primero '
-        + 'una copia desde Ajustes.',
-      aceptar: 'Los de la nube',
-      cancelar: 'Los de este teléfono',
-    });
+    await elegirVersion('Ya tenías datos en tu nube.', aca, Nube.cuantoHay(enLaNube.datos));
+  }
 
-    if (quedarseConLaNube) await traerDeLaNube(true);
-    else await Nube.subirAhora();
+  /**
+   * Hay datos distintos en los dos lados y solo uno se queda. Son dos
+   * preguntas y no una a propósito: con una sola, cerrar la ventana con el
+   * botón "atrás" contaba como "los de este teléfono" y borraba la nube.
+   */
+  let eligiendo = false;
+  async function elegirVersion(porQue, aca, alla) {
+    if (eligiendo) return;
+    eligiendo = true;
+    try {
+      const cosas = n => `${n} ${n === 1 ? 'anotación' : 'anotaciones'}`;
+      if (await Dialogos.confirmar({
+        titulo: '¿Usar los datos de tu nube?',
+        texto: `${porQue} En este teléfono hay ${cosas(aca)} y en tu nube hay ${cosas(alla)}.\n\n`
+          + 'Si usas los de la nube, los de este teléfono se reemplazan.',
+        aceptar: 'Usar la nube', cancelar: 'No',
+      })) {
+        if (await traerDeLaNube(true)) avisar('Traído de tu nube');
+        return;
+      }
+      if (await Dialogos.confirmar({
+        titulo: '¿Dejar los de este teléfono?',
+        texto: 'Se suben a tu nube y reemplazan lo que hay allá. Si no estás seguro, elige "Decidir después": '
+          + 'no se cambia nada y puedes descargar una copia desde Ajustes.',
+        aceptar: 'Dejar estos', cancelar: 'Decidir después', peligro: true,
+      })) {
+        const ok = await Nube.subirAhora({ forzar: true });
+        avisar(ok ? 'Guardado en tu nube' : 'No se pudo subir ahora');
+      }
+    } finally { eligiendo = false; }
   }
 
   /**
@@ -2016,23 +2037,8 @@
     }
 
     if (veredicto.accion === 'conflicto') {
-      const quedarseConLaNube = await Dialogos.confirmar({
-        titulo: 'Hay dos versiones',
-        texto: 'Anotaste cosas en este teléfono y también en otro lado desde la última vez '
-          + 'que se pusieron de acuerdo.\n\n'
-          + 'Acá hay ' + veredicto.movimientosAca + ' y en tu nube hay '
-          + veredicto.movimientosAlla + '. Los que no elijas se pierden.',
-        aceptar: 'Los de la nube',
-        cancelar: 'Los de este teléfono',
-      });
-
-      if (quedarseConLaNube) {
-        if (await traerDeLaNube(true)) avisar('Traído de tu nube');
-      } else {
-        // subirAhora se encarga de dejar la marca al día
-        await Nube.subirAhora();
-        avisar('Guardado en tu nube');
-      }
+      await elegirVersion('Anotaste cosas acá y también en otro aparato.',
+        veredicto.cuantoAca, veredicto.cuantoAlla);
     }
   }
 
@@ -2052,6 +2058,7 @@
     try {
       // importar valida y migra, igual que al restaurar un archivo
       Datos.importar(JSON.stringify(enLaNube.datos));
+      Nube.marcarTraido(enLaNube);
     } catch (error) {
       avisar(error.message);
       return false;
@@ -2921,11 +2928,11 @@
     });
 
     $$$('botonBajarNube').addEventListener('click', async () => {
-      const locales = Datos.obtener().movimientos.length;
+      const locales = Nube.cuantoHay(Datos.obtener());
       const seguro = await Dialogos.confirmar({
         titulo: '¿Traer los datos de la nube?',
         texto: 'Reemplaza lo que hay en este teléfono (' + locales
-          + (locales === 1 ? ' movimiento' : ' movimientos') + ') por lo que esté guardado '
+          + (locales === 1 ? ' anotación' : ' anotaciones') + ') por lo que esté guardado '
           + 'en tu nube. Lo de acá se pierde.',
         aceptar: 'Traer', peligro: true,
       });
@@ -3582,6 +3589,9 @@
       return;
     }
     Datos.cargar();
+    UiCuidado.iniciar();
+    // Otro aparato subió algo mientras este estaba abierto.
+    Nube.siHayConflicto(revisarNubeAlAbrir);
     prepararMarco();
     prepararBotonAtras();
     prepararArrastreDeArchivos();
@@ -3776,6 +3786,16 @@
     mesEnPantalla: () => ({ anio: vista.anio, mes: vista.mes }),
     /** La barra de abajo pasa de cinco a seis columnas y viceversa. */
     acomodarPestanaNegocio,
+    descargar,
+    /** La copia de seguridad, la misma de Ajustes. */
+    descargarCopia: exportarArchivo,
+    /** Los datos cambiaron por fuera (otra ventana): todo a la vista de nuevo. */
+    alCambiarLosDatos() {
+      cargarAjustesEnFormulario();
+      actualizarSaludo();
+      acomodarPestanaNegocio();
+      dibujar();
+    },
     /** Redibuja la pantalla que esté a la vista. */
     redibujar: dibujar,
     /** Mueve el mes que está mirando la persona. */

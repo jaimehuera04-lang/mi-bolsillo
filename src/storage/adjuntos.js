@@ -249,8 +249,11 @@ const Adjuntos = (() => {
    * Pasa cuando borras un movimiento sin internet, o cuando adjuntas
    * algo y después cierras la ventana sin guardar.
    * @param {Set<string>} idsVivos los ids que todavía figuran en el estado
+   * @param masViejosQue milisegundos: lo más nuevo que eso no se toca. En
+   *   otra ventana puede haber un formulario a medio llenar cuya foto
+   *   todavía no le pertenece a nadie.
    */
-  function limpiar(idsVivos) {
+  function limpiar(idsVivos, { masViejosQue = 0 } = {}) {
     const vivos = idsVivos instanceof Set ? idsVivos : new Set(idsVivos || []);
     return conBodega('readwrite', (bodega, devolver) => {
       let borrados = 0;
@@ -258,7 +261,8 @@ const Adjuntos = (() => {
       p.onsuccess = () => {
         const cursor = p.result;
         if (!cursor) return devolver(borrados);
-        if (!vivos.has(cursor.value.id)) { bodega.delete(cursor.primaryKey); borrados++; }
+        const edad = Date.now() - (Date.parse(cursor.value.creado) || 0);
+        if (!vivos.has(cursor.value.id) && edad >= masViejosQue) { bodega.delete(cursor.primaryKey); borrados++; }
         cursor.continue();
       };
     }, 0);

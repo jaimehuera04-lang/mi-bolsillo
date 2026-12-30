@@ -54,6 +54,8 @@ const UiCopia = (() => {
     const copia = Copia.revisar(zip, bytes => new TextDecoder().decode(bytes));
     if (!(await confirmar(copia.archivos.length))) return null;
 
+    const ids = copia.archivos.map(a => a.id);
+    const yaEstaban = await Adjuntos.cuales(ids);
     try {
       for (const a of copia.archivos) {
         const ficha = await Adjuntos.guardar({
@@ -68,8 +70,9 @@ const UiCopia = (() => {
       const r = Datos.importar(copia.texto);
       return { ...r, archivos: copia.archivos.length };
     } catch (e) {
-      // Lo que alcanzó a entrar y no es de nadie, se va.
-      await Adjuntos.limpiar(Datos.idsDeAdjuntosVivos());
+      // Se va solo lo que entró recién. Lo demás no se toca: pueden ser
+      // fotos de datos que no se pudieron leer y que alguien va a rescatar.
+      for (const id of ids) if (!yaEstaban.has(id)) await Adjuntos.borrar(id);
       throw e;
     }
   }

@@ -17,11 +17,23 @@ const Datos = (() => {
     const r = Almacenamiento.cargar();
     // La nube se entera de que existimos y le dejamos una forma de
     // pedirnos el objeto completo cuando le toque subir.
-    if (typeof Nube !== 'undefined') Nube.iniciar(() => estado());
+    if (typeof Nube !== 'undefined') {
+      // Partimos de cero por un daño: esto NO es "lo último que anotaste".
+      // Sin la marca, la nube no se pisa: se baja o se pregunta.
+      if (Almacenamiento.estadoDelArranque().danado) Nube.olvidarMarca();
+      Nube.iniciar(() => estado());
+    }
     // Barrido de respaldos huérfanos: los que quedaron de un formulario
     // que se cerró sin guardar, o de un movimiento borrado en otro
     // aparato. Va sin await, en segundo plano, porque no bloquea nada.
-    if (typeof Adjuntos !== 'undefined') Adjuntos.limpiar(idsDeAdjuntosVivos());
+    //
+    // Si algo salió mal al leer los datos NO se barre: sin la lista
+    // completa de quién es dueño de qué, todas las fotos parecen sueltas
+    // y se borrarían justo cuando más falta hacen.
+    if (typeof Adjuntos !== 'undefined' && !Almacenamiento.hayDanados()
+        && !Almacenamiento.estadoDelArranque().error) {
+      Adjuntos.limpiar(idsDeAdjuntosVivos(), { masViejosQue: 24 * 60 * 60 * 1000 });
+    }
     return r;
   }
 
@@ -32,6 +44,7 @@ const Datos = (() => {
    */
   function guardar() {
     const ok = Almacenamiento.guardar();
+    if (!ok) return false;      // lo que no quedó acá tampoco se sube
     if (typeof Nube !== 'undefined') Nube.anotarCambio();
     anotarCambioDeAvisos();
     return ok;
