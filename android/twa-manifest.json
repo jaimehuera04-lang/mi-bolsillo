@@ -1,0 +1,53 @@
+{
+  "packageId": "cl.meslisto.app",
+  "host": "app.meslisto.cl",
+  "name": "Mes Listo",
+  "launcherName": "Mes Listo",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#0B1F3A",
+  "themeColorDark": "#0B1F3A",
+  "navigationColor": "#0B1F3A",
+  "navigationColorDark": "#0B1F3A",
+  "navigationDividerColor": "#0B1F3A",
+  "navigationDividerColorDark": "#0B1F3A",
+  "backgroundColor": "#0B1F3A",
+  "enableNotifications": true,
+  "startUrl": "/index.html",
+  "fullScopeUrl": "https://app.meslisto.cl/",
+  "webManifestUrl": "https://app.meslisto.cl/manifest.json",
+  "iconUrl": "https://app.meslisto.cl/iconos/icono-512.png",
+  "maskableIconUrl": "https://app.meslisto.cl/iconos/icono-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./meslisto.keystore",
+    "alias": "meslisto"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [
+    {
+      "name": "Anotar un gasto",
+      "shortName": "Gasto",
+      "url": "/index.html?accion=gasto",
+      "chosenIconUrl": "https://app.meslisto.cl/iconos/icono-192.png"
+    },
+    {
+      "name": "Ver mis movimientos",
+      "shortName": "Movimientos",
+      "url": "/index.html?ir=movimientos",
+      "chosenIconUrl": "https://app.meslisto.cl/iconos/icono-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "fingerprints": []
+}

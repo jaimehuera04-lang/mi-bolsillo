@@ -1,0 +1,11 @@
+# La llave de firma NUNCA entra al repositorio (regla 9).
+*.keystore
+*.jks
+# Lo que genera Bubblewrap al compilar.
+*.apk
+*.aab
+*.idsig
+.gradle/
+build/
+app/build/
+local.properties
