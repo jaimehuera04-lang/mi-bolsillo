@@ -55,6 +55,7 @@ const Cargador = (() => {
       // La suscripción mensual (PAGOS.md): la regla, el servidor y la hoja.
       'src/core/suscripcion.js',
       'src/storage/suscripcion.js',
+      'src/ui/robots.js',
       'src/ui/suscripcion.js',
       'src/ui/negocio.js',
     ],

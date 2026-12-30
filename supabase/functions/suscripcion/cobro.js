@@ -14,6 +14,9 @@
    2. Nunca dos suscripciones cobrando a la vez a la misma persona.
       Antes de crear una nueva, la anterior tiene que estar cancelada.
 
+   3. Devolver la plata corta lo que esa plata pagaba. Es lo único que
+      puede mover "pagado hasta" hacia atrás.
+
    Acá NO se decide si la persona puede anotar o no. Eso lo sabe
    src/core/suscripcion.js, en el teléfono. Esto entrega fechas.
    ============================================================ */
@@ -82,7 +85,7 @@ export async function firmaValida({ firma, pedido, id, clave }) {
 /* ---------------- El cobro ---------------- */
 
 /**
- * @param db      { leer(usuarioId), guardar(usuarioId, cambios), crear(usuarioId, fila) }
+ * @param db      { leer(usuarioId), guardar(usuarioId, cambios), crear(usuarioId, fila), borrar(usuarioId) }
  * @param conf    { token, precio, diasDePrueba, volverA, nombre }
  * @param pedir   el fetch (se cambia en las pruebas)
  * @param hoy     función que devuelve AAAA-MM-DD
@@ -129,13 +132,39 @@ export function crearCobro({ db, conf, pedir = fetch, hoy = hoyEnChile }) {
     return todos;
   }
 
-  /** Hasta cuándo cubre un cobro, o null si no está aprobado. */
+  const DEVUELTOS = ['refunded', 'charged_back'];
+  // Una devolución parcial es un ajuste entre ustedes y no corta nada.
+  const seDevolvio = pago => DEVUELTOS.includes(pago.status)
+    || (pago.transaction_amount > 0 && pago.transaction_amount_refunded >= pago.transaction_amount);
+
+  /** Hasta cuándo cubre un cobro, o null si nunca se aprobó. */
   function cubreHasta(cobro) {
     // Ojo: que el cobro diga "processed" NO significa aprobado. Manda
     // el estado del pago que lleva adentro.
-    if (!cobro || !cobro.payment || cobro.payment.status !== 'approved') return null;
+    if (!cobro || !cobro.payment || !['approved', ...DEVUELTOS].includes(cobro.payment.status)) return null;
     const dia = String(cobro.debit_date || cobro.date_created || '').slice(0, 10);
     return /^\d{4}-\d{2}-\d{2}$/.test(dia) ? sumarUnMes(dia) : null;
+  }
+
+  /**
+   * Hasta cuándo está pagado de verdad. Va del cobro más nuevo al más
+   * viejo y para en el primero que sigue en pie: a ese se le pregunta a
+   * Mercado Pago por el pago mismo, porque la lista de cobros puede
+   * seguir diciendo "approved" después de una devolución.
+   */
+  async function pagadoSegun(cobros, antes) {
+    const cubren = cobros.map(c => ({ hasta: cubreHasta(c), pago: c && c.payment }))
+      .filter(c => c.hasta).sort((a, b) => (a.hasta < b.hasta ? 1 : -1));
+    const devueltos = [];
+    let vigente = null;
+    for (const { hasta, pago } of cubren) {
+      const fuera = seDevolvio(pago)
+        || (pago.id && seDevolvio(await mercadoPago('/v1/payments/' + encodeURIComponent(pago.id))));
+      if (!fuera) { vigente = hasta; break; }
+      devueltos.push(hasta);
+    }
+    // Lo que ya se pagó no se le quita a nadie, salvo que se haya devuelto.
+    return elMasLejano([devueltos.includes(antes) ? null : antes, vigente]);
   }
 
   const elMasLejano = fechas => fechas.filter(Boolean).sort().pop() || null;
@@ -153,8 +182,7 @@ export function crearCobro({ db, conf, pedir = fetch, hoy = hoyEnChile }) {
     const cobros = mp.status === 'pending' ? [] : await cobrosDe(fila.preapproval_id);
     const cambios = {
       estado: mp.status,
-      // Nunca hacia atrás: lo que alguien ya pagó no se le quita.
-      pagado_hasta: elMasLejano([fila.pagado_hasta, ...cobros.map(cubreHasta)]),
+      pagado_hasta: await pagadoSegun(cobros, fila.pagado_hasta),
     };
     if (mp.status === 'authorized' && !fila.autorizada_desde) cambios.autorizada_desde = hoy();
     return db.guardar(usuarioId, cambios);
@@ -253,6 +281,21 @@ export function crearCobro({ db, conf, pedir = fetch, hoy = hoyEnChile }) {
       const mp = await suscripcionEnMP(fila.preapproval_id);
       if (mp.status !== 'cancelled') await cancelarEnMP(fila.preapproval_id);
       return paraLaApp(await ponerAlDia(usuarioId, fila));
+    },
+
+    /**
+     * Borra la cuenta. El orden importa: primero se deja de cobrar, y
+     * solo si Mercado Pago lo confirma se borra. Al revés quedaría un
+     * cobro andando de alguien que ya no podemos encontrar.
+     */
+    async borrar(usuarioId) {
+      const fila = await db.leer(usuarioId);
+      if (fila && fila.preapproval_id) {
+        const mp = await suscripcionEnMP(fila.preapproval_id);
+        if (mp.status !== 'cancelled') await cancelarEnMP(fila.preapproval_id);
+      }
+      await db.borrar(usuarioId);
+      return { borrada: true };
     },
 
     /**

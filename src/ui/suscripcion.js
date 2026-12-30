@@ -47,6 +47,10 @@ const UiSuscripcion = (() => {
     const e = S.estado();
     const play = S.desdeGooglePlay();
     switch (e.fase) {
+      case 'aviso': return {
+        titulo: `Desde el ${dia(S.desde())} el Negocio funciona con suscripción`,
+        detalle: 'Antes de ese día sigues anotando igual, sin hacer nada. Después entras con tu correo '
+          + 'para anotar ventas y gastos nuevos. Lo que ya anotaste siempre lo puedes ver, corregir y mandar a tu contador.' };
       case 'sin-cuenta': return {
         titulo: 'Entra con tu correo para anotar en tu negocio',
         detalle: LO_QUE_SIGUE };
@@ -94,7 +98,7 @@ const UiSuscripcion = (() => {
         <h3>${esc(r.titulo)}</h3>
         <p class="ayuda">${esc(r.detalle)}</p>
         <button class="boton secundario" data-sus="abrir" style="margin-top:10px">${
-          e.fase === 'sin-cuenta' ? 'Entrar' : 'Ver mi suscripción'}</button>
+          !S.haySesion() ? 'Entrar' : 'Ver mi suscripción'}</button>
       </div>`;
   }
 
@@ -184,8 +188,8 @@ const UiSuscripcion = (() => {
      términos: si cambia uno, cambia el otro. */
   const retracto = () => `
     <p class="ayuda"><strong>Derecho a retracto.</strong> Si te arrepientes dentro de los 10 días hábiles
-      desde que te suscribes o desde el primer cobro, lo que pase después, te devolvemos todo lo que pagaste.
-      Pídelo a ${esc(S.contacto())}.</p>`;
+      desde que te suscribes o desde el primer cobro, lo que pase después, te devolvemos todo lo que pagaste
+      y se pausa anotar cosas nuevas. Pídelo a ${esc(S.contacto())}.</p>`;
 
   const correoSugerido = () => S.correo() || Datos.obtener().ajustes.correo || '';
 
@@ -218,7 +222,8 @@ const UiSuscripcion = (() => {
     }
     return cuerpo + `
       <p class="ayuda" style="margin-top:14px">Entraste como ${esc(S.correo())}.
-        <button class="enlace" data-sus="salir">Usar otra cuenta</button></p>`;
+        <button class="enlace" data-sus="salir">Usar otra cuenta</button>
+        <button class="enlace" data-sus="borrar">Borrar mi cuenta</button></p>`;
   }
 
   /* ---------------- Lo que se toca ---------------- */
@@ -254,6 +259,18 @@ const UiSuscripcion = (() => {
       redibujar();
       return S.desdeGooglePlay() ? undefined : refrescarTodo();
     }
+    if (que === 'borrar') {
+      const e = S.estado();
+      const pagados = e.fase === 'al-dia' ? ` Pierdes los días que te quedan pagados, hasta el ${dia(e.hasta)}.` : '';
+      const seguro = await Dialogos.confirmar({
+        titulo: '¿Borrar tu cuenta?',
+        texto: `Se cancela la suscripción y borramos tu correo y tus fechas de pago.${pagados} Esto no se puede deshacer. `
+          + 'Lo que anotaste sigue en este teléfono.',
+        aceptar: 'Borrar mi cuenta', cancelar: 'Volver', peligro: true,
+      });
+      if (!seguro) return;
+      return hacer('Borrando…', async () => { await S.borrar(); return 'Tu cuenta quedó borrada y no se te va a cobrar más.'; });
+    }
     if (que === 'cancelar') {
       const e = S.estado();
       const seguro = await Dialogos.confirmar({
@@ -276,7 +293,11 @@ const UiSuscripcion = (() => {
       const correo = $$$('susCorreo').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { vista.mensaje = 'Revisa tu correo.'; return pintar(); }
       vista.correo = correo;
-      return hacer('Mandando el código…', async () => { await S.mandarCodigo(correo); vista.esperaCodigo = true; });
+      return hacer('Mandando el código…', async () => { 
+        const robot = await Robots.comprobar($$$('negocioForm').closest('.hoja'));
+        await S.mandarCodigo(correo, { robot });
+        vista.esperaCodigo = true;
+      });
     }
     if (cual === 'formSusCodigo') {
       const codigo = $$$('susCodigo').value;

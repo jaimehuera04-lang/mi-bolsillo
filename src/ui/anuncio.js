@@ -54,6 +54,12 @@ const UiAnuncio = (() => {
       detalle: 'Anota ventas y gastos, mira cuánto ganaste de verdad y mándale el mes ordenado a tu contador.',
       boton: 'Probar el Negocio',
     },
+    avisar: {
+      titulo: 'Tu negocio pasa a funcionar con suscripción',
+      detalle: () => `Antes del ${Fechas.fechaLegible(S.desde())} sigues anotando igual, sin hacer nada. `
+        + 'Desde ese día entras con tu correo para anotar cosas nuevas. Lo que ya anotaste queda siempre contigo.',
+      boton: 'Ver cómo funciona',
+    },
     entrar: {
       titulo: 'Sigue anotando en tu negocio',
       detalle: 'El área Negocio ahora funciona con suscripción. Todo lo que anotaste sigue ahí; '
@@ -77,7 +83,8 @@ const UiAnuncio = (() => {
 
     const t = TEXTOS[tipo];
     const cuesta = precio(tipo);
-    const detalle = S.desdeGooglePlay() && t.enPlay ? t.enPlay : t.detalle;
+    const detalle = S.desdeGooglePlay() && t.enPlay ? t.enPlay
+      : typeof t.detalle === 'function' ? t.detalle() : t.detalle;
     caja.innerHTML = `
       <section class="tarjeta" aria-label="Anuncio del área Negocio">
         <h2>${Iconos.ico('tienda')} ${esc(t.titulo)}</h2>

@@ -25,7 +25,8 @@ const SuscripcionNube = (() => {
   const LLAVE = 'mi-bolsillo:suscripcion';
   const conf = (typeof CONFIG_PAGOS !== 'undefined' && CONFIG_PAGOS) || {};
 
-  const encendida = () => Boolean(conf.url && conf.llavePublica && conf.contacto);
+  const desde = () => (/^\d{4}-\d{2}-\d{2}$/.test(conf.desde || '') ? conf.desde : '');
+  const encendida = () => Boolean(conf.url && conf.llavePublica && conf.contacto && desde());
   const contacto = () => conf.contacto || '';
 
   /* { sesion: { token, refresco, correo }, ficha, precio } */
@@ -48,7 +49,7 @@ const SuscripcionNube = (() => {
   const precio = () => guardado.precio || null;
 
   function estado() {
-    return Suscripcion.estadoDe({ encendido: encendida(), ficha: ficha(), hoy: Fechas.hoyISO() });
+    return Suscripcion.estadoDe({ encendido: encendida(), ficha: ficha(), hoy: Fechas.hoyISO(), desde: desde() });
   }
 
   /* ---------------- Hablar con el servidor ---------------- */
@@ -131,8 +132,14 @@ const SuscripcionNube = (() => {
     return precio();
   }
 
-  const mandarCodigo = elCorreo =>
-    pedir('/auth/v1/otp', { email: elCorreo.trim().toLowerCase(), create_user: true });
+  /**
+   * @param robot  lo que respondió la protección contra robots, si está puesta
+   * @param crear  false para no abrirle una cuenta a quien viene a borrarla
+   */
+  const mandarCodigo = (elCorreo, { robot, crear = true } = {}) => pedir('/auth/v1/otp', {
+    email: elCorreo.trim().toLowerCase(), create_user: crear,
+    ...(robot ? { gotrue_meta_security: { captcha_token: robot } } : {}),
+  });
 
   async function entrar(elCorreo, codigo) {
     const limpio = String(codigo || '').replace(/\D/g, '');
@@ -170,6 +177,15 @@ const SuscripcionNube = (() => {
     return f;
   }
 
+  /**
+   * Borra la cuenta en el servidor: cancela el cobro y elimina el correo y
+   * las fechas. Lo del negocio está en el teléfono y no se toca.
+   */
+  async function borrar() {
+    await llamar({ accion: 'borrar' });
+    salir();
+  }
+
   /** Olvida la cuenta en este aparato. La suscripción sigue como estaba. */
   function salir() {
     guardado = guardado.precio ? { precio: guardado.precio } : {};
@@ -194,8 +210,8 @@ const SuscripcionNube = (() => {
   }
 
   return {
-    encendida, contacto, haySesion, sesionVencida, correo, ficha, precio, estado,
-    traerPrecio, mandarCodigo, entrar, actualizar, suscribir, cancelar, salir,
+    encendida, contacto, desde, haySesion, sesionVencida, correo, ficha, precio, estado,
+    traerPrecio, mandarCodigo, entrar, actualizar, suscribir, cancelar, borrar, salir,
     desdeGooglePlay,
   };
 })();

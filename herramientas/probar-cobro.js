@@ -28,8 +28,8 @@ const falla = async promesa => { try { await promesa; return null; } catch (e) {
 const ctx = vm.createContext({ Date, Math });
 vm.runInContext(fs.readFileSync(new URL('../src/core/suscripcion.js', import.meta.url), 'utf8'), ctx);
 const Suscripcion = vm.runInContext('Suscripcion', ctx);
-const como = (ficha, hoy, encendido = true) => {
-  const e = Suscripcion.estadoDe({ encendido, ficha, hoy });
+const como = (ficha, hoy, encendido = true, desde = '2026-12-01') => {
+  const e = Suscripcion.estadoDe({ encendido, ficha, hoy, desde });
   return [e.fase, e.puedeAnotar];
 };
 
@@ -48,12 +48,17 @@ revisar('Tarjeta puesta y cobro por confirmar', como({ pruebaHasta: '2026-12-01'
 revisar('Si nunca se confirma, no queda gratis', como({ pruebaHasta: '2026-12-01', estado: 'authorized', autorizadaDesde: '2027-01-10' }, '2027-01-14'), ['vencida', false]);
 revisar('Suscrito en la prueba: espera el cobro', como({ pruebaHasta: '2027-01-30', estado: 'authorized', autorizadaDesde: '2027-01-10' }, '2027-01-31'), ['gracia', true]);
 revisar('Fechas con basura no abren nada', como({ pruebaHasta: 'siempre', pagadoHasta: '9999' }, '2027-01-14'), ['vencida', false]);
+revisar('Antes del día anunciado, sin cuenta se sigue anotando', como(null, '2027-01-31', true, '2027-02-01'), ['aviso', true]);
+revisar('Ese día ya se pide la cuenta', como(null, '2027-02-01', true, '2027-02-01'), ['sin-cuenta', false]);
+revisar('Quien entró temprano y gastó su prueba no queda peor', como({ pruebaHasta: '2027-01-10' }, '2027-01-20', true, '2027-02-01'), ['aviso', true]);
 
 console.log('\nEl anuncio en Inicio');
 const anuncio = (fase, negocioActivo, descartado) =>
   Suscripcion.anuncioDe({ fase, negocioActivo, descartado, hoy: '2027-01-31' });
 revisar('Quien no usa el Negocio ve la invitación a probar', anuncio('sin-cuenta', false), 'probar');
 revisar('Quien ya lo usaba, la de entrar', anuncio('sin-cuenta', true), 'entrar');
+revisar('Antes de la fecha, a quien lo usa se le avisa y al resto se le invita',
+  [anuncio('aviso', true), anuncio('aviso', false)], ['avisar', 'probar']);
 revisar('A quien se le acabó, la de suscribirse', anuncio('vencida', true), 'suscribir');
 revisar('Con el cobro apagado no hay anuncio', anuncio('sin-cobro', false), null);
 revisar('Quien prueba o paga no lo ve',
@@ -87,6 +92,7 @@ function montar({ hoy = '2027-01-10', diasDePrueba = 0, precio = 5000 } = {}) {
   const db = {
     leer: async id => filas.get(id) || null,
     crear: async (id, f) => { if (!filas.has(id)) filas.set(id, f); return filas.get(id); },
+    borrar: async id => { filas.delete(id); },
     guardar: async (id, c) => { filas.set(id, { ...filas.get(id), ...c }); return filas.get(id); },
   };
   const ok = (datos, status = 200) => ({ ok: status < 400, status, json: async () => structuredClone(datos) });
@@ -106,6 +112,7 @@ function montar({ hoy = '2027-01-10', diasDePrueba = 0, precio = 5000 } = {}) {
       return ok({ paging: { total: suyos.length }, results: suyos.slice(desde, desde + cuantos) });
     }
     if (u.pathname.startsWith('/authorized_payments/')) return ok(cobros.find(c => c.id === u.pathname.split('/')[2]));
+    if (u.pathname.startsWith('/v1/payments/')) return ok(cobros.find(c => String(c.payment.id) === u.pathname.split('/')[3]).real);
     const sub = subs.get(u.pathname.split('/')[2]);
     if (!sub) return ok({ message: 'not found' }, 404);
     if (o.method === 'PUT') Object.assign(sub, cuerpo);
@@ -116,11 +123,12 @@ function montar({ hoy = '2027-01-10', diasDePrueba = 0, precio = 5000 } = {}) {
     conf: { token: 't', precio, diasDePrueba, volverA: 'https://app.cl/?ir=negocio', nombre: 'Negocio' },
   });
   const cobrar = (sub, dia, status = 'approved') => {
-    const c = { id: 'c' + (cobros.length + 1), preapproval_id: sub, status: 'processed', debit_date: dia + 'T10:00:00.000-04:00', payment: { status } };
+    const c = { id: 'c' + (cobros.length + 1), preapproval_id: sub, status: 'processed', debit_date: dia + 'T10:00:00.000-04:00', payment: { id: 900 + cobros.length, status } };
+    c.real = { status, transaction_amount: precio, transaction_amount_refunded: 0 };
     cobros.push(c);
     return c.id;
   };
-  return { cobro, filas, subs, cobrar, pedidos, reloj, red };
+  return { cobro, filas, subs, cobros, cobrar, pedidos, reloj, red };
 }
 
 console.error = () => {};   // los errores de mentira no ensucian la salida
@@ -184,6 +192,38 @@ console.log('\nEl cobro');
   revisar('Un correo que no es correo no llega a Mercado Pago', await falla(montar().cobro.iniciar(YO, 'hola')), 'Revisa el correo de tu cuenta de Mercado Pago.');
 }
 
+console.log('\nDevolver y borrar');
+{
+  const m = montar();
+  await m.cobro.iniciar(YO, 'yo@mio.cl');
+  m.subs.get('sub1').status = 'authorized';
+  m.cobrar('sub1', '2027-01-10');
+  m.cobrar('sub1', '2027-02-10');
+  revisar('Con dos meses pagados, vale el último', (await m.cobro.estado(YO)).pagadoHasta, '2027-03-10');
+  const ultimo = m.cobros[1].real;
+  ultimo.transaction_amount_refunded = 1000;
+  revisar('Una devolución parcial no corta nada', (await m.cobro.estado(YO)).pagadoHasta, '2027-03-10');
+  Object.assign(ultimo, { status: 'refunded', transaction_amount_refunded: 5000 });
+  revisar('Devolver el último mes corta ese mes y respeta el anterior', (await m.cobro.estado(YO)).pagadoHasta, '2027-02-10');
+  m.cobros[0].payment.status = 'charged_back';
+  revisar('Si se devolvió todo, no queda nada pagado', (await m.cobro.estado(YO)).pagadoHasta, null);
+  revisar('Preguntar de nuevo no lo revive', (await m.cobro.estado(YO)).pagadoHasta, null);
+}
+{
+  const m = montar();
+  await m.cobro.iniciar(YO, 'yo@mio.cl');
+  m.subs.get('sub1').status = 'authorized';
+  m.red.caida = true;
+  revisar('Si no se pudo cancelar el cobro, la cuenta no se borra',
+    [Boolean(await falla(m.cobro.borrar(YO))), m.filas.has(YO)], [true, true]);
+  m.red.caida = false;
+  revisar('Borrar cancela el cobro y elimina la ficha',
+    [await m.cobro.borrar(YO), m.subs.get('sub1').status, m.filas.has(YO)], [{ borrada: true }, 'cancelled', false]);
+  revisar('Un aviso que llega después no la revive',
+    [await m.cobro.aviso({ tipo: 'subscription_preapproval', id: 'sub1' }), m.filas.has(YO)], [{ hecho: false }, false]);
+  revisar('Repetirlo no falla', await m.cobro.borrar(YO), { borrada: true });
+}
+
 /* ---------------- 5. Los candados ---------------- */
 console.log('\nLos candados');
 {
@@ -194,6 +234,20 @@ console.log('\nLos candados');
   const funcion = leer('supabase/functions/suscripcion/index.ts');
   revisar('La firma se revisa antes de creer un aviso',
     funcion.indexOf('if (!valida)') > 0 && funcion.indexOf('if (!valida)') < funcion.indexOf('cobro.aviso('), true);
+  revisar('Borrar la cuenta exige haber entrado',
+    funcion.indexOf('if (!usuarioId)') > 0 && funcion.indexOf('if (!usuarioId)') < funcion.indexOf('cobro.borrar('), true);
+  revisar('Primero la ficha y después la cuenta, o la base lo rechaza',
+    funcion.indexOf('.delete().eq(') < funcion.indexOf('deleteUser('), true);
+
+  // Encender la mitad deja la app sin cobro o sin poder pedir códigos.
+  const CONFIG = vm.runInNewContext(leer('src/config-nube.js') + ';CONFIG_PAGOS');
+  const datos = [CONFIG.url, CONFIG.llavePublica, CONFIG.contacto, CONFIG.desde].filter(Boolean).length;
+  revisar('El cobro está entero encendido o entero apagado', [0, 4].includes(datos), true);
+  const abiertas = ['index.html', 'borrar-cuenta.html'].filter(a => {
+    const csp = leer(a).match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)[1];
+    return ['script-src', 'frame-src'].every(d => new RegExp(d + ' [^;]*challenges\\.cloudflare\\.com').test(csp));
+  });
+  revisar('La protección contra robots y la barrera van juntas', abiertas.length, CONFIG.llaveRobots ? 2 : 0);
   const todo = ['src/config-nube.js', 'src/storage/suscripcion.js', 'supabase/functions/suscripcion/index.ts', 'PAGOS.md'].map(leer).join('\n');
   revisar('No hay llaves de Mercado Pago en el repositorio', /(APP_USR|TEST)-\d{6,}/.test(todo), false);
 }

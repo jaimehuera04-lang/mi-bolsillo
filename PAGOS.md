@@ -32,8 +32,11 @@ reintente. Quien cancela usa todo hasta el último día que pagó.
   encendida la app calza en eso. Tiene que vivir en otro alojamiento antes de cobrar.
   Los datos de cada persona están amarrados a la dirección actual y no viajan solos: el traslado
   está preparado en [TRASLADO.md](TRASLADO.md), con las fotos incluidas en la copia.
-- **Avísales a los que ya usan el Negocio.** Al encender el cobro, la app les pide entrar con su
-  correo antes de seguir anotando, y ahí parte su prueba.
+- **Elige desde qué día se pide** (`CONFIG_PAGOS.desde`), unos **15 días después** de publicar.
+  Hasta ese día quienes ya usan el Negocio siguen anotando igual, y la app les avisa la fecha en
+  Inicio y en Negocio. Desde ese día entran con su correo, y ahí parte su prueba. Sin esa fecha el
+  cobro no se enciende. Quien no abra la app en esos días se entera al abrirla después, así que
+  avísales también por tu lado.
 - Tu cuenta de Mercado Pago tiene que ser la del negocio que cobra, con **inicio de actividades**.
 - Por cada cobro te toca emitir la boleta o factura: la app no emite documentos (regla 20).
 
@@ -64,6 +67,38 @@ quien entra por primera vez) y *Magic Link* (todas las siguientes), para que man
 <p style="font-size:28px; letter-spacing:6px"><strong>{{ .Token }}</strong></p>
 <p>Si no lo pediste tú, ignora este correo.</p>
 ```
+
+#### Que nadie mande códigos en tu nombre
+
+La dirección que manda los códigos es pública, porque la usa gente que todavía no tiene cuenta.
+Alguien podría usarla para llenar de correos a otros. En **Authentication → Rate Limits** deja:
+
+| Límite | Valor | Para qué |
+|---|---|---|
+| Correos por hora, en total | `30` para partir, y nunca más de lo que permita tu plan de correo | que un abuso no gaste tu cuota ni manche tu remitente |
+| Pedir códigos, por conexión cada 5 minutos | `10` (de fábrica 30) | frena a quien insiste desde un mismo lugar |
+| Probar códigos, por conexión cada 5 minutos | `10` (de fábrica 30) | que nadie adivine un código |
+| Espera entre dos códigos al mismo correo | `60` segundos (de fábrica) | que nadie reciba uno tras otro |
+
+Los valores de fábrica salen de la [documentación de Supabase](https://supabase.com/docs/guides/auth/rate-limits).
+Muchos clientes detrás de un mismo operador de celular pueden compartir conexión: si alguien
+reclama que no le llega el código, sube esos dos `10` primero. En **Authentication → Emails**, deja
+el código con 6 números y que venza en 10 minutos.
+
+**La protección contra robots** (Turnstile, de Cloudflare, gratis) es lo que cierra esto de verdad,
+porque un límite total también se puede agotar a propósito y dejar afuera a tus clientes. La app ya
+la sabe usar, pero está apagada: sería **lo segundo que la app baja de afuera** (regla 14 de
+[CLAUDE.md](CLAUDE.md)), y Cloudflare vería la conexión de quien pide un código. Se baja solo en ese
+momento. Para encenderla, **en este orden**:
+
+1. En Cloudflare → **Turnstile** crea un widget con la dirección de la app. Entrega dos llaves.
+2. En la barrera (`Content-Security-Policy`) de `index.html` y de `borrar-cuenta.html` suma
+   `https://challenges.cloudflare.com` a `script-src` y ponlo en `frame-src` en vez de `'none'`.
+3. Pega la llave **pública** en `CONFIG_PAGOS.llaveRobots`, sube `VERSION` y publica.
+   `probar-cobro.js` falla si quedó la llave sin la barrera.
+4. Uno o dos días después, cuando los teléfonos ya tengan esa versión: Supabase → **Settings →
+   Authentication → Bot and Abuse Protection** → *Enable CAPTCHA protection*, Turnstile, y pega la
+   llave **secreta**. Si lo haces antes, nadie puede pedir códigos.
 
 ### 3. La aplicación en Mercado Pago
 
@@ -106,10 +141,11 @@ cosas: suscribirte, ver que quede *al día*, y cancelar.
 
 ### 6. Encender
 
-Pega en `CONFIG_PAGOS` la dirección, la llave **pública** (`sb_publishable_…` o `anon`) y `contacto`,
-el correo público donde se piden las devoluciones (sin él, el cobro no se enciende). Sube
-`VERSION` en `sw.js` y publica. Desde ahí rige para todos. **Para apagarlo**, deja los dos valores
-vacíos y publica de nuevo; las suscripciones ya hechas se cancelan aparte, en Mercado Pago.
+Pega en `CONFIG_PAGOS` la dirección, la llave **pública** (`sb_publishable_…` o `anon`) `contacto`,
+el correo público donde se piden las devoluciones, y `desde`, el día en que se empieza a pedir (unos
+15 días más adelante). Si falta cualquiera de los cuatro, el cobro no se enciende. Sube
+`VERSION` en `sw.js` y publica. Desde ahí rige para todos. **Para apagarlo**, deja `url`
+vacía y publica de nuevo; las suscripciones ya hechas se cancelan aparte, en Mercado Pago.
 
 ---
 
@@ -141,7 +177,36 @@ La app **no devuelve plata sola**. Cuando alguien te lo pida:
 Estos pasos salen de una [guía de Tiendanube](https://ayuda.tiendanube.com/es_AR/122921-mercado-pago/como-devolver-el-pago-de-mi-cliente-a-traves-de-mercado-pago)
 escrita para Argentina, que da 90 días para devolver. Falta confirmarlos en tu cuenta chilena.
 
-Devolver no corta el acceso: la persona puede seguir anotando hasta el día que tenía pagado.
+**Devolver todo corta lo que ese pago cubría.** La app se da cuenta sola la próxima vez que
+pregunta (dentro de 12 horas de uso) y se pausa anotar lo nuevo. La persona sigue viendo y
+corrigiendo lo suyo, y mandándoselo a su contador. Lo mismo pasa si desconoce el cobro en su banco.
+Una devolución **parcial** no corta nada.
+
+---
+
+## Borrar la cuenta
+
+Google [lo exige](https://support.google.com/googleplay/android-developer/answer/13327111) a toda app
+donde se crean cuentas, dentro de la app y desde una página web. Están las dos:
+
+- **En la app:** la hoja de la suscripción, abajo, *Borrar mi cuenta*.
+- **En la web:** `borrar-cuenta.html`, al lado de la app, sin instalar nada. Esa es la dirección que
+  se pone en el formulario de Google Play. Con el cobro apagado dice que no hay cuentas que borrar.
+
+Las dos piden el código por correo, cancelan la suscripción en Mercado Pago y **solo si eso resultó**
+borran la ficha y el correo. Lo del negocio vive en el teléfono y no se toca. Los pagos ya hechos
+quedan en tu Mercado Pago y en tus documentos tributarios.
+
+Quien borra su cuenta y vuelve a entrar recibe otra prueba, igual que quien usa otro correo. Para
+impedirlo habría que guardar su correo, que es justo lo que pidió borrar.
+
+Si alguien te lo pide por correo, desde el correo de su cuenta: cancela su suscripción en Mercado
+Pago y corre, en el SQL Editor:
+
+```sql
+delete from public.suscripciones where usuario_id = (select id from auth.users where email = 'su@correo.cl');
+delete from auth.users where email = 'su@correo.cl';
+```
 
 ---
 
@@ -154,6 +219,7 @@ No es publicidad de terceros y no mide a nadie.
 |---|---|
 | Quien no usa el Negocio | que lo pruebe, con los días gratis y el precio |
 | Quien ya lo usaba antes del cobro | que entre con su correo para seguir anotando |
+| Quien ya lo usa, antes de `desde` | desde qué día se pide la suscripción, y que hasta entonces no hace nada |
 | A quien se le acabó la prueba o lo pagado | que se suscriba |
 
 Quien está probando o pagando no lo ve. **"Ahora no" lo calla 30 días** en ese teléfono. Con el
@@ -180,11 +246,14 @@ que volver a leer la política: es una regla de ellos y cambia.
 core/suscripcion.js               ¿puede anotar hoy? Puro: fechas adentro, respuesta afuera.
 storage/suscripcion.js            habla con el servidor y recuerda lo último que dijo.
 ui/suscripcion.js                 la hoja y el aviso en la pestaña Negocio.
-functions/suscripcion/cobro.js    crea, cancela y le pregunta a Mercado Pago qué se pagó.
+ui/robots.js                      la protección contra robots al pedir el código (apagada).
+borrar-cuenta.html                borrar la cuenta sin tener la app, con ui/borrar-cuenta.js.
+functions/suscripcion/cobro.js    crea, cancela, borra y le pregunta a Mercado Pago qué se pagó.
 functions/suscripcion/index.ts    la puerta: quién eres y si el aviso viene firmado.
 ```
 
-- **"Pagado hasta" solo lo mueve un cobro aprobado**, preguntado directo a Mercado Pago. Si un
+- **"Pagado hasta" solo lo mueve un cobro aprobado**, preguntado directo a Mercado Pago, y solo lo
+  devuelve una devolución. Si un
   aviso se pierde, la fecha se corrige sola la próxima vez que se abre la app.
 - **Nunca dos cobros a la vez**: antes de crear una suscripción se cancela la anterior, y si no se
   puede, no se crea.

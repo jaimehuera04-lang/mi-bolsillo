@@ -21,7 +21,7 @@ create table if not exists public.suscripciones (
   correo_pago      text,          -- el correo de su cuenta de Mercado Pago
   monto            int,           -- pesos enteros
   autorizada_desde date,          -- el día que puso la tarjeta
-  pagado_hasta     date,          -- se mueve SOLO con un cobro aprobado
+  pagado_hasta     date,          -- lo mueve SOLO un cobro aprobado, o su devolución
   creada           timestamptz not null default now(),
   actualizada      timestamptz not null default now()
 );

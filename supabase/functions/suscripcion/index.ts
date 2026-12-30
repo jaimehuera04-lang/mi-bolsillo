@@ -4,7 +4,7 @@
    La única puerta entre la app y el cobro. Tiene dos visitas:
 
      - la app, que pregunta el precio, el estado, y pide suscribir
-       o cancelar. Todo menos el precio exige haber entrado.
+       cancelar o borrar la cuenta. Todo menos el precio exige haber entrado.
      - Mercado Pago, que avisa en …/suscripcion/aviso cuando alguien
        pagó o dejó de pagar. Ese aviso se cree solo si viene firmado.
 
@@ -62,6 +62,13 @@ const db = {
     oFalla(await supabase.from('suscripciones')
       .update({ ...cambios, actualizada: new Date().toISOString() })
       .eq('usuario_id', usuarioId).select(CAMPOS).single()),
+
+  // La ficha y después la cuenta con su correo. Si se corta entre las
+  // dos, repetirlo termina el trabajo.
+  borrar: async (usuarioId: string) => {
+    oFalla(await supabase.from('suscripciones').delete().eq('usuario_id', usuarioId));
+    oFalla(await supabase.auth.admin.deleteUser(usuarioId));
+  },
 };
 
 const cobro = crearCobro({
@@ -90,6 +97,7 @@ Deno.serve(async (peticion: Request) => {
     if (cuerpo.accion === 'estado')   return responder(await cobro.estado(usuarioId));
     if (cuerpo.accion === 'iniciar')  return responder(await cobro.iniciar(usuarioId, cuerpo.correoPago));
     if (cuerpo.accion === 'cancelar') return responder(await cobro.cancelar(usuarioId));
+    if (cuerpo.accion === 'borrar')   return responder(await cobro.borrar(usuarioId));
     return responder({ error: 'no' }, 400);
   } catch (error) {
     if (error instanceof Aviso) return responder({ error: error.message }, error.status);

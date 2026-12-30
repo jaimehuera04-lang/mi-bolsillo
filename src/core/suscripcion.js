@@ -37,11 +37,13 @@ const Suscripcion = (() => {
    * @param encendido  ¿hay cobro configurado? Si no, todo sigue gratis.
    * @param ficha      lo último que dijo el servidor, o null
    * @param hoy        AAAA-MM-DD
+   * @param desde      el día en que empieza a pedirse la suscripción.
+   *                   Antes de ese día nadie queda sin poder anotar.
    * @returns { fase, puedeAnotar, hasta, dias, seRenueva }
-   *   fase: 'sin-cobro' | 'sin-cuenta' | 'al-dia' | 'prueba' |
+   *   fase: 'sin-cobro' | 'aviso' | 'sin-cuenta' | 'al-dia' | 'prueba' |
    *         'confirmando' | 'gracia' | 'vencida'
    */
-  function estadoDe({ encendido, ficha, hoy }) {
+  function estadoDe({ encendido, ficha, hoy, desde }) {
     const r = (fase, puedeAnotar, hasta) => ({
       fase, puedeAnotar,
       hasta: hasta || null,
@@ -50,7 +52,8 @@ const Suscripcion = (() => {
     });
 
     if (!encendido) return r('sin-cobro', true);
-    if (!ficha) return r('sin-cuenta', false);
+    const avisando = Boolean(fecha(desde) && hoy < desde);
+    if (!ficha) return avisando ? r('aviso', true) : r('sin-cuenta', false);
 
     const pagado = fecha(ficha.pagadoHasta);
     const prueba = fecha(ficha.pruebaHasta);
@@ -68,7 +71,9 @@ const Suscripcion = (() => {
       if (autorizada && diasEntre(autorizada, hoy) <= DIAS_PARA_CONFIRMAR) return r('confirmando', true);
       if (cubierto && diasEntre(cubierto, hoy) <= DIAS_DE_GRACIA) return r('gracia', true, cubierto);
     }
-    return r('vencida', false, cubierto);
+    // Quien entró temprano y ya gastó su prueba no puede quedar peor que
+    // quien esperó sin hacer nada.
+    return avisando ? r('aviso', true) : r('vencida', false, cubierto);
   }
 
   /* Quien toca "Ahora no" no lo vuelve a ver en un mes. Un anuncio que
@@ -78,6 +83,7 @@ const Suscripcion = (() => {
   /**
    * Qué anuncio del Negocio va en Inicio, o null si ninguno.
    *   'probar'     no lo usa y nunca ha tenido prueba
+   *   'avisar'     lo usa y todavía no llega el día en que se cobra
    *   'entrar'     lo usa desde antes del cobro y le falta su cuenta
    *   'suscribir'  se le acabó la prueba o lo pagado
    * A quien está probando o pagando no se le ofrece lo que ya tiene.
@@ -86,6 +92,7 @@ const Suscripcion = (() => {
     const d = fecha(descartado);
     // Una fecha futura (reloj cambiado) no lo esconde para siempre.
     if (d && d <= hoy && diasEntre(d, hoy) < DIAS_DE_DESCANSO) return null;
+    if (fase === 'aviso') return negocioActivo ? 'avisar' : 'probar';
     if (fase === 'sin-cuenta') return negocioActivo ? 'entrar' : 'probar';
     if (fase === 'vencida') return 'suscribir';
     return null;
