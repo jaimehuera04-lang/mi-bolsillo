@@ -874,6 +874,7 @@ const UiCosteo = (() => {
         return abrirForm('gasto', { recurrenteDe: d.cstCambiarRecurrente, periodo: Fechas.claveMes(anio, mes) });
       }
       if (d.cstConfirmar) {
+        if (!UiSuscripcion.permite()) return UiSuscripcion.abrir();
         DatosCosteo.confirmarRecurrente(d.cstConfirmar, d.periodo);
         avisar('Anotado.');
         return UiNegocio.refrescar();

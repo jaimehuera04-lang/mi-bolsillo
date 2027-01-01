@@ -36,6 +36,42 @@ const CONFIG_NUBE = {
   llaveAvisos: 'BP6P4DBI-eAyGjUrAsA41TSGsUU6y8xXkwpUP7AyqtqeCRfFWnEdmWonNYSk7IqVGIUavfOJiH0bRNJpF2CXkwE',
 };
 
+/* ------------------------------------------------------------
+   LA SUSCRIPCIÓN DEL ÁREA NEGOCIO (PAGOS.md)
+
+   Va aparte de lo de arriba porque es otro servidor: este es uno
+   solo para todas las personas que usan la app, y solo sabe su correo
+   y hasta cuándo está pagado.
+
+   MIENTRAS ESTÉ VACÍO NO SE COBRA NADA y el Negocio funciona como
+   siempre. Al llenar url, llavePublica, contacto y desde, y
+   publicar, el cobro se enciende para todos. El precio y los días de prueba no van acá: viven en el
+   servidor, para que nadie los cambie desde su teléfono.
+   ------------------------------------------------------------ */
+const CONFIG_PAGOS = {
+  url: '',
+  llavePublica: '',
+
+  /* El correo público donde se pide la devolución. Sin él el cobro no
+     se enciende: la pantalla promete un derecho y hay que poder usarlo. */
+  contacto: '',
+
+  /* Desde qué día se pide la suscripción, 'AAAA-MM-DD'. Ponla unos 15
+     días DESPUÉS de publicar: hasta ese día quienes ya usan el Negocio
+     siguen anotando igual, y la app les avisa la fecha. Sin ella el
+     cobro no se enciende, para que nadie quede cortado de sorpresa. */
+  desde: '',
+
+  /* La llave pública (site key) de Turnstile, la protección contra
+     robots al pedir el código. Vacía, no se baja nada de afuera. Antes de
+     ponerla hay que sumar su dominio a la barrera: ver PAGOS.md. */
+  llaveRobots: '',
+
+  // El nombre del paquete en Google Play (android/twa-manifest.json).
+  // Abierta desde ahí, la app no muestra precio ni botón de pago.
+  paquetePlay: 'cl.meslisto.app',
+};
+
 /* ============================================================
    El traslado a otra dirección.
 

@@ -52,7 +52,20 @@ const Cargador = (() => {
       'src/ui/catalogo.js',
       'src/datos-costeo.js',
       'src/ui/costeo.js',
+      // La suscripción mensual (PAGOS.md): la regla, el servidor y la hoja.
+      'src/core/suscripcion.js',
+      'src/storage/suscripcion.js',
+      'src/ui/robots.js',
+      'src/ui/suscripcion.js',
       'src/ui/negocio.js',
+    ],
+    /* El anuncio del Negocio en Inicio. Se pide después de dibujar la
+       primera pantalla, y solo si el cobro está encendido. Comparte dos
+       archivos con el grupo negocio; el cargador los pide una vez. */
+    anuncio: [
+      'src/core/suscripcion.js',
+      'src/storage/suscripcion.js',
+      'src/ui/anuncio.js',
     ],
     // Recortar y aclarar una foto. Lo usan el perfil y los productos.
     fotos: ['src/ui/fotos.js'],

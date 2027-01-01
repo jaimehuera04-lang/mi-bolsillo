@@ -104,6 +104,11 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
     (boleta, factura o sin documento) y ordena eso para el contador. El IVA que muestra es una
     estimación, y el F29 lo hace el contador. Ver [NEGOCIO.md](NEGOCIO.md).
 
+21. **La suscripción pausa lo nuevo y nunca tranca lo anotado.** El Negocio se paga por mes (PAGOS.md).
+    Quien no está al día sigue viendo, corrigiendo y mandándole su mes al contador. "Pagado hasta"
+    lo mueve solo un cobro que Mercado Pago confirmó, y ese servidor no recibe nada del negocio.
+    El Access Token de Mercado Pago **nunca** entra al repositorio.
+
 ## Los demás documentos
 - [PRODUCTO.md](PRODUCTO.md) — la idea (emprendedor y contador), el ciclo del mes, lo personal, no-goals, contexto chileno.
 - [VOZ.md](VOZ.md) — cómo le habla la app al usuario. Es spec, no sugerencia.
@@ -113,6 +118,7 @@ del emprendedor hasta que este decide mandarlo. Ver [PRODUCTO.md](PRODUCTO.md).
 - [SUPABASE.md](SUPABASE.md) — cómo encender la nube y cómo funciona la sincronización.
 - [SUELDO-LIBRE.md](SUELDO-LIBRE.md) — la cifra central, las cuotas, la fecha de liberación y el Modo Marzo.
 - [AVISOS.md](AVISOS.md) — las notificaciones al celular y cómo se instalan.
+- [PAGOS.md](PAGOS.md) — la suscripción mensual del Negocio: cómo se enciende y qué pasa si alguien no paga.
 - [NEGOCIO.md](NEGOCIO.md) — la pestaña Negocio: la frontera con lo personal y cómo está armada.
 - [TRASLADO.md](TRASLADO.md) — cómo pasar la app a app.meslisto.cl sin que nadie pierda datos (apagado).
 - [SEGURIDAD.md](SEGURIDAD.md) — qué protege la app, qué no, y lo que falta hacer en Supabase.

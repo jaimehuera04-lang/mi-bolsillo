@@ -300,6 +300,10 @@
   function dibujarInicio() {
     // El sueldo libre va primero: es la razón de existir de la app.
     UiSueldo.dibujarEnInicio();
+    // Sin cobro encendido no hay nada que anunciar y no se baja nada.
+    if (CONFIG_PAGOS.url) {
+      Cargador.traer('anuncio').then(() => UiAnuncio.dibujar()).catch(() => { /* otro día será */ });
+    }
     const r = Datos.resumenDelMes(vista.anio, vista.mes);
 
     const saldo = $$$('saldoMes');
@@ -3481,6 +3485,10 @@
       try { if (AvisosNube.encendidas()) await AvisosNube.apagar(); } catch (_) { /* sigue */ }
       try { if (Nube.haySesion()) await Nube.salir(); } catch (_) { /* sigue */ }
 
+      // Y la cuenta de la suscripción, por lo mismo. No la cancela: solo
+      // sale de este aparato.
+      try { await Cargador.traer('negocio'); SuscripcionNube.salir(); } catch (_) { /* sigue */ }
+
       Datos.borrarTodo();
       cargarAjustesEnFormulario();
       irA('inicio');
@@ -3674,6 +3682,8 @@
     if (['inicio', 'movimientos', 'metas', 'aprender', 'ajustes'].includes(pantalla)) {
       irA(pantalla);
     }
+    // Así vuelve Mercado Pago después de pagar (PAGOS.md).
+    if (pantalla === 'negocio' && DatosNegocio.estaActivo()) irA('negocio');
     if (accion === 'gasto') {
       fijarTipo('gasto');
       abrirFormularioMovimiento();
@@ -3776,6 +3786,8 @@
     mesEnPantalla: () => ({ anio: vista.anio, mes: vista.mes }),
     /** La barra de abajo pasa de cinco a seis columnas y viceversa. */
     acomodarPestanaNegocio,
+    /** Espera a que la pestaña Negocio esté lista y recién ahí sigue. */
+    conElNegocio,
     /** Redibuja la pantalla que esté a la vista. */
     redibujar: dibujar,
     /** Mueve el mes que está mirando la persona. */
